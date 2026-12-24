@@ -28,7 +28,7 @@ try {
   same('version', run('npx --no-install honor --version', app).trim(), pkg.version);
 
   writeFileSync(join(app, 'AGENTS.md'), 'Instructions.\n');
-  same('check on a clean folder', run('npx --no-install honor --ascii', app).split('\n')[0], '+ clean   1 file, 6 tools');
+  same('check on a clean folder', run('npx --no-install honor --ascii', app).split('\n')[0], '+ No problems. All 6 tools load the same instructions.');
 
   writeFileSync(join(app, 'CLAUDE.md'), '@none.md\n');
   let code = 0;

@@ -19,6 +19,23 @@ acme-api   4 tools   scope: repo
 ...
 ```
 
+When nothing is wrong, it says so and shows what each tool loads:
+
+```
+$ honor --scope all
+✔ No problems, but the tools load different files.
+
+                        Claude  Codex  Cursor  Grok  OpenCode  Pi
+  AGENTS.md               ●       ●      ●      ●       ●      ●
+  ~/.claude/CLAUDE.md     ●       -      -      ●       ●      -
+  ~/.codex/AGENTS.md      -       ●      -      -       -      -
+
+  Tokens, about            113    415      98   113       113  98
+
+  ● loads   - does not load
+...
+```
+
 It is offline and read-only: no model, no network, no writes. The same files always give the same output. It needs Node 22 or later and has no runtime dependencies.
 
 It is not on npm yet. Until the first release, run it from source:
@@ -36,7 +53,7 @@ Once it is released, `npx honor-ctx@0.1` runs it without installing. It is a com
 
 | Command | What it does |
 |---|---|
-| `honor` | Looks for lost instructions, from the repo root and from every folder that has instruction files |
+| `honor` | Looks for lost instructions, from the repo root and from every folder that has instruction files, and shows which files each tool loads |
 | `honor --list [target]` | Lists what each tool loads, and why the rest is left out |
 | `honor --diff claude,codex` | Compares which files two tools load |
 | `honor --find "some text" [target]` | Finds a rule and shows which tools get it |

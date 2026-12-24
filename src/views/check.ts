@@ -1,7 +1,8 @@
 import type { ToolSpec } from '../core/types.ts';
 import type { CheckResult } from '../lint/check.ts';
 import type { Diagnostic, Severity } from '../lint/types.ts';
-import { assumptionLink, count, paint, type Style, safe, type Tone } from './style.ts';
+import { assumptionLink, count, paint, plural, type Style, safe, type Tone } from './style.ts';
+import type { Summary } from './summary.ts';
 
 const LOOK: Record<Severity, { symbol: [string, string]; tone: Tone }> = {
   error: { symbol: ['✖', 'x'], tone: 'bad' },
@@ -10,32 +11,31 @@ const LOOK: Record<Severity, { symbol: [string, string]; tone: Tone }> = {
 };
 const INFO_PER_RULE = 10;
 
-export interface CheckView extends CheckResult { specs: ToolSpec[]; scope: string; ignored: number; extra?: string[] }
+export interface CheckView extends CheckResult { specs: ToolSpec[]; scope: string; ignored: number; loads: Summary }
 
 export const summarise = (diagnostics: Diagnostic[], ignored: number) => {
   const of = (severity: Severity) => diagnostics.filter((d) => d.severity === severity).length;
   return { errors: of('error'), warnings: of('warning'), info: of('info'), ignored };
 };
 
-const plural = (n: number, word: string): string => `${count(n)} ${word}${n === 1 ? '' : 's'}`;
 const toolNames = ({ tools }: Diagnostic): string => (tools.length > 2 ? `${tools.length} tools` : tools.join(', '));
 
-export function checkText({ diagnostics, notes, files, specs, scope, ignored, extra }: CheckView, repoName: string, style: Style): string {
+export function checkText({ diagnostics, notes, launchDirs, specs, scope, ignored, loads }: CheckView, repoName: string, style: Style): string {
   const clean = (text: string): string => safe(style, text);
   const mark = (severity: Severity, text = ''): string => {
     const { symbol, tone } = LOOK[severity];
     return paint(style, tone, `${symbol[style.ascii ? 1 : 0]}${text}`);
   };
   const arrow = style.ascii ? '->' : '→';
-  const lines = [clean(`${repoName}   ${plural(specs.length, 'tool')}   scope: ${scope}`), ''];
+  const lines: string[] = [];
   const total = summarise(diagnostics, ignored);
   const hidden = ignored > 0 ? `   ${count(ignored)} ignored` : '';
 
   if (diagnostics.length === 0) {
-    const tick = paint(style, 'good', `${style.ascii ? '+' : '✔'} clean`);
-    // Two lines are enough when there is nothing to say.
-    lines.splice(0, 2, `${tick}   ${plural(files, 'file')}, ${plural(specs.length, 'tool')}${hidden}`);
+    const tick = paint(style, 'good', `${style.ascii ? '+' : '✔'} No problems${loads.differ ? ',' : '.'}`);
+    lines.push(`${tick} ${loads.differ ? 'but the tools load different files.' : loads.title}`);
   } else {
+    lines.push(clean(`${repoName}   ${plural(specs.length, 'tool')}   scope: ${scope}`), '');
     lines.push(`${mark('error', ` ${plural(total.errors, 'error')}`)}  ${mark('warning', ` ${plural(total.warnings, 'warning')}`)}  ${mark('info', ` ${count(total.info)} info`)}${hidden}`);
   }
 
@@ -70,9 +70,14 @@ export function checkText({ diagnostics, notes, files, specs, scope, ignored, ex
     if (more > 0) lines.push(`${mark('info')} ${rule} ${count(more)} more; --json lists them all`);
   }
 
-  if (diagnostics.length > 0) lines.push('');
+  if (diagnostics.length > 0) lines.push('', paint(style, 'bold', loads.title));
+  lines.push(...loads.lines, '');
   for (const note of notes) lines.push(`note: ${clean(note)}`);
-  lines.push(...(extra ?? []));
-  lines.push('Not checked: sources honor cannot see; honor --list lists them for each tool');
+  if (diagnostics.length === 0 && ignored > 0) lines.push(`${plural(ignored, 'finding')} ignored by .honorrc.json`);
+  const [start, ...others] = launchDirs;
+  if (start !== '.') lines.push(`This is for a tool started in ${clean(start!)}/`);
+  else if (others.length > 0) lines.push(`Problems were looked for from ${plural(launchDirs.length, 'folder')}. The files above are for a tool started in the repo root.`);
+  if (scope === 'repo') lines.push('Your personal files are left out; honor --scope all adds them.');
+  lines.push('honor --list explains every file, and names what honor cannot see.');
   return `${lines.join('\n')}\n`;
 }

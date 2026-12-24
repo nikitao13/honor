@@ -99,22 +99,22 @@ describe('the documented example', () => {
       · HN502 launch-path-only       3 tools   services/billing/AGENTS.md  loads only when started in or below services/billing/
       · HN502 launch-path-only       grok, pi  src/db/CLAUDE.md  loads only when started in or below src/db/
 
-      Always loaded
-        claude     9,360 B   ~2,340
-        codex     28,900 B   ~7,225  88% of cap
-        cursor    28,900 B   ~7,225
-        grok      31,860 B   ~7,965
-        opencode  28,900 B   ~7,225
-        pi        28,900 B   ~7,225
+      The tools load different files.
 
-      Differences between tools
-        no file loads in every tool:
-        CLAUDE.md            loaded by claude, grok; not by codex, cursor, opencode, pi
-        docs/conventions.md  loaded by claude; not by codex, cursor, grok, opencode, pi
-        AGENTS.md            loaded by codex, cursor, grok, opencode, pi; not by claude
-        honor --diff <a,b> compares two tools; honor --find <text> follows one rule
+                              Claude  Codex  Cursor   Grok  OpenCode     Pi
+        CLAUDE.md               ●       -      -       ●       -        -
+        docs/conventions.md     ●       -      -       -       -        -
+        AGENTS.md               -       ●      ●       ●       ●        ●
 
-      Not checked: sources honor cannot see; honor --list lists them for each tool
+        Tokens, about          2,340  7,225   7,225  7,965     7,225  7,225
+
+        ● loads   - does not load
+
+        2 more files load only in some folders or for some files.
+
+      Problems were looked for from 3 folders. The files above are for a tool started in the repo root.
+      Your personal files are left out; honor --scope all adds them.
+      honor --list explains every file, and names what honor cannot see.
       "
     `);
   });
