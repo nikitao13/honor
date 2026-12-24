@@ -15,21 +15,26 @@ const ZERO = /^0+$/;
 export function titleProblem(title) {
   if (/[\r\n]/.test(title)) return 'must be a single line';
   if (title !== title.trim()) return 'must not start or end with spaces';
-  if (!/^(feat|fix|chore|test): \S/.test(title)) return 'must start with "feat: ", "fix: ", "chore: " or "test: " followed by what changed';
+  if (!/^(feat|fix|chore|test): \S/.test(title)) return 'must start with "feat: ", "fix: ", "chore: " or "test: " followed by what changed (no scope such as "fix(x):", no "!")';
   if (title !== title.toLowerCase()) return 'must be all lower case';
   return null;
 }
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
-function commitsIn(range) {
+function commitsIn(revs, tip) {
   const lines = (...args) => git('log', '--format=%h%x09%s', ...args).split('\n').filter(Boolean);
   try {
-    return lines(range);
+    return lines(...revs);
   } catch {
     // An old end that this clone does not have (a force push, a shallow clone): check the new end only.
-    return lines('-1', range.split('..').pop());
+    return lines('-1', tip);
   }
+}
+
+// What a push to main adds. A first push has no old end, so it is every commit no remote branch has yet.
+function pushedRevs(localSha, remoteSha) {
+  return ZERO.test(remoteSha) ? [localSha, '--not', '--remotes'] : [`${remoteSha}..${localSha}`];
 }
 
 /** Returns one message per commit or title that breaks the rules. */
@@ -40,8 +45,8 @@ export function problemsIn(items) {
   });
 }
 
-function checkCommits(range) {
-  const items = commitsIn(range).map((line) => {
+function checkCommits(revs, tip) {
+  const items = commitsIn(revs, tip).map((line) => {
     const [hash, ...rest] = line.split('\t');
     return { label: hash, title: rest.join('\t') };
   });
@@ -54,7 +59,7 @@ function prePush(input) {
     const [, localSha, remoteRef, remoteSha] = line.split(' ');
     // Branches are left alone: a squash merge replaces their commit titles with the pull request title.
     if (remoteRef !== PROTECTED_REF || ZERO.test(localSha)) continue;
-    problems.push(...checkCommits(ZERO.test(remoteSha) ? localSha : `${remoteSha}..${localSha}`));
+    problems.push(...checkCommits(pushedRevs(localSha, remoteSha), localSha));
   }
   return problems;
 }
@@ -63,7 +68,7 @@ function main(argv) {
   const [mode, value] = argv;
   let problems;
   if (mode === '--title' && value !== undefined) problems = problemsIn([{ label: 'title', title: value }]);
-  else if (mode === '--range' && value !== undefined) problems = checkCommits(value);
+  else if (mode === '--range' && value !== undefined) problems = checkCommits([value], value.split('..').pop());
   else if (mode === '--pre-push') problems = prePush(readFileSync(0, 'utf8'));
   else {
     console.error('usage: commit-titles.mjs --title <title> | --range <old>..<new> | --pre-push');

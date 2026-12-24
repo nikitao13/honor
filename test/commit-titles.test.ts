@@ -53,5 +53,6 @@ describe('pre-push mode', () => {
     expect(push(`refs/heads/x ${good} refs/heads/main ${base}\n`).status).toBe(0);
     expect(push(`(delete) ${zero} refs/heads/main ${good}\n`).status).toBe(0);
     expect(push(`refs/heads/x ${bad} refs/heads/main ${zero}\n`).status).toBe(1);
+    expect(push(`refs/heads/x ${good} refs/heads/main ${zero}\n`).status).toBe(1);
   });
 });
