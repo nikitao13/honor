@@ -1,0 +1,124 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "claude-md:CLAUDE.md",
+      "path": "CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 127,
+        "estTokens": 32
+      },
+      "loaded": {
+        "bytes": 48,
+        "estTokens": 12
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 23,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 23,
+          "end": 28,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        },
+        {
+          "start": 28,
+          "end": 39,
+          "startLine": 5,
+          "endLine": 5,
+          "fate": "stripped"
+        },
+        {
+          "start": 39,
+          "end": 45,
+          "startLine": 6,
+          "endLine": 7,
+          "fate": "loaded"
+        },
+        {
+          "start": 45,
+          "end": 66,
+          "startLine": 8,
+          "endLine": 13,
+          "fate": "stripped"
+        },
+        {
+          "start": 66,
+          "end": 75,
+          "startLine": 14,
+          "endLine": 15,
+          "fate": "loaded"
+        },
+        {
+          "start": 75,
+          "end": 98,
+          "startLine": 16,
+          "endLine": 17,
+          "fate": "stripped"
+        },
+        {
+          "start": 98,
+          "end": 126,
+          "startLine": 18,
+          "endLine": 22,
+          "fate": "loaded"
+        },
+        {
+          "start": 126,
+          "end": 127,
+          "startLine": 22,
+          "endLine": 22,
+          "fate": "stripped"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 48,
+      "estTokens": 12
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": []
+}

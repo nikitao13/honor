@@ -1,0 +1,104 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": "pkg",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "claude-md:CLAUDE.md",
+      "path": "CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 1,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 1,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 1,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "agents-md:pkg/AGENTS.md",
+      "path": "pkg/AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "other-file-present",
+        "kind": "by-design",
+        "params": {
+          "winner": "CLAUDE.md"
+        },
+        "facts": [
+          "agents-fallback"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 1,
+      "estTokens": 1
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": []
+}

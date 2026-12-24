@@ -1,0 +1,215 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "claude-md:CLAUDE.md",
+      "path": "CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 4,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:pkg/.claude/rules/n.md",
+      "path": "pkg/.claude/rules/n.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "needs-target",
+        "kind": "conditional",
+        "params": {
+          "patterns": "*.ts"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 24,
+        "estTokens": 6
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 24,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "unloaded"
+        }
+      ]
+    },
+    {
+      "id": "claude-md:pkg/CLAUDE.md",
+      "path": "pkg/CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "on-read",
+        "kind": "conditional",
+        "params": {
+          "dir": "pkg"
+        },
+        "facts": [
+          "on-read"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ]
+    },
+    {
+      "id": "claude-md:pkg/i.md",
+      "path": "pkg/i.md",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "imported",
+        "kind": "conditional",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 1,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 1,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "pkg/CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "agents-md:pkg/AGENTS.md",
+      "path": "pkg/AGENTS.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "other-file-present",
+        "kind": "by-design",
+        "params": {
+          "winner": "CLAUDE.md"
+        },
+        "facts": [
+          "agents-fallback"
+        ]
+      },
+      "file": {
+        "bytes": 1,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 1,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 4,
+      "estTokens": 1
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 32,
+      "estTokens": 9
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": []
+}

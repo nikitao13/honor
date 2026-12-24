@@ -1,0 +1,68 @@
+{
+  "tool": {
+    "id": "pi",
+    "name": "Pi",
+    "verifiedVersion": "1.11.0"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "user:$PI_CODING_AGENT_DIR/AGENTS.md",
+      "path": "$PI_CODING_AGENT_DIR/AGENTS.md",
+      "outsideRepo": true,
+      "scope": "user",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "user-file",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "user-file"
+        ]
+      },
+      "file": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 4,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 4,
+      "estTokens": 1
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    ".pi/SYSTEM.md and .pi/APPEND_SYSTEM.md, which load only once Pi trusts the project"
+  ],
+  "assumptions": []
+}

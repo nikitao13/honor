@@ -1,0 +1,651 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": "pkg/deep/f.ts",
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "claude-md:CLAUDE.md",
+      "path": "CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 4,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/cur.md",
+      "path": ".claude/rules/cur.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 43,
+        "estTokens": 11
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 41,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "stripped"
+        },
+        {
+          "start": 41,
+          "end": 43,
+          "startLine": 5,
+          "endLine": 5,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/worse.md",
+      "path": ".claude/rules/worse.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 2,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 29,
+        "estTokens": 8
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 27,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "stripped"
+        },
+        {
+          "start": 27,
+          "end": 29,
+          "startLine": 5,
+          "endLine": 5,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "claude-md:pkg/CLAUDE.md",
+      "path": "pkg/CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 3,
+      "reason": {
+        "code": "on-read",
+        "kind": "loaded",
+        "params": {
+          "dir": "pkg"
+        },
+        "facts": [
+          "on-read"
+        ]
+      },
+      "file": {
+        "bytes": 10,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 10,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 10,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "claude-md:pkg/imp.md",
+      "path": "pkg/imp.md",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 4,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "pkg/CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "dot-claude-md:pkg/.claude/CLAUDE.md",
+      "path": "pkg/.claude/CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 5,
+      "reason": {
+        "code": "on-read",
+        "kind": "loaded",
+        "params": {
+          "dir": "pkg"
+        },
+        "facts": [
+          "on-read"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "local:pkg/CLAUDE.local.md",
+      "path": "pkg/CLAUDE.local.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 6,
+      "reason": {
+        "code": "on-read",
+        "kind": "loaded",
+        "params": {
+          "dir": "pkg"
+        },
+        "facts": [
+          "on-read"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:pkg/.claude/rules/n.md",
+      "path": "pkg/.claude/rules/n.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 7,
+      "reason": {
+        "code": "on-read",
+        "kind": "loaded",
+        "params": {
+          "dir": "pkg"
+        },
+        "facts": [
+          "on-read"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "claude-md:pkg/deep/CLAUDE.md",
+      "path": "pkg/deep/CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 8,
+      "reason": {
+        "code": "on-read",
+        "kind": "loaded",
+        "params": {
+          "dir": "pkg/deep"
+        },
+        "facts": [
+          "on-read"
+        ]
+      },
+      "file": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 4,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/bad.md",
+      "path": ".claude/rules/bad.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 9,
+      "reason": {
+        "code": "glob-match",
+        "kind": "loaded",
+        "params": {
+          "patterns": "*.ts"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 23,
+        "estTokens": 6
+      },
+      "loaded": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 20,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 20,
+          "end": 23,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/dir.md",
+      "path": ".claude/rules/dir.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 10,
+      "reason": {
+        "code": "glob-match",
+        "kind": "loaded",
+        "params": {
+          "patterns": "pkg"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 22,
+        "estTokens": 6
+      },
+      "loaded": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 19,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 19,
+          "end": 22,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/list.md",
+      "path": ".claude/rules/list.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 11,
+      "reason": {
+        "code": "glob-match",
+        "kind": "loaded",
+        "params": {
+          "patterns": "pkg/**/*.ts, pkg/**/*.tsx"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 41,
+        "estTokens": 11
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 39,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "stripped"
+        },
+        {
+          "start": 39,
+          "end": 41,
+          "startLine": 5,
+          "endLine": 5,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/ts.md",
+      "path": ".claude/rules/ts.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 12,
+      "reason": {
+        "code": "glob-match",
+        "kind": "loaded",
+        "params": {
+          "patterns": "*.ts"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 25,
+        "estTokens": 7
+      },
+      "loaded": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 22,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 22,
+          "end": 25,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/anch.md",
+      "path": ".claude/rules/anch.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "glob-no-match",
+        "kind": "by-design",
+        "params": {
+          "patterns": "/*.ts"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 26,
+        "estTokens": 7
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 26,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "unloaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/no.md",
+      "path": ".claude/rules/no.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "glob-no-match",
+        "kind": "by-design",
+        "params": {
+          "patterns": "docs"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 28,
+        "estTokens": 7
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 28,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "unloaded"
+        }
+      ]
+    },
+    {
+      "id": "agents-md:pkg/AGENTS.md",
+      "path": "pkg/AGENTS.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "other-file-present",
+        "kind": "by-design",
+        "params": {
+          "winner": "CLAUDE.md"
+        },
+        "facts": [
+          "agents-fallback"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 8,
+      "estTokens": 3
+    },
+    "onRead": {
+      "bytes": 33,
+      "estTokens": 12
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": [
+    "A-CC-1"
+  ]
+}

@@ -1,6 +1,13 @@
+import ignore from 'ignore';
+import picomatch from 'picomatch';
 import { loadConfig } from './config.ts';
+import { frontmatterValue, patternsFrom } from './frontmatter.ts';
+import { findImports } from './markdown.ts';
 import { ancestors, basename, byCodeUnit, isOutside, join, parent, relative } from './paths.ts';
-import { isBlank, lineAt, lineCount, segmentsOf, splitsCharacter, trimmedRange } from './text.ts';
+import {
+  type Cleaned, clean, decode, isBlank, lineAt, lineCount, loadedSegments, type Range, segmentsOf, splitsCharacter,
+} from './text.ts';
+import { findCheckout } from './trust.ts';
 import type {
   CompiledContext, ContextUnit, Environment, FactId, Limit, LoadStatus, Reason, ReasonCode, Scenario, Scope, Segment, Size, Slot, ToolSpec,
   TruncationInfo,
@@ -9,86 +16,165 @@ import type {
 const SKIP_DIRS = new Set(['.git', 'node_modules']);
 
 const KINDS: Record<ReasonCode, Reason['kind']> = {
-  'user-file': 'loaded', 'on-walk': 'loaded',
-  'needs-launch-dir': 'conditional',
+  'user-file': 'loaded', 'on-walk': 'loaded', 'on-read': 'loaded', 'glob-match': 'loaded', imported: 'loaded',
+  'needs-launch-dir': 'conditional', 'needs-target': 'conditional', 'needs-approval': 'conditional',
   overridden: 'by-design', blank: 'by-design', 'not-on-launch-path': 'by-design', untrusted: 'by-design', disabled: 'by-design',
-  cut: 'loss', 'blank-shadow': 'loss', 'over-budget': 'loss', unreadable: 'loss', 'sibling-unreadable': 'loss',
+  'other-file-present': 'by-design', 'glob-no-match': 'by-design', excluded: 'by-design', 'already-loaded': 'by-design',
+  'main-checkout': 'by-design', 'file-type': 'by-design',
+  cut: 'loss', 'cut-on-read': 'loss', 'blank-shadow': 'loss', 'over-budget': 'loss', oversize: 'loss', unreadable: 'loss',
+  'sibling-unreadable': 'loss', missing: 'loss', 'too-deep': 'loss',
 };
 
-interface Found { path: string; bytes: Uint8Array | null; blank: boolean }
+type Params = Reason['params'];
+
+interface Found {
+  path: string;
+  /** Null when the file is missing or cannot be read. */
+  bytes: Uint8Array | null;
+  cleaned: Cleaned;
+  blank: boolean;
+  oversize: boolean;
+  /** Null when the file does not depend on what is being read. */
+  patterns: string[] | null;
+}
 interface Picked { winner: Found | null; others: { file: Found; code: ReasonCode }[] }
 
+/** How and why a file reaches the model in this scenario. */
+interface Arrival {
+  scope: Scope;
+  status: 'LOADED' | 'CONDITIONAL';
+  when: 'start' | 'on-read';
+  code: ReasonCode;
+  params: Params;
+  facts: FactId[];
+  /** Folder that patterns of the file, and of what it imports, start from. */
+  base?: string;
+}
+
+const NOTHING: Cleaned = { text: '', removed: [], removedBytes: [], blank: true };
 const sizeOf = (bytes: number): Size => ({ bytes, estTokens: Math.ceil(bytes / 4) });
 const sum = (sizes: Size[]): Size =>
   sizes.reduce((a, b) => ({ bytes: a.bytes + b.bytes, estTokens: a.estTokens + b.estTokens }), { bytes: 0, estTokens: 0 });
 
 export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): CompiledContext {
   const { fs } = env;
-  const { root, launchDir } = scenario;
+  const { root, launchDir, target } = scenario;
+  const all = scenario.scope === 'all';
+  const home = all ? env.home : null;
   const { configDir, configLabel } = findConfigDir(env, spec, scenario);
+  const within = (dir: string | null, path: string): boolean => dir !== null && !isOutside(relative(dir, path));
   const display = (path: string): string => {
-    const inConfig = configDir ? relative(configDir, path) : '..';
-    return isOutside(inConfig) ? relative(root, path) : `${configLabel}/${inConfig}`;
+    if (configDir && within(configDir, path)) return `${configLabel}/${relative(configDir, path)}`;
+    if (!within(root, path) && home && within(home, path)) return `~/${relative(home, path)}`;
+    return relative(root, path);
   };
-  const config = loadConfig(env, spec, scenario, configDir, display);
+  const checkout = findCheckout(env, launchDir);
+  const config = loadConfig(env, spec, scenario, configDir, checkout, display);
   const { notes } = config; // shared: reading a setting later can add a note
-  if (scenario.scope === 'all' && !configDir) notes.push(`No home directory is known, so user files for ${spec.name} were not checked.`);
+  if (all && !configDir) notes.push(`No home directory is known, so user files for ${spec.name} were not checked.`);
 
   const loaded: ContextUnit[] = [];
   const conditional: ContextUnit[] = [];
   const dropped: ContextUnit[] = [];
-  const seen = new Set<string>();
 
-  const unit = (
-    slot: Slot, file: Found, scope: Scope, status: LoadStatus, code: ReasonCode,
-    extra: { params?: Reason['params']; facts?: FactId[]; segments?: Segment[]; truncation?: TruncationInfo } = {},
-  ): ContextUnit => {
-    const bytes = file.bytes ?? new Uint8Array();
-    const segments = extra.segments ?? segmentsOf(bytes, [[bytes.length, code === 'over-budget' ? 'cut' : 'unloaded']]);
-    const path = display(file.path);
-    seen.add(file.path);
-    return {
-      id: `${slot.id}:${path}`,
-      path,
-      outsideRepo: isOutside(relative(root, file.path)),
-      scope,
-      status,
-      order: null,
-      reason: { code, kind: KINDS[code], params: extra.params ?? {}, facts: extra.facts ?? [slot.fact] },
-      file: sizeOf(bytes.length),
-      loaded: sizeOf(segments.reduce((n, s) => (s.fate === 'loaded' ? n + s.end - s.start : n), 0)),
-      segments,
-      ...(extra.truncation ? { truncation: extra.truncation } : {}),
-    };
-  };
-  const drop = (slot: Slot, file: Found, scope: Scope, code: ReasonCode, params: Reason['params'] = {}, facts?: FactId[]): void => {
-    dropped.push(unit(slot, file, scope, 'DROPPED', code, { params, ...(facts ? { facts } : {}) }));
-  };
-  const dropOthers = (slot: Slot, picked: Picked, scope: Scope): void => {
-    for (const { file, code } of picked.others) {
-      drop(slot, file, scope, code, picked.winner ? { winner: display(picked.winner.path) } : {});
-    }
-  };
+  // ---- Reading ----
 
-  const read = (path: string): Found => {
+  const cache = new Map<string, Found>();
+  const read = (slot: Slot, path: string): Found => {
+    const known = cache.get(`${slot.id}\n${path}`);
+    if (known) return known;
     let bytes: Uint8Array | null = null;
     try {
       bytes = fs.readFile(path);
     } catch { /* reported as unreadable */ }
-    return { path, bytes, blank: bytes !== null && isBlank(bytes) };
+    const cleaned = bytes ? clean(bytes, slot.clean ?? {}) : NOTHING;
+    const file: Found = {
+      path,
+      bytes,
+      cleaned,
+      blank: bytes !== null && cleaned.blank,
+      oversize: bytes !== null && spec.maxFileBytes !== undefined && bytes.length > spec.maxFileBytes.max,
+      patterns: bytes && slot.patterns ? patternsFrom(frontmatterValue(decode(bytes).replace(/^\ufeff/, ''), slot.patterns.key)) : null,
+    };
+    cache.set(`${slot.id}\n${path}`, file);
+    return file;
   };
+
+  const realPath = (path: string): string => {
+    try {
+      return fs.realpath(path);
+    } catch {
+      return path;
+    }
+  };
+  const identity = (path: string): string => (spec.sameFile === 'real-path' ? realPath(path) : path);
+
+  // ---- Reporting ----
+
+  const reported = new Set<string>();
+
+  const unit = (
+    slot: Slot, file: Found, scope: Scope, status: LoadStatus, when: ContextUnit['when'], reason: Reason,
+    extra: Pick<ContextUnit, 'truncation' | 'importedFrom' | 'caveat'> & { segments?: Segment[] } = {},
+  ): ContextUnit => {
+    const { segments: given, ...rest } = extra;
+    const bytes = file.bytes ?? new Uint8Array();
+    const segments = given ?? segmentsOf(bytes, [[bytes.length, reason.code === 'over-budget' ? 'cut' : 'unloaded']]);
+    const path = display(file.path);
+    reported.add(file.path);
+    return {
+      id: `${slot.id}:${path}`,
+      path,
+      outsideRepo: !within(root, file.path),
+      scope,
+      status,
+      when,
+      order: null,
+      reason,
+      file: sizeOf(bytes.length),
+      loaded: sizeOf(segments.reduce((n, s) => (s.fate === 'loaded' ? n + s.end - s.start : n), 0)),
+      segments,
+      ...rest,
+    };
+  };
+
+  const drop = (
+    slot: Slot, file: Found, scope: Scope, code: ReasonCode, params: Params = {}, facts: FactId[] = [slot.fact],
+    importedFrom?: ContextUnit['importedFrom'],
+  ): void => {
+    const reason: Reason = { code, kind: KINDS[code], params, facts };
+    dropped.push(unit(slot, file, scope, 'DROPPED', null, reason, importedFrom ? { importedFrom } : {}));
+  };
+
+  const dropOthers = (slot: Slot, picked: Picked, scope: Scope): void => {
+    for (const { file, code } of picked.others) {
+      if (reported.has(file.path)) continue;
+      if (code === 'oversize') drop(slot, file, scope, code, { max: spec.maxFileBytes!.max }, [spec.maxFileBytes!.fact]);
+      else drop(slot, file, scope, code, picked.winner ? { winner: display(picked.winner.path) } : {});
+    }
+  };
+
+  // ---- Choosing between candidates ----
 
   const pick = (slot: Slot, names: string[], dir: string): Picked => {
     const picked: Picked = { winner: null, others: [] };
+    const seen = new Map<string, string>();
     for (const name of names) {
       const path = join(dir, name);
       if (fs.stat(path) !== 'file') continue;
-      const file = read(path);
-      if (picked.winner) {
+      // On a disk that ignores case, two spellings find the same file.
+      const same = seen.get(path.toLowerCase());
+      if (same !== undefined && same === realPath(path)) continue;
+      seen.set(path.toLowerCase(), realPath(path));
+
+      const file = read(slot, path);
+      if (file.oversize) {
+        picked.others.push({ file, code: 'oversize' });
+      } else if (picked.winner) {
         const code = !picked.winner.blank ? 'overridden' : file.blank ? 'blank' : 'blank-shadow';
         picked.others.push({ file, code });
-      } else if (slot.accept === 'non-blank' && (file.blank || !file.bytes)) {
-        picked.others.push({ file, code: file.blank ? 'blank' : 'unreadable' });
+      } else if ((slot.accept !== 'exists' && !file.bytes) || (slot.accept === 'non-blank' && file.blank)) {
+        picked.others.push({ file, code: file.bytes ? 'blank' : 'unreadable' });
       } else {
         picked.winner = file;
       }
@@ -96,169 +182,459 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
     return picked;
   };
 
-  const load = (slot: Slot, file: Found, scope: Scope, code: ReasonCode): void => {
-    const bytes = file.bytes!;
-    const [start, end] = slot.trim ? trimmedRange(bytes) : [0, bytes.length];
-    const segments = segmentsOf(bytes, [[start, 'stripped'], [end, 'loaded'], [bytes.length, 'stripped']]);
-    loaded.push(unit(slot, file, scope, 'LOADED', code, { segments }));
+  /** Every file with the slot's ending below its folder, in path order. */
+  const filesIn = (folder: string, ending: string): string[] => {
+    const out: string[] = [];
+    const visited = new Set<string>();
+    const visit = (dir: string): void => {
+      const real = realPath(dir);
+      if (visited.has(real)) return;
+      visited.add(real);
+      for (const { name } of list(dir).sort((a, b) => byCodeUnit(a.name, b.name))) {
+        const path = join(dir, name);
+        const kind = fs.stat(path);
+        if (kind === 'dir') visit(path);
+        else if (kind === 'file' && name.endsWith(ending)) out.push(path);
+      }
+    };
+    if (fs.stat(folder) === 'dir') visit(folder);
+    return out;
   };
 
-  // User files.
-  if (configDir) {
-    for (const slot of spec.user) {
-      const picked = pick(slot, slot.names, configDir);
-      if (picked.winner?.blank) drop(slot, picked.winner, 'user', 'blank');
-      else if (picked.winner) load(slot, picked.winner, 'user', 'user-file');
-      dropOthers(slot, picked, 'user');
+  const list = (dir: string): ReturnType<typeof fs.readdir> => {
+    try {
+      return fs.readdir(dir);
+    } catch {
+      notes.push(`${display(dir) || '.'} could not be listed, so files below it were not checked.`);
+      return [];
     }
-  }
+  };
 
-  // Project files, from the root down to the launch directory.
-  const up = ancestors(launchDir);
-  const chain = config.markerRoot === null ? [launchDir] : up.slice(0, up.indexOf(config.markerRoot) + 1).reverse();
-  const walk = scenario.scope === 'repo' ? chain.filter((dir) => !isOutside(relative(root, dir))) : chain;
+  const namesOf = new Map(
+    [...spec.user, ...spec.slots].map((slot) => [slot, slotNames(env, slot, config.get, notes)] as const),
+  );
+  /** One result per independent choice: a folder slot takes every file. */
+  const choose = (slot: Slot, dir: string): Picked[] => {
+    if (!slot.folder) return [pick(slot, namesOf.get(slot)!, dir)];
+    const { path, ending } = slot.folder;
+    const folder = join(dir, path);
+    return filesIn(folder, ending).map((file) => pick(slot, [relative(folder, file)], folder));
+  };
+
+  // ---- What the settings turn off ----
+
+  const mode = spec.mode && config.get(spec.mode.setting);
+  const modeOf = (slot: Slot): 'on' | 'off' | 'fallback' => (mode !== undefined ? (slot.modes?.[mode] ?? 'on') : 'on');
   const budgets = new Map<Limit, { max: number; used: number }>();
   for (const limit of spec.limits) budgets.set(limit, { max: config.get(limit.max), used: 0 });
   const limitOf = (slot: Slot): Limit | undefined => spec.limits.find((l) => l.slots.includes(slot.id));
-
-  const namesOf = new Map(spec.slots.map((slot) => [slot, slotNames(env, slot, config.get, notes)] as const));
   const offReason = (slot: Slot): { code: ReasonCode; fact: FactId } | null => {
-    if (config.untrusted) return { code: 'untrusted', fact: spec.trust.fact };
+    if (config.untrusted) return { code: 'untrusted', fact: spec.trust!.fact };
+    if (modeOf(slot) === 'off') return { code: 'disabled', fact: spec.mode!.fact };
     const limit = limitOf(slot);
     return limit?.zeroDisables && budgets.get(limit)!.max === 0 ? { code: 'disabled', fact: limit.fact } : null;
   };
-  const dropAll = (slot: Slot, picked: Picked, scope: Scope, off: { code: ReasonCode; fact: FactId }): void => {
-    const files = [...(picked.winner ? [picked.winner] : []), ...picked.others.map((o) => o.file)];
-    for (const file of files) drop(slot, file, scope, off.code, {}, [off.fact]);
-  };
 
-  for (const slot of spec.slots) {
-    const off = offReason(slot);
-    const winners: Found[] = [];
-    for (const dir of walk) {
-      const picked = pick(slot, namesOf.get(slot)!, dir);
-      if (off) {
-        dropAll(slot, picked, 'project', off);
-        continue;
-      }
-      if (picked.winner) winners.push(picked.winner);
-      dropOthers(slot, picked, 'project');
-    }
-    loadShared(slot, winners);
+  const excluded = excludeTest();
+  function excludeTest(): (path: string) => boolean {
+    if (!spec.excludes) return () => false;
+    const patterns = config.get(spec.excludes.setting).filter(Boolean).map((p) => p.replaceAll('\\', '/'));
+    if (patterns.length === 0) return () => false;
+    return picomatch(patterns, { dot: true, windows: false });
   }
 
-  function loadShared(slot: Slot, winners: Found[]): void {
-    const limit = limitOf(slot);
-    const budget = limit ? budgets.get(limit)! : { max: Infinity, used: 0 };
+  // ---- Placing files in the context ----
+
+  const placed = new Map<string, string>();
+
+  const place = (slot: Slot, file: Found, how: Arrival, importedFrom?: ContextUnit['importedFrom']): boolean => {
+    const key = identity(file.path);
+    const earlier = placed.get(key);
+    if (earlier !== undefined) {
+      if (earlier !== file.path && !reported.has(file.path)) {
+        drop(slot, file, how.scope, 'already-loaded', { winner: display(earlier) }, [spec.sameFileFact ?? slot.fact], importedFrom);
+      }
+      return false;
+    }
+    if (excluded(file.path)) {
+      drop(slot, file, how.scope, 'excluded', {}, [spec.excludes!.fact], importedFrom);
+      return false;
+    }
+    placed.set(key, file.path);
+    const { bytes, cleaned } = file;
+    if (how.status === 'CONDITIONAL') {
+      const reason: Reason = { code: how.code, kind: 'conditional', params: how.params, facts: how.facts };
+      const caveat = how.when === 'on-read' ? mayBeCut(file) : undefined;
+      conditional.push(unit(slot, file, how.scope, 'CONDITIONAL', null, reason, { ...(importedFrom && { importedFrom }), ...(caveat && { caveat }) }));
+      return true;
+    }
+    const reason: Reason = { code: how.code, kind: 'loaded', params: how.params, facts: how.facts };
+    const cut = how.when === 'on-read' ? cutOnRead(file) : null;
+    if (cut) {
+      const lost: Reason = { code: 'cut-on-read', kind: 'loss', params: { max: cut.truncation.max }, facts: [spec.onReadLimit!.fact] };
+      loaded.push(unit(slot, file, how.scope, 'TRUNCATED', how.when, lost, { ...cut, ...(importedFrom && { importedFrom }) }));
+    } else {
+      const caveat = how.when === 'on-read' ? mayBeCut(file) : undefined;
+      const trims = how.when === 'start' && slot.clean?.trim === 'at-start';
+      const { removedBytes } = trims ? clean(bytes!, { ...slot.clean, trim: 'always' }) : cleaned;
+      const segments = loadedSegments(bytes!, removedBytes);
+      loaded.push(unit(slot, file, how.scope, 'LOADED', how.when, reason, { segments, ...(importedFrom && { importedFrom }), ...(caveat && { caveat }) }));
+    }
+    return true;
+  };
+
+  function mayBeCut(file: Found): ContextUnit['caveat'] {
+    const limit = spec.onReadLimit;
+    const { length } = file.cleaned.text;
+    return limit && length > limit.min
+      ? { code: 'may-be-cut', params: { chars: length, min: limit.min, max: limit.max }, facts: [limit.fact] }
+      : undefined;
+  }
+
+  /** Whole lines that fit the largest limit any model has. */
+  function cutOnRead(file: Found): { segments: Segment[]; truncation: TruncationInfo } | null {
+    const limit = spec.onReadLimit;
+    const { text, removedBytes } = file.cleaned;
+    if (!limit || text.length <= limit.max) return null;
+    const newline = text.lastIndexOf('\n', limit.max - 1);
+    let left = new TextEncoder().encode(text.slice(0, newline < 0 ? limit.max : newline + 1)).length;
+    let cut = 0;
+    for (const [start, end] of [...removedBytes, [file.bytes!.length, file.bytes!.length] as Range]) {
+      const take = Math.min(left, start - cut);
+      cut += take;
+      left -= take;
+      if (left === 0) break;
+      cut = end;
+    }
+    const segments = loadedSegments(file.bytes!, removedBytes, cut);
+    const size = (fate: Segment['fate']) => segments.reduce((n, s) => (s.fate === fate ? n + s.end - s.start : n), 0);
+    return {
+      segments,
+      truncation: {
+        limitId: 'on-read', unit: 'chars', max: limit.max, usedBefore: 0, keptBytes: size('loaded'), lostBytes: size('cut'),
+        cutLine: lineAt(file.bytes!, cut), totalLines: lineCount(file.bytes!), splitsCharacter: false,
+      },
+    };
+  }
+
+  // ---- Imports ----
+
+  /** Imports that wait for approval. They count only if nothing else loads the file. */
+  const waiting: (() => void)[] = [];
+
+  const placeWithImports = (slot: Slot, file: Found, how: Arrival): void => {
+    if (place(slot, file, how)) placeImports(slot, file, how, 1);
+  };
+
+  const placeImports = (slot: Slot, file: Found, how: Arrival, hop: number): void => {
+    const rules = spec.imports;
+    if (!rules || !slot.imports || !file.bytes) return;
+    const { text, removed } = file.cleaned;
+    const done = new Set<string>();
+    for (const ref of findImports(text)) {
+      const path = resolveImport(file.path, ref.path);
+      if (path === null || done.has(path)) continue;
+      done.add(path);
+      const importedFrom = { path: display(file.path), line: lineOf(file, ref.offset, removed), hop };
+      const kind = fs.stat(path);
+      const child: Found = kind === 'file' ? read(slot, path) : { path, bytes: null, cleaned: NOTHING, blank: false, oversize: false, patterns: null };
+      const skip = (code: ReasonCode, params: Params, fact: FactId): void => {
+        if (!placed.has(identity(path)) && !reported.has(path)) drop(slot, child, 'import', code, params, [fact], importedFrom);
+      };
+      const ending = /[^/]\.([^./]*)$/.exec(path)?.[1]!.toLowerCase();
+      const readable = ending === undefined || rules.endings.includes(ending);
+      if (kind !== 'file') {
+        // Most `@words` in prose are not file names, so only plausible paths are reported.
+        const plausible = ending !== undefined ? readable : /^(\.\.?\/|~\/|\/)/.test(ref.path);
+        if (kind === null && plausible) skip('missing', {}, rules.facts.missing);
+      } else if (hop > rules.maxHops) {
+        skip('too-deep', { max: rules.maxHops }, rules.facts.tooDeep);
+      } else if (!readable) {
+        skip('file-type', { ending }, rules.facts.fileType);
+      } else if (!child.bytes) {
+        skip('unreadable', {}, rules.facts.load);
+      } else if (child.oversize) {
+        skip('oversize', { max: spec.maxFileBytes!.max }, spec.maxFileBytes!.fact);
+      } else if (!child.blank) {
+        const outside = how.scope !== 'user' && !fromUser.has(file.path) && !within(launchDir, path);
+        const next: Arrival = { ...how, scope: 'import', code: 'imported', params: {}, facts: [rules.facts.load] };
+        if (fromUser.has(file.path) || how.scope === 'user') fromUser.add(path);
+        const arrive = (arrival: Arrival): void => {
+          if (slot.patterns && child.patterns && arrival.base) {
+            byPattern.push({ slot, file: child, scope: 'import', base: arrival.base, importedFrom });
+            return;
+          }
+          if (place(slot, child, arrival, importedFrom)) placeImports(slot, child, arrival, hop + 1);
+        };
+        if (!outside || how.code === 'needs-approval') arrive(outside ? { ...next, code: 'needs-approval', facts: how.facts } : next);
+        else waiting.push(() => arrive({ ...next, status: 'CONDITIONAL', code: 'needs-approval', facts: [rules.facts.approval] }));
+      }
+    }
+  };
+  const fromUser = new Set<string>();
+
+  function resolveImport(from: string, path: string): string | null {
+    if (path.includes('\\')) return null;
+    if (path.startsWith('~/')) return env.home && all ? join(env.home, path.slice(2)) : null;
+    return join(parent(from)!, path);
+  }
+
+  /** Line in the file on disk, given an offset in the cleaned text. */
+  function lineOf(file: Found, offset: number, removed: Range[]): number {
+    let at = offset;
+    for (const [start, end] of removed) if (start <= at) at += end - start;
+    let line = 1;
+    const text = decode(file.bytes!);
+    for (let i = text.indexOf('\n'); i >= 0 && i < at; i = text.indexOf('\n', i + 1)) line++;
+    return line;
+  }
+
+  // ---- Files present at the start ----
+
+  /** Files that wait for a matching file to be read, with the folder their patterns start from. */
+  type Waiting = { slot: Slot; file: Found; scope: Scope; base: string; importedFrom?: ContextUnit['importedFrom'] };
+  const byPattern: Waiting[] = [];
+
+  const start = (slot: Slot, file: Found, scope: Scope, code: ReasonCode, dir: string): void => {
+    const base = slot.patterns?.base === 'launch-dir' ? launchDir : dir;
+    const arrival: Arrival = { scope, status: 'LOADED', when: 'start', code, params: {}, facts: [slot.fact], base };
+    if (file.patterns) {
+      byPattern.push({ slot, file, scope, base: arrival.base! });
+      placeImports(slot, file, arrival, 1);
+    } else if (file.blank && !slot.loadsBlank) {
+      drop(slot, file, scope, 'blank');
+    } else {
+      placeWithImports(slot, file, arrival);
+    }
+  };
+
+  if (configDir) {
+    for (const slot of spec.user) {
+      for (const picked of choose(slot, configDir)) {
+        if (modeOf(slot) === 'off') {
+          dropAll(slot, picked, 'user', 'disabled', {}, spec.mode!.fact);
+          continue;
+        }
+        if (picked.winner) start(slot, picked.winner, 'user', 'user-file', configDir);
+        dropOthers(slot, picked, 'user');
+      }
+    }
+  }
+
+  const userPatterns = byPattern.length;
+  const up = ancestors(launchDir);
+  const chain = ((): string[] => {
+    const { stop } = spec.walk;
+    if (stop.at === 'filesystem-root') return stop.inclusive ? up : up.slice(0, -1);
+    return config.markerRoot === null ? [launchDir] : up.slice(0, up.indexOf(config.markerRoot) + 1);
+  })();
+  const walk = chain.filter((dir) => all || within(root, dir)).reverse();
+  const slots = spec.slots.filter((slot) => all || slot.scope !== 'local');
+  const scopeOf = (slot: Slot): Scope => slot.scope ?? 'project';
+
+  /** Main checkout of the worktree the agent is in, when the worktree is inside it. */
+  const main = checkout?.trustRoot && checkout.trustRoot !== checkout.root && within(checkout.trustRoot, checkout.root) ? checkout.trustRoot : null;
+  const inMainCheckout = (slot: Slot, dir: string, file: Found): boolean => {
+    if (!main || !slot.mainCheckout || !within(main, dir) || within(checkout!.root, dir)) return false;
+    if (slot.mainCheckout.skip === 'all') return true;
+    const own = pick(slot, namesOf.get(slot)!, checkout!.root).winner;
+    return dir === main && own !== null && basename(own.path) === basename(file.path);
+  };
+
+  const hasContent = (slot: Slot, dir: string): Found | null => {
+    if (offReason(slot)) return null;
+    const usable = (file: Found | null): file is Found =>
+      file !== null && file.bytes !== null && !file.blank && !excluded(file.path) && !inMainCheckout(slot, dir, file);
+    return choose(slot, dir).map((p) => p.winner).find(usable) ?? null;
+  };
+  /** The file that keeps a fallback slot from loading in any of these directories. */
+  const blocker = (slot: Slot, dirs: string[]): Found | null => {
+    if (modeOf(slot) !== 'fallback' || !slot.fallbackFor) return null;
+    for (const dir of dirs) {
+      for (const other of slots.filter((s) => slot.fallbackFor!.slots.includes(s.id))) {
+        const found = hasContent(other, dir);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+
+  function dropAll(slot: Slot, picked: Picked, scope: Scope, code: ReasonCode, params: Params, fact: FactId): void {
+    const files = [...(picked.winner ? [picked.winner] : []), ...picked.others.map((o) => o.file)];
+    for (const file of files) if (!reported.has(file.path)) drop(slot, file, scope, code, params, [fact]);
+  }
+
+  /** Calls `use` for each file that is not ruled out by a setting or by another file. */
+  const consider = (slot: Slot, dir: string, scope: Scope, others: string[], use: (file: Found) => void): void => {
+    const off = offReason(slot);
+    const other = off ? null : blocker(slot, others);
+    for (const picked of choose(slot, dir)) {
+      if (off) dropAll(slot, picked, scope, off.code, {}, off.fact);
+      else if (other) dropAll(slot, picked, scope, 'other-file-present', { winner: display(other.path) }, slot.fallbackFor!.fact);
+      else {
+        if (picked.winner && inMainCheckout(slot, dir, picked.winner)) drop(slot, picked.winner, scope, 'main-checkout', {}, [slot.mainCheckout!.fact]);
+        else if (picked.winner) use(picked.winner);
+        dropOthers(slot, picked, scope);
+      }
+    }
+  };
+
+  const shared = new Map<Limit, { slot: Slot; file: Found }[]>();
+  const keepsNearest = spec.walk.keepsDuplicate === 'nearest';
+  const userCount = loaded.length;
+  for (const dir of keepsNearest ? walk.toReversed() : walk) {
+    for (const slot of slots) {
+      const limit = limitOf(slot);
+      consider(slot, dir, scopeOf(slot), walk, (file) => {
+        if (limit) shared.set(limit, [...(shared.get(limit) ?? []), { slot, file }]);
+        else if (!file.bytes) drop(slot, file, scopeOf(slot), 'unreadable');
+        else start(slot, file, scopeOf(slot), 'on-walk', dir);
+      });
+    }
+  }
+  if (keepsNearest) loaded.push(...loaded.splice(userCount).reverse());
+  for (const [limit, files] of shared) spend(limit, files);
+
+  // ---- A size budget shared by several files ----
+
+  function spend(limit: Limit, files: { slot: Slot; file: Found }[]): void {
+    const budget = budgets.get(limit)!;
     // Reading stops once the budget is spent, so a later unreadable file does no harm.
-    let spent = budget.used;
-    const broken = winners.find((file) => {
+    let spent = 0;
+    const broken = files.find(({ file }) => {
       if (spent >= budget.max) return false;
       if (!file.bytes) return true;
       const kept = file.bytes.subarray(0, budget.max - spent);
       if (!isBlank(kept)) spent += kept.length;
       return false;
     });
-    for (const file of winners) {
+    for (const { slot, file } of files) {
+      const scope = scopeOf(slot);
+      const left = budget.max - budget.used;
+      const usedBefore = budget.used;
       if (file.blank) {
-        drop(slot, file, 'project', 'blank');
+        drop(slot, file, scope, 'blank');
       } else if (broken && slot.readErrorDropsAll) {
         const code = file.bytes ? 'sibling-unreadable' : 'unreadable';
-        drop(slot, file, 'project', code, file.bytes ? { cause: display(broken.path) } : {}, [slot.readErrorDropsAll.fact]);
+        drop(slot, file, scope, code, file.bytes ? { cause: display(broken.file.path) } : {}, [slot.readErrorDropsAll.fact]);
+      } else if (left === 0 || (file.bytes && isBlank(file.bytes.subarray(0, left)))) {
+        drop(slot, file, scope, 'over-budget', { max: budget.max, usedBefore }, [limit.fact]);
+      } else if (!file.bytes) {
+        drop(slot, file, scope, 'unreadable');
       } else {
-        spend(slot, file, limit, budget);
+        const { bytes } = file;
+        budget.used += Math.min(left, bytes.length);
+        if (bytes.length <= left) {
+          start(slot, file, scope, 'on-walk', parent(file.path)!);
+          continue;
+        }
+        const truncation: TruncationInfo = {
+          limitId: limit.id, unit: 'bytes', max: budget.max, usedBefore, keptBytes: left, lostBytes: bytes.length - left,
+          cutLine: lineAt(bytes, left), totalLines: lineCount(bytes), splitsCharacter: splitsCharacter(bytes, left),
+        };
+        const reason: Reason = { code: 'cut', kind: 'loss', params: { max: budget.max, usedBefore }, facts: [limit.fact] };
+        placed.set(identity(file.path), file.path);
+        loaded.push(unit(slot, file, scope, 'TRUNCATED', 'start', reason, { segments: segmentsOf(bytes, [[left, 'loaded'], [bytes.length, 'cut']]), truncation }));
       }
     }
   }
 
-  function spend(slot: Slot, file: Found, limit: Limit | undefined, budget: { max: number; used: number }): void {
-    const left = budget.max - budget.used;
-    const usedBefore = budget.used;
-    const exhausted = limit !== undefined && (left === 0 || (file.bytes !== null && isBlank(file.bytes.subarray(0, left))));
-    if (exhausted) {
-      drop(slot, file, 'project', 'over-budget', { max: budget.max, usedBefore }, [limit.fact]);
-      return;
-    }
-    if (!file.bytes) {
-      drop(slot, file, 'project', 'unreadable');
-      return;
-    }
-    const { bytes } = file;
-    budget.used += Math.min(left, bytes.length);
-    if (!limit || bytes.length <= left) {
-      load(slot, file, 'project', 'on-walk');
-      return;
-    }
-    const truncation: TruncationInfo = {
-      limitId: limit.id,
-      unit: 'bytes',
-      max: budget.max,
-      usedBefore,
-      keptBytes: left,
-      lostBytes: bytes.length - left,
-      cutLine: lineAt(bytes, left),
-      totalLines: lineCount(bytes),
-      splitsCharacter: splitsCharacter(bytes, left),
+  // ---- Files below the launch directory, or elsewhere on the way to the target ----
+
+  const below = spec.belowLaunchDir;
+  const further = (target === undefined ? directoriesBelow(launchDir) : directoriesToward(target)).sort(byCodeUnit);
+  const slotOrder = below.mode === 'on-read' && below.slotOrder ? below.slotOrder : slots.map((s) => s.id);
+  const later = [...slots].sort((a, b) => slotOrder.indexOf(a.id) - slotOrder.indexOf(b.id));
+
+  for (const waitingFile of byPattern.splice(0, userPatterns)) matchPatterns(waitingFile);
+
+  const explore = (dir: string, chosen: Slot[]): void => {
+    const reads = below.mode === 'on-read' && within(launchDir, dir);
+    const from = relative(root, dir) || '.';
+    const nested: Waiting[] = [];
+    const onRead: Arrival = {
+      scope: 'nested', status: target === undefined ? 'CONDITIONAL' : 'LOADED', when: 'on-read', code: 'on-read', params: { dir: from }, facts: [below.fact], base: dir,
     };
-    const segments = segmentsOf(bytes, [[left, 'loaded'], [bytes.length, 'cut']]);
-    const params = { max: budget.max, usedBefore };
-    loaded.push(unit(slot, file, 'project', 'TRUNCATED', 'cut', { params, facts: [limit.fact], segments, truncation }));
+    for (const slot of chosen) {
+      const scope: Scope = 'nested';
+      consider(slot, dir, scope, reads ? [...walk, dir] : walk, (file) => {
+        if (reported.has(file.path) || placed.has(identity(file.path))) return;
+        if (file.patterns && reads) {
+          nested.push({ slot, file, scope, base: dir });
+          placeImports(slot, file, onRead, 1);
+        } else if (file.blank && !slot.loadsBlank) {
+          drop(slot, file, scope, 'blank');
+        } else if (!file.bytes) {
+          drop(slot, file, scope, 'unreadable');
+        } else if (reads) {
+          placeWithImports(slot, file, onRead);
+        } else if (target === undefined) {
+          place(slot, file, { scope, status: 'CONDITIONAL', when: 'start', code: 'needs-launch-dir', params: { launchDir: from }, facts: [below.fact] });
+        } else {
+          drop(slot, file, scope, 'not-on-launch-path', { launchDir: from }, [below.fact]);
+        }
+      });
+    }
+    nested.forEach(matchPatterns);
+  };
+  for (const dir of further) explore(dir, later.filter((slot) => !slot.lastOnRead));
+  byPattern.forEach(matchPatterns);
+  for (const dir of further) explore(dir, later.filter((slot) => slot.lastOnRead));
+
+  function reaches(patterns: string[], base: string, path: string, ignorecase = true): boolean {
+    const inside = within(launchDir, path) && within(base, path) && path !== base;
+    return inside && ignore({ ignorecase }).add(patterns).ignores(relative(base, path));
   }
 
-  // Files that would need another launch directory.
-  const { target } = scenario;
-  const others = target === undefined ? directoriesBelow(launchDir) : directoriesToward(target);
-  for (const slot of spec.slots) {
-    const off = offReason(slot);
-    for (const dir of others) {
-      const names = namesOf.get(slot)!.filter((name) => !seen.has(join(dir, name)));
-      const picked = pick(slot, names, dir);
-      if (off) {
-        dropAll(slot, picked, 'nested', off);
-        continue;
-      }
-      const extra = { params: { launchDir: relative(root, dir) || '.' }, facts: [spec.belowLaunchDir.fact] };
-      if (picked.winner?.blank) drop(slot, picked.winner, 'nested', 'blank');
-      else if (picked.winner && target === undefined) {
-        conditional.push(unit(slot, picked.winner, 'nested', 'CONDITIONAL', 'needs-launch-dir', extra));
-      } else if (picked.winner) {
-        drop(slot, picked.winner, 'nested', 'not-on-launch-path', extra.params, extra.facts);
-      }
-      dropOthers(slot, picked, 'nested');
+  function matchPatterns({ slot, file, scope, base, importedFrom }: Waiting): void {
+    const { fact, caseFact } = slot.patterns!;
+    const facts = target !== undefined && reaches(file.patterns!, base, target) !== reaches(file.patterns!, base, target, false) ? [fact, caseFact] : [fact];
+    const params = { patterns: file.patterns!.join(', ') };
+    if (file.blank) {
+      drop(slot, file, scope, 'blank');
+    } else if (target === undefined) {
+      place(slot, file, { scope, status: 'CONDITIONAL', when: 'on-read', code: 'needs-target', params, facts: [fact] }, importedFrom);
+    } else if (reaches(file.patterns!, base, target)) {
+      place(slot, file, { scope, status: 'LOADED', when: 'on-read', code: 'glob-match', params, facts }, importedFrom);
+    } else {
+      drop(slot, file, scope, 'glob-no-match', params, facts, importedFrom);
     }
   }
+
+  for (let next = waiting.shift(); next; next = waiting.shift()) next();
 
   function directoriesToward(path: string): string[] {
     const start = fs.stat(path) === 'dir' ? path : parent(path);
-    return start === null ? [] : ancestors(start).filter((dir) => !isOutside(relative(root, dir)) && !walk.includes(dir));
+    return start === null ? [] : ancestors(start).filter((dir) => within(root, dir) && !walk.includes(dir));
   }
 
   /** Only directories that hold a candidate. Links to directories are not followed. */
   function directoriesBelow(top: string): string[] {
-    const wanted = new Set([...namesOf.values()].flat().map((name) => name.toLowerCase()));
+    const firsts = slots.flatMap((slot) => (slot.folder ? [slot.folder.path] : namesOf.get(slot)!)).map((path) => path.split('/')[0]!.toLowerCase());
+    const wanted = new Set(firsts);
+    const skipped = new Set((below.mode === 'on-read' ? (below.ignore ?? []) : []).map((path) => join(top, path)));
     const out: string[] = [];
     const pending = [top];
     for (let dir = pending.pop(); dir !== undefined; dir = pending.pop()) {
-      let entries: ReturnType<typeof fs.readdir>;
-      try {
-        entries = fs.readdir(dir);
-      } catch {
-        notes.push(`${display(dir) || '.'} could not be listed, so files below it were not checked.`);
-        continue;
-      }
+      const entries = list(dir);
       if (dir !== top && entries.some((e) => wanted.has(e.name.toLowerCase()))) out.push(dir);
       for (const entry of entries) {
-        if (entry.kind === 'dir' && !SKIP_DIRS.has(entry.name)) pending.push(join(dir, entry.name));
+        const path = join(dir, entry.name);
+        if (entry.kind === 'dir' && !SKIP_DIRS.has(entry.name) && !skipped.has(path)) pending.push(path);
       }
     }
     return out;
   }
 
+  // ---- Result ----
+
   const byPath = (a: ContextUnit, b: ContextUnit): number => byCodeUnit(a.path, b.path);
   loaded.forEach((u, index) => { u.order = index; });
-  const units = [...loaded, ...conditional.sort(byPath), ...dropped.sort(byPath)];
-  const facts = new Set(units.flatMap((u) => u.reason.facts));
+  const present = new Set([...loaded, ...conditional].map((u) => u.path));
+  const units = [...loaded, ...conditional.sort(byPath), ...dropped.filter((u) => !present.has(u.path)).sort(byPath)];
+  const facts = new Set(units.flatMap((u) => [...u.reason.facts, ...(u.caveat?.facts ?? [])]));
   const assumptions = [...facts].map((id) => spec.facts[id]?.assumption).filter((id) => id !== undefined);
+  const loadedWhen = (when: ContextUnit['when']): Size => sum(loaded.filter((u) => u.when === when).map((u) => u.loaded));
   return {
     tool: { id: spec.id, name: spec.name, verifiedVersion: spec.verified.version },
     scenario: {
@@ -268,7 +644,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
     },
     units,
     budgets: [...budgets].map(([limit, { max, used }]) => ({ id: limit.id, unit: 'bytes', max, used })),
-    totals: { always: sum(loaded.map((u) => u.loaded)), conditional: sum(conditional.map((u) => u.file)) },
+    totals: { always: loadedWhen('start'), onRead: loadedWhen('on-read'), conditional: sum(conditional.map((u) => u.file)) },
     notes: [...new Set(notes)].sort(byCodeUnit),
     notInspectable: spec.notInspectable,
     assumptions: [...new Set(assumptions)].sort(byCodeUnit),
@@ -281,7 +657,8 @@ function findConfigDir(env: Environment, spec: ToolSpec, scenario: Scenario): { 
   const custom = env.env[spec.configDir.env];
   if (custom) {
     const path = env.platform === 'win32' ? custom.replaceAll('\\', '/') : custom;
-    return { configDir: join(path, '.'), configLabel: `$${spec.configDir.env}` };
+    const full = path.startsWith('~/') && env.home ? join(env.home, path.slice(2)) : join(path, '.');
+    return { configDir: full, configLabel: `$${spec.configDir.env}` };
   }
   if (!env.home) return none;
   return { configDir: join(env.home, spec.configDir.default.replace(/^~\//, '')), configLabel: spec.configDir.default };

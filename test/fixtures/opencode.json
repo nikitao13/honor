@@ -1,0 +1,252 @@
+{
+  "nearest first, one file per directory": {
+    "cwd": "a/b",
+    "home": {
+      ".config/opencode/AGENTS.md": "USER\n",
+      ".claude/CLAUDE.md": "UC\n"
+    },
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "CLAUDE.md": "RC\n",
+      "a/CLAUDE.md": "A\n",
+      "a/b/AGENTS.md": "B\n",
+      "a/b/CLAUDE.md": "BC\n"
+    },
+    "expect": [
+      "LOADED ~/.config/opencode/AGENTS.md user-file",
+      "LOADED a/b/AGENTS.md on-walk",
+      "LOADED a/CLAUDE.md on-walk",
+      "LOADED AGENTS.md on-walk",
+      "DROPPED CLAUDE.md overridden",
+      "DROPPED a/b/CLAUDE.md overridden",
+      "DROPPED ~/.claude/CLAUDE.md overridden"
+    ]
+  },
+  "user file falls back to ~/.claude": {
+    "home": {
+      ".claude/CLAUDE.md": "UC\n"
+    },
+    "files": {},
+    "expect": [
+      "LOADED ~/.claude/CLAUDE.md user-file"
+    ]
+  },
+  "outside home the walk stops at the repo": {
+    "git": "none",
+    "cwd": "repo/a",
+    "files": {
+      "AGENTS.md": "ABOVE\n",
+      "repo/.git/HEAD": "ref: refs/heads/main\n",
+      "repo/AGENTS.md": "R\n",
+      "repo/a/AGENTS.md": "A\n"
+    },
+    "expect": [
+      "LOADED repo/a/AGENTS.md on-walk",
+      "LOADED repo/AGENTS.md on-walk"
+    ]
+  },
+  "mercurial root": {
+    "offline": true,
+    "git": "none",
+    "cwd": "repo/a",
+    "files": {
+      "AGENTS.md": "ABOVE\n",
+      "repo/.hg": {
+        "dir": true
+      },
+      "repo/AGENTS.md": "R\n"
+    },
+    "expect": [
+      "LOADED repo/AGENTS.md on-walk"
+    ]
+  },
+  "no repo searches only the launch directory": {
+    "git": "none",
+    "cwd": "a",
+    "files": {
+      "AGENTS.md": "R\n",
+      "a/AGENTS.md": "A\n"
+    },
+    "expect": [
+      "LOADED a/AGENTS.md on-walk"
+    ]
+  },
+  "inside home the walk goes on to home": {
+    "under": true,
+    "cwd": "a",
+    "home": {
+      "AGENTS.md": "HOME\n"
+    },
+    "files": {
+      "AGENTS.md": "R\n",
+      "a/CLAUDE.md": "A\n"
+    },
+    "expect": [
+      "LOADED a/CLAUDE.md on-walk",
+      "LOADED AGENTS.md on-walk",
+      "LOADED ~/AGENTS.md on-walk"
+    ]
+  },
+  "largest allowed file": {
+    "files": {
+      "AGENTS.md": {
+        "fill": 524288
+      },
+      "CLAUDE.md": "C\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "DROPPED CLAUDE.md overridden"
+    ]
+  },
+  "oversize file falls through": {
+    "files": {
+      "AGENTS.md": {
+        "fill": 524289
+      },
+      "CLAUDE.md": "C\n"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "DROPPED AGENTS.md oversize"
+    ]
+  },
+  "blank file loads and blocks the fallback": {
+    "files": {
+      "AGENTS.md": "",
+      "CLAUDE.md": "C\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "DROPPED CLAUDE.md blank-shadow"
+    ]
+  },
+  "byte-order mark is removed": {
+    "files": {
+      "AGENTS.md": "﻿A\r\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "instructions list": {
+    "cwd": "a",
+    "home": {
+      ".config/opencode/opencode.json": "{\"instructions\":[\"~/notes.md\",\"https://example.invalid/x.md\"]}",
+      "notes.md": "N\n"
+    },
+    "files": {
+      "opencode.jsonc": "{\n  // comment\n  \"instructions\": [\"docs/*.md\", \"AGENTS.md\", \"gone.md\", \"none/*.md\",],\n}\n",
+      "a/opencode.json": "{\"instructions\":[\"../up.md\",\"docs/*.md\"]}",
+      "AGENTS.md": "R\n",
+      "docs/b.md": "DB\n",
+      "docs/a.md": "DA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "NO\n",
+      "a/docs/z.md": "AZ\n",
+      "up.md": "UP\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED ~/notes.md config-listed",
+      "LOADED a/docs/z.md config-listed",
+      "LOADED docs/.hid.md config-listed",
+      "LOADED docs/a.md config-listed",
+      "LOADED docs/b.md config-listed",
+      "LOADED up.md config-listed",
+      "CONDITIONAL https://example.invalid/x.md remote-url",
+      "DROPPED a/gone.md missing"
+    ]
+  },
+  "recursive instructions glob": {
+    "files": {
+      "opencode.json": "{\"instructions\":[\"docs/**/*.{md,txt}\"]}",
+      "docs/a.md": "A\n",
+      "docs/x/b.txt": "B\n",
+      "docs/x/c.js": "C\n"
+    },
+    "expect": [
+      "LOADED docs/a.md config-listed",
+      "LOADED docs/x/b.txt config-listed"
+    ]
+  },
+  "config in .opencode": {
+    "files": {
+      ".opencode/opencode.json": "{\"instructions\":[\"x.md\"]}",
+      "x.md": "X\n"
+    },
+    "expect": [
+      "LOADED x.md config-listed"
+    ]
+  },
+  "reading a file loads nested files": {
+    "target": "a/b/f.ts",
+    "files": {
+      "AGENTS.md": "R\n",
+      "a/CLAUDE.md": "A\n",
+      "a/b/AGENTS.md": "B\n",
+      "a/b/f.ts": "x",
+      "z/AGENTS.md": "Z\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED a/b/AGENTS.md on-read",
+      "LOADED a/CLAUDE.md on-read"
+    ]
+  },
+  "without a target nested files are conditional": {
+    "files": {
+      "AGENTS.md": "R\n",
+      "a/CLAUDE.md": "A\n",
+      "a/AGENTS.md": "AA\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "CONDITIONAL a/AGENTS.md on-read",
+      "DROPPED a/CLAUDE.md overridden"
+    ]
+  },
+  "CLAUDE.md support switched off": {
+    "env": {
+      "OPENCODE_DISABLE_CLAUDE_CODE": "1"
+    },
+    "home": {
+      ".claude/CLAUDE.md": "UC\n"
+    },
+    "files": {
+      "CLAUDE.md": "C\n",
+      "a/AGENTS.md": "A\n"
+    },
+    "cwd": "a",
+    "expect": [
+      "LOADED a/AGENTS.md on-walk"
+    ]
+  },
+  "project files switched off": {
+    "env": {
+      "OPENCODE_DISABLE_PROJECT_CONFIG": "true"
+    },
+    "home": {
+      ".config/opencode/AGENTS.md": "U\n"
+    },
+    "files": {
+      "AGENTS.md": "R\n"
+    },
+    "expect": [
+      "LOADED ~/.config/opencode/AGENTS.md user-file"
+    ]
+  },
+  "custom config folder": {
+    "env": {
+      "OPENCODE_CONFIG_DIR": "{{home:oc}}"
+    },
+    "home": {
+      "oc/AGENTS.md": "NEW\n",
+      ".config/opencode/AGENTS.md": "OLD\n"
+    },
+    "files": {},
+    "expect": [
+      "LOADED $OPENCODE_CONFIG_DIR/AGENTS.md user-file"
+    ]
+  }
+}
