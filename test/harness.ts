@@ -129,3 +129,14 @@ export function inMemory(c: Case, platform: Platform = 'linux'): { env: Environm
   const vars = Object.fromEntries(Object.entries(c.env ?? {}).map(([k, v]) => [k, expand(v, native, homeNative)]));
   return { env: { fs, home: `${base}/home`, env: vars, platform }, scenario, fs };
 }
+
+/** Looks up names without regard to case, and keeps the spelling that was asked for, as macOS and Windows do. */
+export function ignoringCase(real: ReadOnlyFs): ReadOnlyFs {
+  const folded = (path: string): string => {
+    const at = path.lastIndexOf('/');
+    const list = at >= 0 ? real.readdir(path.slice(0, at) || '/') : [];
+    const hit = list.find((e) => e.name.toLowerCase() === path.slice(at + 1).toLowerCase());
+    return hit ? `${path.slice(0, at)}/${hit.name}` : path;
+  };
+  return { readdir: (p) => real.readdir(p), stat: (p) => real.stat(folded(p)), readFile: (p) => real.readFile(folded(p)), realpath: (p) => p };
+}

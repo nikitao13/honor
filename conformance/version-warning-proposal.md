@@ -1,4 +1,4 @@
-# Proposal: warn in `honor check` when the installed tool differs from the verified one
+# Proposal: warn in `honor` when the installed tool differs from the verified one
 
 Not built. This describes what it would take and where it can go wrong.
 
@@ -7,17 +7,17 @@ Not built. This describes what it would take and where it can go wrong.
 `honor` is verified against one version of each tool (`spec.verified.version`, shown in the README). It never
 looks at which version the user runs, so after an update its answer may be wrong with nothing to say so.
 The scheduled `tool-drift` workflow finds out when a release changes the result; this proposal would carry
-that knowledge to the person running `check`.
+that knowledge to the person running `honor`.
 
 ## Behaviour
 
-- `check` asks each tool in the run for its version, once, with `<program> --version` and a short timeout.
+- The check asks each tool in the run for its version, once, with `<program> --version` and a short timeout.
 - If it differs from `verified.version`, print one line per tool on stderr and add an info diagnostic:
   `Claude Code 2.1.360 is installed; honor was verified against 2.1.357. Results may differ. Run honor with --no-version-check to hide this.`
 - If the tool is not installed or does not answer, say nothing. Most CI runners have none of the tools.
 - A mismatch never changes the exit code, even with `--strict`. A new rule id (for example `HN902`) keeps it
   filterable in `.honorrc.json`.
-- `honor compile` and `why` show the installed version beside the verified one.
+- `honor --list` and `honor --find` show the installed version beside the verified one.
 
 ## The conflict with "offline and read-only"
 

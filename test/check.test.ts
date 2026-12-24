@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { type Io, main } from '../src/cli/main.ts';
-import { type Case, inMemory } from './harness.ts';
+import { type Case, ignoringCase, inMemory } from './harness.ts';
 
 function run(files: Case['files'], argv: string[] = [], extra: Partial<Io> = {}) {
   const { fs } = inMemory({ files, expect: [] });
@@ -70,6 +70,11 @@ describe('settings file', () => {
     const { code, out } = run({ 'AGENTS.md': 'A\n', ...rc({ ignore: [{ rule: 'HN301', path: 'x.md', reason: 'old' }] }) });
     expect(code).toBe(0);
     expect(out).toContain('ignoring HN301 in x.md matches no finding');
+  });
+
+  test('does not call an entry unneeded when only part of the repo was checked', () => {
+    const files = { ...warned, 'a/x.ts': '', ...rc({ ignore: [{ rule: 'HN303', path: '.claude/rules/r.md', reason: 'x' }] }) };
+    for (const argv of [[], ['--tool', 'codex'], ['--cwd', 'a']]) expect(run(files, argv).out).not.toContain('matches no finding');
   });
 
   test.each([
@@ -143,4 +148,24 @@ test('the order of a folder listing does not matter', () => {
   const before = show();
   fs.reversed = true;
   expect(show()).toBe(before);
+});
+
+test('every mode lists each folder once, whatever the number of tools', () => {
+  for (const argv of [[], ['--list'], ['--budget'], ['--diff', 'claude,opencode'], ['--find', 'A']]) {
+    const { fs } = inMemory({ files: { 'opencode.json': '{"instructions":["**/*.md"]}', 'AGENTS.md': 'A\n', 'a/b/AGENTS.md': 'B\n', 'c/x.ts': '' }, expect: [] });
+    const listed: string[] = [];
+    const counted = { stat: fs.stat.bind(fs), readFile: fs.readFile.bind(fs), realpath: fs.realpath.bind(fs), readdir: (path: string) => { listed.push(path); return fs.readdir(path); } };
+    run({}, argv, { fs: counted });
+    expect(listed.length, argv.join(' ')).toBeGreaterThan(0);
+    expect(listed.length, argv.join(' ')).toBe(new Set(listed).size);
+  }
+});
+
+test('on a disk that ignores case, a file has one name in every tool', () => {
+  const { fs } = inMemory({ files: { 'AGENTS.md': 'Use tabs\n@docs/readme.md\n', 'CLAUDE.md': '@agents.md\n', 'docs/README.md': 'R\n' }, expect: [] });
+  const show = (...argv: string[]) => run({}, ['--json', '--scope', 'repo', ...argv], { fs: ignoringCase(fs) }).out;
+  const { matches } = JSON.parse(show('--find', 'tabs'));
+  expect(matches.map((m: { path: string }) => m.path)).toEqual(['AGENTS.md']);
+  expect(JSON.parse(show('--diff', 'grok,codex')).loadedByBoth).toBe(1);
+  expect(show()).not.toMatch(/Agents\.md|agents\.md|"docs\/readme\.md"/);
 });

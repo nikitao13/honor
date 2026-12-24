@@ -2,8 +2,8 @@ import { parse } from 'yaml';
 
 // The closing marker does not have to be on a line of its own.
 const BLOCK = /^---\s*\n([\s\S]*?)---\s*\n?/;
-/** An opening marker followed by a key, but no closing marker. */
-const UNCLOSED = /^---[ \t]*\r?\n(?:[^\S\n]*\r?\n)*[a-zA-Z_-]+:\s/;
+/** An opening marker followed by a key, but no closing marker. A blank line can match in one way only, or many of them take forever. */
+const UNCLOSED = /^---[ \t]*\r?\n(?:[^\S\n]*\n)*[a-zA-Z_-]+:\s/;
 const NEEDS_QUOTES = /[{}[\]*&#!|>%@`]|: /;
 
 /** Characters taken up by frontmatter at the start of the text. */
