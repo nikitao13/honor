@@ -185,11 +185,11 @@
       "estTokens": 20
     }
   },
-  "notes": [],
+  "notes": [
+    "Files in .claude/rules load in the order the disk lists them, which honor cannot see. They are shown sorted by name, and the real order may differ."
+  ],
   "notInspectable": [
     "auto memory, files from --add-dir, and instructions set by an organisation"
   ],
-  "assumptions": [
-    "A-CC-1"
-  ]
+  "assumptions": []
 }
