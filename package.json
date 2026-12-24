@@ -16,6 +16,8 @@
     "claude-md",
     "claude-code",
     "codex",
+    "cursor",
+    "grok-build",
     "opencode",
     "pi",
     "coding-agent",
