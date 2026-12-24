@@ -83,6 +83,11 @@ export interface Slot {
    * them loads in every session. `alwaysApply: true` does not count, since it asks for the same.
    */
   unscoped?: { keys: string[]; fact: FactId };
+  /**
+   * The tool reads this file for the sake of another tool. Notes about what stays text in it are left out of a
+   * check that covers other tools too, since they would only repeat what that tool's owner already sees.
+   */
+  foreign?: true;
   imports?: true;
   /** What each value of `ToolSpec.mode` does to this slot. Default: 'on'. */
   modes?: Record<string, 'on' | 'off' | 'fallback'>;
