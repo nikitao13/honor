@@ -1,4 +1,4 @@
-import type { CompiledContext, ContextUnit, ToolSpec } from '../core/types.ts';
+import type { CompiledContext, ContextUnit, LoadStatus, Reason, ToolSpec } from '../core/types.ts';
 import { bytes, count, paint, type Style, safe, type Tone, tokens } from './style.ts';
 
 const SYMBOLS = {
@@ -7,12 +7,17 @@ const SYMBOLS = {
 
 const INDENT = ' '.repeat(17);
 
+export const symbol = (status: LoadStatus, style: Style): string => SYMBOLS[status][style.ascii ? 1 : 0];
+
+export const cap = ({ max, usedBefore }: { max: number; usedBefore: number }): string =>
+  `${bytes(max)} cap, ${bytes(usedBefore)} already used`;
+
 /** Null when the status already says everything. */
-function explain(unit: ContextUnit, tool: string): string | null {
+export function explain(unit: ContextUnit, tool: string): string | null {
   const { code, params } = unit.reason;
   const from = unit.importedFrom;
   const cameFrom = from && `imported by ${from.path}, line ${from.line}`;
-  const cap = () => `${bytes(Number(params.max))} cap, ${bytes(Number(params.usedBefore))} already used`;
+  const budget = () => cap({ max: Number(params.max), usedBefore: Number(params.usedBefore) });
   switch (code) {
     case 'user-file':
     case 'on-walk':
@@ -28,7 +33,7 @@ function explain(unit: ContextUnit, tool: string): string | null {
     }
     case 'cut': {
       const cut = unit.truncation!;
-      return `cut at line ${count(cut.cutLine)} of ${count(cut.totalLines)}: ${cap()}${cut.splitsCharacter ? '; splits a character' : ''}`;
+      return `cut at line ${count(cut.cutLine)} of ${count(cut.totalLines)}: ${budget()}${cut.splitsCharacter ? '; splits a character' : ''}`;
     }
     case 'needs-launch-dir': return `loads only if ${tool} is started in or below ${params.launchDir}/`;
     case 'overridden': return `by design: replaced by ${params.winner}`;
@@ -46,28 +51,31 @@ function explain(unit: ContextUnit, tool: string): string | null {
     case 'too-deep': return `lost: ${cameFrom}, more than ${params.max} imports deep`;
     case 'oversize': return `lost: larger than ${bytes(Number(params.max))}, so ${tool} skips it`;
     case 'blank-shadow': return `lost: hidden by ${params.winner}, which is blank`;
-    case 'over-budget': return `lost: ${cap()}`;
+    case 'over-budget': return `lost: ${budget()}`;
     case 'unreadable': return 'lost: the file cannot be read';
     case 'sibling-unreadable': return `lost: ${params.cause} cannot be read, so ${tool} loads no project files`;
   }
 }
 
-function tone(unit: ContextUnit): Tone {
-  if (unit.status === 'LOADED') return 'good';
-  if (unit.status === 'TRUNCATED') return 'warn';
-  if (unit.status === 'CONDITIONAL') return 'info';
-  return unit.reason.kind === 'loss' ? 'bad' : 'dim';
+export function tone(status: LoadStatus, kind: Reason['kind'] | undefined): Tone {
+  if (status === 'LOADED') return 'good';
+  if (status === 'TRUNCATED') return 'warn';
+  if (status === 'CONDITIONAL') return 'info';
+  return kind === 'loss' ? 'bad' : 'dim';
+}
+
+export function header({ scenario: { launchDir, target, scope } }: CompiledContext, repoName: string, style: Style): string {
+  const started = launchDir === '.' ? './' : launchDir;
+  return safe(style, `${repoName}   started at: ${started}   target: ${target ?? 'none'}   scope: ${scope}`);
 }
 
 export function compileText(results: { spec: ToolSpec; result: CompiledContext }[], repoName: string, style: Style): string {
   const clean = (text: string) => safe(style, text);
-  const { launchDir, target, scope } = results[0]!.result.scenario;
-  const started = launchDir === '.' ? './' : launchDir;
-  const lines = [`${clean(repoName)}   started at: ${clean(started)}   target: ${clean(target ?? 'none')}   scope: ${scope}`];
+  const lines = [header(results[0]!.result, repoName, style)];
 
   for (const { spec, result } of results) {
     const rows = result.units.map((unit) => {
-      const status = `${SYMBOLS[unit.status][style.ascii ? 1 : 0]} ${unit.status.padEnd(12)}`;
+      const status = `${symbol(unit.status, style)} ${unit.status.padEnd(12)}`;
       const shown = unit.order === null ? unit.file : unit.loaded;
       const size = unit.reason.code === 'missing' ? '-' : unit.status === 'TRUNCATED' ? `${count(shown.bytes)} of ${bytes(unit.file.bytes)}` : bytes(shown.bytes);
       const estimate = unit.status === 'DROPPED' ? '-' : tokens(shown.estTokens);
@@ -90,7 +98,7 @@ export function compileText(results: { spec: ToolSpec; result: CompiledContext }
     }
     for (const { unit, status, path, size, estimate } of rows) {
       lines.push(
-        `  ${paint(style, tone(unit), status)} ${unit.scope.padEnd(9)}${path.padEnd(pathWidth)}  ${size.padStart(sizeWidth)}  ${estimate.padStart(estimateWidth)}`,
+        `  ${paint(style, tone(unit.status, unit.reason.kind), status)} ${unit.scope.padEnd(9)}${path.padEnd(pathWidth)}  ${size.padStart(sizeWidth)}  ${estimate.padStart(estimateWidth)}`,
       );
       const why = explain(unit, result.tool.name);
       if (why) lines.push(INDENT + paint(style, 'dim', clean(why)));
