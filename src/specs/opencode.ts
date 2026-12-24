@@ -64,7 +64,7 @@ export const opencode: ToolSpec = {
     'instructions-glob': {
       claim: 'instructions globs in picomatch match the npm glob package for ordinary patterns.',
       evidence: 'assumed',
-      ref: PLUGIN_SOURCE,
+      ref: 'recursive instructions glob',
       assumption: 'A-OC-1',
     },
     'instructions-missing': {

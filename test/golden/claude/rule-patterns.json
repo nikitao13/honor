@@ -413,7 +413,6 @@
     "auto memory, files from --add-dir, and instructions set by an organisation"
   ],
   "assumptions": [
-    "A-CC-1",
-    "A-CC-3"
+    "A-CC-1"
   ]
 }
