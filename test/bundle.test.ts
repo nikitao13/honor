@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { build } from 'esbuild';
 import { expect, test } from 'vitest';
 import { options } from '../scripts/esbuild.mjs';
+import { thirdParty } from '../scripts/licences.mjs';
 import { onDisk } from './disk.ts';
 
 const built = await build({ ...options, write: false, metafile: true });
@@ -35,4 +36,17 @@ test('the shipped file runs', () => {
   } finally {
     rmSync(base, { recursive: true, force: true });
   }
+});
+
+test('every bundled library has its licence in the package', () => {
+  const text = thirdParty(built.metafile!);
+  const names = [...text.matchAll(/^(\S+) \d+\.\d+\.\d+\S* \((\S+)\)$/gm)].map((m) => m[1]);
+  expect(names).toEqual(['ignore', 'jsonc-parser', 'marked', 'picomatch', 'smol-toml', 'yaml']);
+  expect(text.match(/^.*copyright.*\d{4}|^.*copyright \(c\)/gim)!.length).toBeGreaterThanOrEqual(names.length);
+  expect(text).not.toContain('\r');
+});
+
+test('a library without a licence file stops the build', () => {
+  const metafile = { inputs: {}, outputs: { x: { inputs: { 'node_modules/no-such-library/index.js': { bytesInOutput: 1 } } } } };
+  expect(() => thirdParty(metafile as never)).toThrow('no-such-library');
 });
