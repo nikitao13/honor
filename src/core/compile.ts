@@ -133,7 +133,21 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
       return path;
     }
   };
-  const identity = (path: string): string => (spec.sameFile === 'real-path' ? realPath(path) : path);
+  // On a disk that ignores case, the real path can keep the spelling it was asked for, so take the spelling the folder lists.
+  const spelled = (path: string): string => {
+    const at = path.lastIndexOf('/');
+    if (at <= 0) return path;
+    const base = path.slice(at + 1);
+    try {
+      const names = fs.readdir(path.slice(0, at)).map((e) => e.name);
+      if (names.includes(base)) return path;
+      const same = names.filter((n) => n.toLowerCase() === base.toLowerCase());
+      return same.length === 1 ? `${path.slice(0, at)}/${same[0]}` : path;
+    } catch {
+      return path;
+    }
+  };
+  const identity = (path: string): string => (spec.sameFile === 'real-path' ? spelled(realPath(path)) : path);
 
   // ---- Reporting ----
 
