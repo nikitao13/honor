@@ -18,9 +18,35 @@ export const summarise = (diagnostics: Diagnostic[], ignored: number) => {
   return { errors: of('error'), warnings: of('warning'), info: of('info'), ignored };
 };
 
+/** Errors only. The counts of what is left out stay, so a clean line is not a lie. */
+function quietText(diagnostics: Diagnostic[], style: Style, repoName: string, scope: string, tools: number): string {
+  const clean = (text: string): string => safe(style, text);
+  const total = summarise(diagnostics, 0);
+  const errors = diagnostics.filter((d) => d.severity === 'error');
+  const left = `${plural(total.warnings, 'warning')} and ${count(total.info)} info hidden by --quiet`;
+  if (errors.length === 0) {
+    const tick = paint(style, 'good', style.ascii ? '+' : '✔');
+    return `${tick} ${paint(style, 'bold', 'No errors')}  ${paint(style, 'dim', `(${left})`)}\n`;
+  }
+  const arrow = style.ascii ? '->' : '→';
+  const lines = [clean(`${repoName}   ${plural(tools, 'tool')}   scope: ${scope}`), ''];
+  for (const d of errors) {
+    lines.push(
+      `${paint(style, 'bad', style.ascii ? 'x' : '✖')} ${d.rule} ${d.name}  ${toolNames(d)}  ${paint(style, 'bold', clean(d.line === null ? d.path : `${d.path}:${d.line}`))}`,
+      `  ${clean(d.message)}`,
+      `  ${arrow} ${clean(d.next)}`,
+    );
+  }
+  lines.push('', paint(style, 'dim', `${plural(errors.length, 'error')}; ${left}`));
+  return `${lines.join('\n')}\n`;
+}
+
 const toolNames = ({ tools }: Diagnostic): string => (tools.length > 2 ? `${tools.length} tools` : tools.join(', '));
 
-export function checkText({ diagnostics, notes, launchDirs, specs, scope, ignored, loads }: CheckView, repoName: string, style: Style): string {
+export interface CheckTextOptions { /** Lift the cap on info findings. */ all?: boolean; /** Show only errors. */ quiet?: boolean }
+
+export function checkText({ diagnostics, notes, launchDirs, specs, scope, ignored, loads }: CheckView, repoName: string, style: Style, options: CheckTextOptions = {}): string {
+  if (options.quiet) return quietText(diagnostics, style, repoName, scope, specs.length);
   const clean = (text: string): string => safe(style, text);
   const mark = (severity: Severity, text = ''): string => {
     const { symbol, tone } = LOOK[severity];
@@ -63,10 +89,10 @@ export function checkText({ diagnostics, notes, launchDirs, specs, scope, ignore
   const [quietName, quietTools] = [width(quiet, (d) => d.name), width(quiet, toolNames)];
   for (const rule of new Set(quiet.map((d) => d.rule))) {
     const group = quiet.filter((d) => d.rule === rule);
-    for (const d of group.slice(0, INFO_PER_RULE)) {
+    for (const d of options.all ? group : group.slice(0, INFO_PER_RULE)) {
       lines.push(`${mark('info')} ${d.rule} ${d.name.padEnd(quietName)}  ${toolNames(d).padEnd(quietTools)}  ${place(d)}  ${paint(style, 'dim', clean(d.message))}`);
     }
-    const more = group.length - INFO_PER_RULE;
+    const more = options.all ? 0 : group.length - INFO_PER_RULE;
     if (more > 0) lines.push(`${mark('info')} ${rule} ${count(more)} more; --json lists them all`);
   }
 

@@ -7,11 +7,13 @@ import { decode } from '../core/text.ts';
 import type { Environment, Scenario, ToolSpec } from '../core/types.ts';
 import { why } from '../core/why.ts';
 import { check } from '../lint/check.ts';
+import { versionDiagnostics } from '../lint/versions.ts';
 import { applyIgnores, loadRc, RcError, tryLoadOwnLayout } from '../lint/config.ts';
 import { specs } from '../specs/index.ts';
-import { budgetJson, budgetText } from '../views/budget.ts';
+import { budgetJson, budgetText, budgetWorstJson, budgetWorstText } from '../views/budget.ts';
 import { githubAnnotations, githubStepSummary, sarifJson } from '../views/ci.ts';
 import { checkText, summarise } from '../views/check.ts';
+import { explainData, explainRule } from '../views/explain.ts';
 import { compileText } from '../views/compile.ts';
 import { diff, diffJson, diffText } from '../views/diff.ts';
 import { type Layout, LAYOUTS, summaryJson, summaryText } from '../views/summary.ts';
@@ -44,7 +46,7 @@ const usage = (message: string): Failure => new Failure(EXIT.usage, message);
 type Mode = 'check' | 'list' | 'diff' | 'find' | 'budget';
 
 /** Flags that only one mode understands. */
-const OWN_FLAGS: Record<string, Mode> = { strict: 'check', 'fail-on-dropped': 'check', layout: 'check' };
+const OWN_FLAGS: Record<string, Mode> = { strict: 'check', 'fail-on-dropped': 'check', layout: 'check', all: 'check', quiet: 'check', 'only-errors': 'check', 'detect-versions': 'check', 'only-diff': 'diff', worst: 'budget' };
 
 const HELP = `honor shows which agent instructions each coding tool really loads.
 
@@ -55,6 +57,7 @@ Usage
   honor --diff <a,b>               compare which files two tools load
   honor --find <text> [target]     find a rule and see which tools get it
   honor --budget                   how much each tool always loads
+  honor --explain <rule>           what a rule such as HN201 means, and how to ignore it (works offline)
 
   target             a file or folder being worked on (with --list and --find)
 
@@ -67,6 +70,13 @@ Options
                      (default: repo for the check; otherwise all, or repo when CI is set)
   --layout <name>    how the check shows what each tool loads: table (default),
                      list or tools; "layout" in ~/.honorrc.json keeps your choice
+  --all              show every finding and every file, without the usual limits (the check)
+  --quiet            show only errors; the exit code still counts everything (the check)
+  --only-errors      the same as --quiet
+  --detect-versions  also note tools whose installed version differs from the verified one (HN902, info only;
+                     reads the tool's files, runs no program; the check)
+  --only-diff        hide files that both tools load the same way (with --diff)
+  --worst            with --budget, show the folder where each tool loads the most
   --strict           exit 2 when the check has warnings
   --fail-on-dropped  exit 1 on any loss, even one reported as a warning
   --format <name>    text (default), json, github or sarif; github and sarif are for the check
@@ -110,6 +120,16 @@ function run(argv: string[], given: Io): { text: string; code: number } {
   if (values.json && values.format !== undefined && values.format !== 'json') throw usage(`--json cannot be combined with --format ${values.format}`);
   values.json = format === 'json';
 
+  if (values.explain !== undefined) {
+    if (Object.keys(values).some((k) => k !== 'explain' && k !== 'json' && k !== 'format' && k !== 'color' && k !== 'ascii') || positionals.length > 0) throw usage('--explain stands alone; it only takes --json, --color and --ascii');
+    const colour = oneOf('--color', values.color ?? 'auto', ['auto', 'always', 'never']);
+    const auto = given.tty && !given.env.NO_COLOR && given.env.TERM !== 'dumb';
+    const style = { ascii: values.ascii ?? needsAscii(given), colour: colour === 'always' || (colour === 'auto' && auto) };
+    const data = explainData(values.explain);
+    if (data === null) throw usage(`unknown rule ${values.explain}; rules look like HN201`);
+    return ok(values.json ? json({ schema: 1, honor: pkg.version, command: 'explain', exitCode: EXIT.ok, ...data }) : explainRule(values.explain, style)!);
+  }
+
   const io = { ...given, fs: cachedFs(given.fs) };
   const modes = (['list', 'diff', 'find', 'budget'] as const).filter((m) => values[m] !== undefined);
   if (modes.length > 1) throw usage(`${modes.map((m) => `--${m}`).join(' and ')} cannot be used together`);
@@ -138,7 +158,9 @@ function run(argv: string[], given: Io): { text: string; code: number } {
     const rc = loadRc(io.fs, scenario.root, specs.map((s) => s.id), LAYOUTS);
     const chosen = flagged ?? (rc.tools ? specs.filter((s) => rc.tools!.includes(s.id)) : specs);
     const found = check(io, chosen, { root: scenario.root, scope: scenario.scope, ...(values.cwd !== undefined && { launchDir: scenario.launchDir }) });
-    const { kept, ignored, unused } = applyIgnores(found.diagnostics, rc.ignore);
+    // HN902 is info, so it never changes the exit code.
+    const versions = values['detect-versions'] ? versionDiagnostics(io, chosen) : [];
+    const { kept, ignored, unused } = applyIgnores([...found.diagnostics, ...versions], rc.ignore);
     // An entry can be for a tool or a folder that was left out this time.
     const whole = values.tool === undefined && values.cwd === undefined;
     // A broken ~/.honorrc.json only changes the layout, so it is a note and never stops the check.
@@ -165,10 +187,18 @@ function run(argv: string[], given: Io): { text: string; code: number } {
     if (format === 'sarif') return { code, text: json(sarifJson({ diagnostics, notes, version: pkg.version })) };
     const text = values.json
       ? print(code, { scope: scenario.scope, tools: chosen.map((s) => s.id), launchDirs, summary, diagnostics, notes, ...summaryJson(found.atStart, absolute) })
-      : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored, loads: summaryText(found.atStart, absolute, content, style, shape as Layout, io.tty ? io.columns : undefined) }, repoName, style);
+      : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored, loads: summaryText(found.atStart, absolute, content, style, shape as Layout, io.tty ? io.columns : undefined, values.all === true) }, repoName, style, { all: values.all === true, quiet: values.quiet === true || values['only-errors'] === true });
     return { code, text };
   }
 
+  if (command === 'budget' && values.worst) {
+    const chosen = flagged ?? specs;
+    const worst = check(io, chosen, { root: scenario.root, scope: scenario.scope }).launchDirs.map((dir) => ({
+      launchDir: dir,
+      contexts: chosen.map((spec) => compile(io, spec, { root: scenario.root, launchDir: join(scenario.root, dir), scope: scenario.scope })),
+    }));
+    return ok(values.json ? print(EXIT.ok, { scope: scenario.scope, budgets: budgetWorstJson(worst) }) : budgetWorstText(worst, repoName, style));
+  }
   const results = (flagged ?? specs).map((spec) => ({ spec, result: compile(io, spec, scenario) }));
   if (command === 'budget') {
     const contexts = results.map((r) => r.result);
@@ -177,7 +207,7 @@ function run(argv: string[], given: Io): { text: string; code: number } {
   if (pair) {
     const [a, b] = [results[0]!, results[1]!];
     const rows = diff(a, b, ({ spec }, path) => absolutePath(io, spec, scenario, path));
-    return ok(values.json ? print(EXIT.ok, { scenario: a.result.scenario, ...diffJson(rows, pair.map((s) => s.id)) }) : diffText(rows, a, b, repoName, style));
+    return ok(values.json ? print(EXIT.ok, { scenario: a.result.scenario, ...diffJson(rows, pair.map((s) => s.id), values['only-diff'] === true) }) : diffText(rows, a, b, repoName, style, { onlyDiff: values['only-diff'] === true }));
   }
   if (query === null) {
     return ok(values.json ? print(EXIT.ok, { contexts: results.map((r) => r.result) }) : compileText(results, repoName, style));
@@ -194,7 +224,7 @@ function parse(argv: string[]) {
     return parseArgs({
       args: argv,
       allowPositionals: true,
-      options: { tool: text, diff: text, find: text, list: flag, budget: flag, cwd: text, root: text, scope: text, color: text, layout: text, json: flag, format: text, ascii: flag, strict: flag, 'fail-on-dropped': flag, version: flag, help: { ...flag, short: 'h' } },
+      options: { all: flag, quiet: flag, 'only-errors': flag, 'only-diff': flag, worst: flag, explain: text, 'detect-versions': flag, tool: text, diff: text, find: text, list: flag, budget: flag, cwd: text, root: text, scope: text, color: text, layout: text, json: flag, format: text, ascii: flag, strict: flag, 'fail-on-dropped': flag, version: flag, help: { ...flag, short: 'h' } },
     });
   } catch (error) {
     throw usage((error as Error).message);

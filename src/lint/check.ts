@@ -8,10 +8,11 @@ import { imports } from './imports.ts';
 import { information } from './information.ts';
 import { patterns } from './patterns.ts';
 import { relations } from './relations.ts';
+import { semantic } from './semantic.ts';
 import { sizes } from './sizes.ts';
 import type { Diagnostic, Repo, RuleSet, Run } from './types.ts';
 
-const RULE_SETS: RuleSet[] = [sizes, imports, patterns, relations, information];
+const RULE_SETS: RuleSet[] = [sizes, imports, patterns, relations, information, semantic];
 
 export interface CheckResult {
   /** Relative to the root, '.' first. */

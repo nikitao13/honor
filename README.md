@@ -143,7 +143,11 @@ Files that are skipped by design, such as an `AGENTS.md` replaced by `AGENTS.ove
 | HN405 unreadable-file | error | An instruction file cannot be read |
 | HN501 large-file | info | A file that always loads is over 16,000 bytes |
 | HN502 launch-path-only | info | A file loads only when the tool is started there |
+| HN601 html-comment-mismatch | warning | A block HTML comment is in a file read by both Claude Code (strips it) and tools that keep it |
+| HN602 remote-instruction-url | warning | Config lists a remote `http(s)://` instruction URL |
+| HN603 invisible-unicode | warning | An instruction file contains hidden bidi or zero-width Unicode characters |
 | HN901 unreadable-config | warning | A tool's config is broken, so defaults were used |
+| HN902 version-drift | info | An installed tool version differs from the verified version (with `--detect-versions`) |
 
 ## `.honorrc.json`
 

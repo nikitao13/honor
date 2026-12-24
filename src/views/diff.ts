@@ -23,30 +23,36 @@ export function diff(a: Compiled, b: Compiled, absolute: (of: Compiled, path: st
 const loads = (side: Side): boolean => side?.status === 'LOADED' || side?.status === 'TRUNCATED';
 const loadedByBoth = (rows: DiffRow[]): number => rows.filter(({ sides }) => sides.every(loads)).length;
 
-export const diffJson = (rows: DiffRow[], tools: string[]) => ({
+const same = ({ sides }: DiffRow): boolean => sides[0]?.status === sides[1]?.status && sides[0] !== null && sides[1] !== null;
+
+/** Without the rows where both tools load a file in the same way. */
+export const onlyDiffering = (rows: DiffRow[]): DiffRow[] => rows.filter((row) => !same(row));
+
+export const diffJson = (all: DiffRow[], tools: string[], onlyDiff = false) => ((rows) => ({
   tools,
   files: rows.map(({ path, sides }) => ({
     path,
     statuses: sides.map((side): LoadStatus | null => side?.status ?? null),
     reasons: sides.map((side) => side?.reason ?? null),
   })),
-  loadedByBoth: loadedByBoth(rows),
-});
+  loadedByBoth: loadedByBoth(all),
+}))(onlyDiff ? onlyDiffering(all) : all);
 
-export function diffText(rows: DiffRow[], a: Compiled, b: Compiled, repoName: string, style: Style): string {
+export function diffText(all: DiffRow[], a: Compiled, b: Compiled, repoName: string, style: Style, options: { onlyDiff?: boolean } = {}): string {
+  const rows = options.onlyDiff ? onlyDiffering(all) : all;
   const pathWidth = Math.max(30, ...rows.map((r) => safe(style, r.path).length)) + 4;
   const column = Math.max(15, a.spec.name.length + 2);
   const cell = (side: Side, last: boolean): string => {
     const text = side ? `${symbol(side.status, style)} ${side.status}` : '- not read';
     return paint(style, side ? tone(side.status, side.reason.kind) : 'dim', text) + (last ? '' : ' '.repeat(column - text.length));
   };
-  const both = loadedByBoth(rows);
+  const both = loadedByBoth(all);
   const lines = [
     header(a.result, repoName, style),
     '',
     paint(style, 'bold', `  ${' '.repeat(pathWidth)}${a.spec.name.toUpperCase().padEnd(column)}${b.spec.name.toUpperCase()}`),
     ...rows.map(({ path, sides }) => `  ${safe(style, path).padEnd(pathWidth)}${cell(sides[0], false)}${cell(sides[1], true)}`),
-    ...(rows.length === 0 ? ['  neither tool finds any instruction files'] : []),
+    ...(rows.length === 0 ? [all.length === 0 ? '  neither tool finds any instruction files' : '  no differences: both tools treat every file the same'] : []),
     '',
     `Loaded by both: ${count(both)} file${both === 1 ? '' : 's'}.`,
   ];

@@ -127,16 +127,37 @@ const table: Record<RuleId, { fires: Partial<Case>; as: string; silent: Partial<
     as: 'HN502 info codex+pi a/AGENTS.md | loads only when started in or below a/',
     silent: { files: { 'AGENTS.md': 'A\n', '.claude/worktrees/w/AGENTS.md': 'W\n', '.claude/CLAUDE.md': 'C\n' } },
   },
+  HN601: {
+    fires: { files: { 'AGENTS.md': 'ok\n<!-- hidden -->\n' } },
+    as: 'HN601 warning - AGENTS.md:2 | Claude Code strips this HTML comment, but Codex, Cursor, OpenCode, Pi keeps it verbatim',
+    silent: { files: { 'AGENTS.md': 'ok\n```\n<!-- code -->\n```\n' } },
+  },
+  HN602: {
+    fires: { files: { 'opencode.json': '{"instructions":["https://example.com/rules.md"]}' } },
+    as: 'HN602 warning opencode https://example.com/rules.md | OpenCode instructions come from a remote URL, which can change or inject untrusted instructions',
+    silent: { files: { 'opencode.json': '{"instructions":["AGENTS.md"]}', 'AGENTS.md': 'A\n' } },
+  },
+  HN603: {
+    fires: { files: { 'AGENTS.md': 'hello\u202Eworld\n' } },
+    as: 'HN603 warning - AGENTS.md:1 | contains hidden Unicode characters (U+202E) that a reader cannot see',
+    silent: { files: { 'AGENTS.md': '\uFEFFhello\n' } },
+  },
   HN901: {
     fires: { files: { 'opencode.json': '{"instructions": [' } },
     as: 'HN901 warning opencode opencode.json | could not be read, so OpenCode was checked with its defaults',
     silent: { files: { 'opencode.json': '{"instructions": [], /* fine */ }' } },
   },
+  // HN902 is emitted opt-in by --detect-versions (src/lint/versions.ts), never by check().
+  HN902: {
+    fires: { files: { 'AGENTS.md': 'A\n' } },
+    as: '',
+    silent: { files: { 'AGENTS.md': 'A\n' } },
+  },
 };
 
 describe('every rule', () => {
   test('is in the table', () => expect(Object.keys(table).sort()).toEqual(Object.keys(RULES).sort()));
-  test.each(Object.entries(table))('%s fires', (_, { fires, as }) => expect(lines(run(fires))).toContain(as));
+  test.each(Object.entries(table).filter(([id]) => id !== 'HN902'))('%s fires', (_, { fires, as }) => expect(lines(run(fires))).toContain(as));
   test.each(Object.entries(table))('%s stays silent', (id, { silent }) => expect(run(silent).filter((d) => d.rule === id)).toEqual([]));
   test('says what to do next', () => {
     for (const { fires } of Object.values(table)) for (const d of run(fires)) expect(d.next).not.toBe('');

@@ -58,3 +58,44 @@ export function compareRuns(pinned: Run, other: Run): Drift {
   }
   return drift;
 }
+
+export interface VerifiedRecord {
+  tool: string;
+  name: string;
+  verifiedVersion: string;
+  checkedVersion: string;
+  date: string;
+  os: string;
+  fixtures: { total: number; same: number; sharedDiff: number; changed: number };
+  status: 'ok' | 'drift';
+  quirks: { name: string; was: Status | 'missing'; now: Status | 'missing' }[];
+}
+
+export interface VerifiedFile {
+  schema: 1;
+  updated: string;
+  tools: Record<string, VerifiedRecord>;
+}
+
+export function buildVerifiedRecord(input: {
+  tool: string; name: string; verifiedVersion: string; checkedVersion: string; date: string; os: string;
+  before: Run; after: Run; drift: Drift;
+}): VerifiedRecord {
+  const { after, drift } = input;
+  return {
+    tool: input.tool, name: input.name, verifiedVersion: input.verifiedVersion, checkedVersion: input.checkedVersion,
+    date: input.date, os: input.os,
+    fixtures: {
+      total: after.results.size,
+      same: [...after.results.values()].filter((s) => s === 'same').length,
+      sharedDiff: drift.shared.length,
+      changed: drift.changed.length,
+    },
+    status: drift.changed.length > 0 ? 'drift' : 'ok',
+    quirks: drift.changed.map((c) => ({ name: c.name, was: c.was, now: c.now })),
+  };
+}
+
+export function mergeVerified(existing: VerifiedFile | null, record: VerifiedRecord): VerifiedFile {
+  return { schema: 1, updated: record.date, tools: { ...existing?.tools, [record.tool]: record } };
+}

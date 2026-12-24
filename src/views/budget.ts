@@ -17,6 +17,44 @@ export function budgetJson(results: CompiledContext[]) {
   });
 }
 
+export interface WorstEntry { launchDir: string; contexts: CompiledContext[] }
+
+/** For each tool, the folder to start it in where it always loads the most. The first folder wins a tie. */
+export function budgetWorstJson(worst: WorstEntry[]) {
+  const [first] = worst;
+  if (!first) return [];
+  return first.contexts.map((_, i) => {
+    let top = first;
+    for (const entry of worst) if (entry.contexts[i]!.totals.always.bytes > top.contexts[i]!.totals.always.bytes) top = entry;
+    const [worstOne, atRoot] = [top.contexts[i]!, first.contexts[i]!];
+    const largestFile = largest(worstOne.units);
+    return {
+      tool: worstOne.tool.id,
+      launchDir: top.launchDir,
+      always: worstOne.totals.always,
+      conditional: worstOne.totals.conditional,
+      largest: largestFile && { path: largestFile.path, bytes: largestFile.loaded.bytes },
+      atRoot: atRoot.totals.always,
+      folders: worst.length,
+    };
+  });
+}
+
+export function budgetWorstText(worst: WorstEntry[], repoName: string, style: Style): string {
+  const rows = budgetWorstJson(worst).map((r) => [r.tool, r.launchDir === '.' ? './' : safe(style, r.launchDir), bytes(r.always.bytes), tokens(r.always.estTokens), bytes(r.atRoot.bytes)]);
+  const width = (column: number): number => Math.max(...rows.map((row) => row[column]!.length));
+  const [id, dir, size, est] = [width(0), Math.max('STARTED IN'.length, width(1)), width(2), width(3)];
+  const lines = [
+    safe(style, `${repoName}   worst launch folder of ${worst.length} checked   scope: ${worst[0]?.contexts[0]?.scenario.scope ?? 'all'}`),
+    '',
+    paint(style, 'bold', `  ${' '.repeat(id)}    ${'STARTED IN'.padEnd(dir)}    ${'ALWAYS'.padEnd(size + 2 + est)}    AT THE REPO ROOT`),
+    ...rows.map((r) => `  ${r[0]!.padEnd(id)}    ${r[1]!.padEnd(dir)}    ${r[2]!.padStart(size)}  ${r[3]!.padStart(est)}    ${r[4]}`),
+    '',
+    '~ marks tokens: bytes / 4, an estimate. Bytes are exact.',
+  ];
+  return `${lines.join('\n')}\n`;
+}
+
 export function budgetText(results: CompiledContext[], repoName: string, style: Style): string {
   const { launchDir, scope } = results[0]!.scenario;
   const rows = budgetJson(results).map(({ tool, always, conditional, largest: top, caps }) => [

@@ -1,4 +1,5 @@
 import { join } from '../core/paths.ts';
+import { frontmatterEnd } from '../core/frontmatter.ts';
 import { compile } from '../core/compile.ts';
 import { siblings } from '../specs/index.ts';
 import { explain } from '../views/compile.ts';
@@ -39,18 +40,29 @@ function separateFiles(repo: Repo): Finding[] {
   const [first, second] = siblings;
   return repo.index.dirs.flatMap((dir): Finding[] => {
     const at = (name: string) => (dir === '.' ? name : `${dir}/${name}`);
-    if (!files.has(at(first)) || !files.has(at(second))) return [];
-    const [a, b] = [join(repo.root, at(first)), join(repo.root, at(second))];
-    const [textA, textB] = [textAt(repo, a), textAt(repo, b)];
-    if (textA === null || textB === null || fs.realpath(a) === fs.realpath(b)) return [];
-    const [linesA, linesB] = [linesOf(textA), linesOf(textB)];
-    if (linesA.length === 0 || linesB.length === 0 || linesA.join('\n') === linesB.join('\n')) return [];
-    if (refsIn(repo, a).some((r) => r.to === b) || refsIn(repo, b).some((r) => r.to === a)) return [];
-    const shared = sharedLines(linesA, linesB);
-    const base = { rule: 'HN402' as const, tool: null, path: at(first), line: null, launchDir: '.', facts: [] };
-    return [shared >= STALE_COPY
-      ? { ...base, severity: 'warning', message: `${Math.floor(shared * 100)}% the same as ${at(second)}: probably a copy that is out of date`, next: `make one import or link to the other` }
-      : { ...base, message: `differs from ${at(second)}, and neither imports the other`, next: 'import one from the other if both should apply' }];
+    const pairs: { one: string; other: string; copiesOnly: boolean; mdc: boolean }[] = [
+      { one: at(first), other: at(second), copiesOnly: false, mdc: false },
+      { one: at('AGENTS.override.md'), other: at('AGENTS.md'), copiesOnly: false, mdc: false },
+      { one: at('.claude/CLAUDE.md'), other: at('CLAUDE.md'), copiesOnly: false, mdc: false },
+      ...repo.index.files.filter((f) => f.startsWith(at('.cursor/rules/')) && f.endsWith('.mdc') && !f.slice(at('.cursor/rules/').length).includes('/'))
+        .map((f) => ({ one: f, other: at('AGENTS.md'), copiesOnly: true, mdc: true })),
+    ];
+    return pairs.flatMap(({ one, other, copiesOnly, mdc }): Finding[] => {
+      if (!files.has(one) || !files.has(other)) return [];
+      const [a, b] = [join(repo.root, one), join(repo.root, other)];
+      const [rawA, textB] = [textAt(repo, a), textAt(repo, b)];
+      if (rawA === null || textB === null || fs.realpath(a) === fs.realpath(b)) return [];
+      const textA = mdc ? rawA.slice(frontmatterEnd(rawA)) : rawA;
+      const [linesA, linesB] = [linesOf(textA), linesOf(textB)];
+      if (linesA.length === 0 || linesB.length === 0 || linesA.join('\n') === linesB.join('\n')) return [];
+      if (refsIn(repo, a).some((r) => r.to === b) || refsIn(repo, b).some((r) => r.to === a)) return [];
+      const shared = sharedLines(linesA, linesB);
+      if (copiesOnly && shared < STALE_COPY) return [];
+      const base = { rule: 'HN402' as const, tool: null, path: one, line: null, launchDir: '.', facts: [] };
+      return [shared >= STALE_COPY
+        ? { ...base, severity: 'warning', message: `${Math.floor(shared * 100)}% the same as ${other}: probably a copy that is out of date`, next: `make one import or link to the other` }
+        : { ...base, message: `differs from ${other}, and neither imports the other`, next: 'import one from the other if both should apply' }];
+    });
   });
 }
 

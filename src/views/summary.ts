@@ -147,7 +147,7 @@ function gap(partial: FileRow[], results: Compiled[]): string {
 }
 
 /** `columns` is the width of the terminal, if there is one. */
-export function summaryText(results: Compiled[], absolute: Absolute, content: Content, style: Style, layout: Layout, columns = Infinity): Summary {
+export function summaryText(results: Compiled[], absolute: Absolute, content: Content, style: Style, layout: Layout, columns = Infinity, showAll = false): Summary {
   const rows = fileRows(results, absolute);
   const found = rows.filter(({ units }) => results.some((r) => loads(units.get(r.spec.id))));
   const waiting = rows.filter((row) => !found.includes(row) && [...row.units.values()].some((u) => u.status === 'CONDITIONAL')).length;
@@ -171,10 +171,10 @@ export function summaryText(results: Compiled[], absolute: Absolute, content: Co
     [...units.values()].every((u) => u.status === 'LOADED') && alike([...units.values()].map((u) => u.loaded.estTokens)));
   if (one || even) {
     const title = one ? `${one} loads ${plural(loaded.length, 'file')}` : `${all} load the same instructions`;
-    return { title, differ: false, lines: ['', ...fileList(loaded, results, style, columns), ...more] };
+    return { title, differ: false, lines: ['', ...fileList(loaded, results, style, columns, showAll), ...more] };
   }
   const title = partial.length > 0 ? gap(partial, results) : `${all} load the same files, but not the same amount`;
-  const picked = pickRows(shared, partial, style);
+  const picked = pickRows(shared, partial, style, showAll);
   const lines = layout === 'tools' ? toolRows(shared, partial, results, style, columns)
     : (layout === 'table' ? fileTable(picked, results, style, columns) : null) ?? groupedList(picked, results, style, columns);
   return { title, differ: partial.length > 0, lines: ['', ...lines, ...more] };
@@ -201,8 +201,8 @@ function sizeLines(rows: { name: { width: number; text: string }; size: string; 
 }
 
 /** Each file with its size, for one tool or for tools that all load the same. */
-function fileList(files: FileRow[], results: Compiled[], style: Style, columns: number): string[] {
-  const shown = files.slice(0, MOST_ROWS);
+function fileList(files: FileRow[], results: Compiled[], style: Style, columns: number, showAll = false): string[] {
+  const shown = showAll ? files : files.slice(0, MOST_ROWS);
   const totals = totalsOf(results);
   const rows = shown.map((row) => ({ name: label(safe(style, row.path), row, style), size: tokens(sizeOf(row)), cut: isCut(row) }));
   if (files.length > 1) {
@@ -230,10 +230,10 @@ const isOutside = ({ path }: FileRow): boolean => /^(?:\.\.\/|\/|[A-Za-z]:)/.tes
 interface Picked { shown: FileRow[]; hidden: number; everywhere: number }
 
 /** Rows for a table or a list: what every tool loads first, then what differs. */
-function pickRows(shared: FileRow[], partial: FileRow[], style: Style): Picked {
+function pickRows(shared: FileRow[], partial: FileRow[], style: Style, showAll = false): Picked {
   const together = shared.length > MOST_SHARED && partial.length > 0;
   const files = [...(together ? [] : shared), ...partial];
-  const shown = files.slice(0, MOST_ROWS).map((row) => ({ ...row, path: safe(style, row.path) }));
+  const shown = (showAll ? files : files.slice(0, MOST_ROWS)).map((row) => ({ ...row, path: safe(style, row.path) }));
   return { shown, hidden: files.length - shown.length, everywhere: together ? shared.length : 0 };
 }
 

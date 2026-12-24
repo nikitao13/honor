@@ -27,7 +27,11 @@ export const RULES = {
   HN405: { name: 'unreadable-file', severity: 'error' },
   HN501: { name: 'large-file', severity: 'info' },
   HN502: { name: 'launch-path-only', severity: 'info' },
+  HN601: { name: 'html-comment-mismatch', severity: 'warning' },
+  HN602: { name: 'remote-instruction-url', severity: 'warning' },
+  HN603: { name: 'invisible-unicode', severity: 'warning' },
   HN901: { name: 'unreadable-config', severity: 'warning' },
+  HN902: { name: 'version-drift', severity: 'info' },
 } as const satisfies Record<string, { name: string; severity: Severity }>;
 
 export type RuleId = keyof typeof RULES;

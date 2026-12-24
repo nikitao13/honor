@@ -7,12 +7,12 @@
  * so no account or key is needed. honor itself reads nothing but the fixtures it writes.
  */
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { specs } from '../src/specs/index.ts';
-import { compareRuns, parseRun, type Run } from './drift-core.ts';
+import { buildVerifiedRecord, compareRuns, mergeVerified, parseRun, type Run, type VerifiedFile } from './drift-core.ts';
 import { npm } from './npm.ts';
 
 /** npm package and program of each tool. Pi is not run as a program, only its loader is. */
@@ -23,11 +23,11 @@ const PACKAGES: Record<string, { name: string; bin: string | null }> = {
   pi: { name: '@earendil-works/pi-coding-agent', bin: null },
 };
 
-const { values, positionals } = parseArgs({ allowPositionals: true, options: { latest: { type: 'string' } } });
+const { values, positionals } = parseArgs({ allowPositionals: true, options: { latest: { type: 'string' }, out: { type: 'string' } } });
 const id = positionals[0] ?? '';
 const pkg = PACKAGES[id];
 if (!pkg || positionals.length !== 1) {
-  console.error('usage: node conformance/drift.ts <claude|codex|opencode|pi> [--latest <version or tag>]');
+  console.error('usage: node conformance/drift.ts <claude|codex|opencode|pi> [--latest <version or tag>] [--out <verified.json>]');
   process.exit(64);
 }
 const spec = specs.find((s) => s.id === id)!;
@@ -90,6 +90,13 @@ try {
       const repeated = new Set(again.changed.map((c) => c.name));
       drift.changed = drift.changed.filter((c) => repeated.has(c.name));
     }
+  }
+
+  if (values.out !== undefined) {
+    let existing: VerifiedFile | null = null;
+    try { existing = JSON.parse(readFileSync(values.out, 'utf8')) as VerifiedFile; } catch { /* new file */ }
+    const record = buildVerifiedRecord({ tool: id, name: spec.name, verifiedVersion: pinned, checkedVersion: latest, date: new Date().toISOString().slice(0, 10), os: process.platform, before, after, drift });
+    writeFileSync(values.out, `${JSON.stringify(mergeVerified(existing, record), null, 2)}\n`);
   }
 
   note(`### ${spec.name}: verified ${pinned}, checked ${latest}`);
