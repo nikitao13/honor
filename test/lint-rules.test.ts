@@ -93,9 +93,9 @@ const table: Record<RuleId, { fires: Partial<Case>; as: string; silent: Partial<
     silent: { files: cursorRule('globs: src/**\nalwaysApply: false') },
   },
   HN307: {
-    fires: { files: { '.cursor/rules/r.md': '---\nglobs: src/**\n---\nR\n' } },
-    as: 'HN307 warning grok .cursor/rules/r.md:2 | Grok Build CLI removes globs from the frontmatter and loads this rule in every session',
-    silent: { files: { '.cursor/rules/r.md': '---\nalwaysApply: true\n---\nR\n' } },
+    fires: { files: { '.grok/rules/r.md': '---\nglobs: src/**\n---\nR\n' } },
+    as: 'HN307 warning grok .grok/rules/r.md:2 | Grok Build CLI removes globs from the frontmatter and loads this rule in every session',
+    silent: { files: { '.grok/rules/r.md': '---\nalwaysApply: true\n---\nR\n' } },
   },
   HN401: {
     fires: { files: { 'AGENTS.override.md': ' \n', 'AGENTS.md': 'A\n' } },
@@ -216,6 +216,16 @@ describe('details', () => {
   });
   test('an import from home is named as it was written', () => {
     expect(only('HN201', { scope: 'all', files: { 'CLAUDE.md': '@~/none.md\n' } })).toEqual(['HN201 error claude CLAUDE.md:1 | @~/none.md does not exist, and it is skipped silently']);
+  });
+  test('a file that waits below the launch folder is still text for the tools that never expand it', () => {
+    const files = { 'AGENTS.md': '@sub/AGENTS.md\n', 'sub/AGENTS.md': 'x\n' };
+    expect(only('HN205', { files }, ['codex']).length).toBe(1);
+    expect(only('HN205', { files }, ['opencode']).length).toBe(1);
+    expect(only('HN205', { files }, ['pi']).length).toBe(1);
+  });
+  test('rules a tool reads from another tool\'s folder are not checked for scoping keys', () => {
+    const files = { '.claude/rules/r.md': '---\npaths: src/**\n---\nR\n', '.cursor/rules/c.md': '---\nglobs: src/**\n---\nR\n', 'src/a.ts': '' };
+    expect(only('HN307', { files })).toEqual([]);
   });
   test('frontmatter holds no imports, and lines still count from the top', () => {
     expect(only('HN205', { files: { 'AGENTS.md': '---\nx: @a.md\n---\n@a.md\n', 'a.md': 'x\n' } }, ['codex'])).toEqual(['HN205 info codex AGENTS.md:4 | @a.md stays literal text']);

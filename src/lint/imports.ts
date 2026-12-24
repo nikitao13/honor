@@ -70,7 +70,7 @@ function forImport(repo: Repo, run: Run, unit: ContextUnit, refs: (absolute: str
 function notExpanded(repo: Repo, run: Run, unit: ContextUnit, refs: (absolute: string) => Ref[]): Finding[] {
   if (unit.status === 'DROPPED' || unit.reason.code === 'remote-url') return [];
   // A tool that loads the file on its own loses nothing when the reference stays text.
-  const loads = new Set(run.result.units.filter((u) => u.status !== 'DROPPED').map((u) => onDisk(repo, run, u.path)));
+  const loads = new Set(run.result.units.filter((u) => u.status === 'LOADED' || u.status === 'TRUNCATED').map((u) => onDisk(repo, run, u.path)));
   return refs(onDisk(repo, run, unit.path))
     .filter((ref) => inRepo(repo, ref.to) && repo.env.fs.stat(ref.to) === 'file' && !loads.has(ref.to))
     .map((ref) => ({
