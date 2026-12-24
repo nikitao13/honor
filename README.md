@@ -133,3 +133,7 @@ Claude Desktop and the ChatGPT desktop app run the same programs, so the results
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), which also explains how to add a tool.
+
+## Licence
+
+[MIT](LICENSE). The package also contains `dist/THIRD_PARTY_LICENSES.txt`, with the licences of the libraries built into it.
