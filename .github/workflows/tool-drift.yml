@@ -19,6 +19,7 @@ permissions:
 jobs:
   drift:
     name: ${{ matrix.tool }}
+    if: github.repository == 'nikitao13/honor'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
