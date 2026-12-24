@@ -1084,7 +1084,6 @@
     ]
   },
   "rule order is disk order": {
-    "offline": true,
     "files": {
       "CLAUDE.md": "ROOT",
       ".claude/rules/h.md": "Rh",

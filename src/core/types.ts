@@ -42,7 +42,7 @@ export interface Slot {
   /** Candidate paths relative to the directory, best first. The first usable one wins. */
   names: string[];
   /** Instead of `names`: every file with this ending below a folder, in path order. */
-  folder?: { path: string; ending: string };
+  folder?: { path: string; ending: string; /** The tool takes files in the order the disk lists them, which differs between disks. */ diskOrder?: boolean };
   /** Config key holding more names, tried after `names`. */
   extraNames?: Setting<string[]>;
   /** What makes a candidate win. With 'exists', a blank or unreadable file still beats its siblings. */

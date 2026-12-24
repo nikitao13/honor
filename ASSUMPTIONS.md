@@ -4,14 +4,6 @@ honor marks a fact `assumed` when no check against the real tool backs it. An as
 
 Checked on 2026-12-24 with Claude Code 2.1.358 on Linux (ext4). Run `npm run conformance:claude` to repeat it.
 
-## A-CC-1
-
-**Claude Code loads the files in a rules folder in alphabetical order.**
-
-This is wrong on some disks. Eight rule files created in reverse order (`h.md` to `a.md`) loaded as `d, b, e, f, h, a, g, c`, which is the order `ls -U` shows on ext4. Claude Code uses the order the disk lists the files in and does not sort them. The order was alphabetical on NTFS, the only disk it was seen on before.
-
-honor still lists rules alphabetically, so the order it shows between two files in one rules folder can differ from the real one on Linux. Which files load is not affected, only their order. Rule files that overlap in what they say are the ones at risk. Fixture: `rule order is disk order` (marked offline, since the real order depends on the disk). Several older fixtures with more than one rule file also differ on ext4 for this reason.
-
 ## A-CC-4
 
 **A file that loads when a nested file is read is cut after 40,000 to 200,000 characters, depending on the model.**
@@ -23,3 +15,7 @@ The real cut was seen on four models: `claude-sonnet-5-6`, `claude-haiku-5-5`, `
 **`instructions` globs in `opencode.json` match the same files as the `glob` package, using picomatch.**
 
 OpenCode 2.6.7, the version honor was written against, is not on npm, so the real tool could not be run. The newest published `opencode-ai` is 1.19.6, which does not accept the flags the conformance run uses. The fixtures `recursive instructions glob` and `instructions glob reaches dependencies` cover ordinary patterns such as `docs/**/*.{md,txt}` against honor's own matcher only. Unusual patterns, such as extglobs or character classes, may match differently.
+
+## No longer assumed
+
+**Rule file order (was A-CC-1).** Claude Code does not sort the files in a rules folder. Eight files created in reverse order loaded as `d, b, e, f, h, a, g, c` on ext4, which is the order `ls -U` shows, and alphabetical on NTFS. The order therefore depends on the disk and honor cannot know it. honor lists the files alphabetically and adds a note when a rules folder holds more than one file. Which files load is not affected. The conformance run compares each run of rule files in path order for the same reason.
