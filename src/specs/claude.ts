@@ -29,6 +29,11 @@ export const claude: ToolSpec = {
   verified: { version: '2.1.357', date: '2026-12-24' },
   facts: {
     'user-file': { claim: 'CLAUDE.md, then rules, load from the config folder before any project file.', evidence: 'observed', ref: 'load order' },
+    'moved-config': {
+      claim: 'When CLAUDE_CONFIG_DIR points elsewhere, nothing in ~/.claude loads, even for a repo below the home folder.',
+      evidence: 'observed',
+      ref: 'custom config folder and a repo under home',
+    },
     walk: {
       claim: 'Every directory from the filesystem root, which is left out, down to the launch directory. A git repo does not stop the walk.',
       evidence: 'observed',
@@ -46,7 +51,7 @@ export const claude: ToolSpec = {
     },
     'agents-mode': { claim: 'The instructionFiles setting chooses which project files load.', evidence: 'observed', ref: 'mode: both files' },
     'agents-fallback': {
-      claim: 'By default AGENTS.md loads only if no CLAUDE.md, .claude/CLAUDE.md or CLAUDE.local.md with content applies.',
+      claim: 'By default AGENTS.md loads only if no CLAUDE.md, .claude/CLAUDE.md or CLAUDE.local.md with content applies. The user file does not count.',
       evidence: 'observed',
       ref: 'a local file switches AGENTS.md off',
     },
@@ -94,7 +99,9 @@ export const claude: ToolSpec = {
       ref: 'links to nothing are skipped',
     },
   },
-  configDir: { env: 'CLAUDE_CONFIG_DIR', default: '~/.claude', desktopApp: 'Claude Desktop' },
+  configDir: {
+    env: 'CLAUDE_CONFIG_DIR', default: '~/.claude', desktopApp: 'Claude Desktop', unusedDefault: { skip: 'all', fact: 'moved-config' },
+  },
   user: [
     { ...file, id: 'user', names: ['CLAUDE.md'], modes: MODES, fact: 'user-file' },
     { ...rules, id: 'user-rules', folder: { path: 'rules', ending: '.md', diskOrder: true }, patterns: patterns('launch-dir'), modes: MODES, fact: 'rule-order' },
