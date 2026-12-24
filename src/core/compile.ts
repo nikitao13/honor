@@ -409,11 +409,12 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     if (!rules || !slot.imports || !file.bytes) return;
     const { text, removed } = file.cleaned;
     const done = new Set<string>();
+    let lines: number[] | null = null;
     for (const ref of findImports(text)) {
       const path = resolveImport(file.path, ref.path);
       if (path === null || done.has(path)) continue;
       done.add(path);
-      const importedFrom = { path: display(file.path), line: lineOf(file, ref.offset, removed), hop };
+      const importedFrom = { path: display(file.path), line: lineOf((lines ??= lineBreaks(file)), ref.offset, removed), hop };
       const kind = fs.stat(path);
       if (kind === 'file') trace?.imports.push({ from: importedFrom.path, to: display(path), line: importedFrom.line });
       const child: Found = kind === 'file' ? read(slot, path) : { path, bytes: null, cleaned: NOTHING, blank: false, oversize: false, patterns: null };
@@ -458,14 +459,26 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     return join(parent(from)!, path);
   }
 
+  /** Where the line breaks of the file on disk are, read once for all the imports in it. */
+  function lineBreaks(file: Found): number[] {
+    const text = decode(file.bytes!);
+    const breaks: number[] = [];
+    for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) breaks.push(i);
+    return breaks;
+  }
+
   /** Line in the file on disk, given an offset in the cleaned text. */
-  function lineOf(file: Found, offset: number, removed: Range[]): number {
+  function lineOf(breaks: number[], offset: number, removed: Range[]): number {
     let at = offset;
     for (const [start, end] of removed) if (start <= at) at += end - start;
-    let line = 1;
-    const text = decode(file.bytes!);
-    for (let i = text.indexOf('\n'); i >= 0 && i < at; i = text.indexOf('\n', i + 1)) line++;
-    return line;
+    let low = 0;
+    let high = breaks.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (breaks[middle]! < at) low = middle + 1;
+      else high = middle;
+    }
+    return low + 1;
   }
 
   // ---- Files present at the start ----
