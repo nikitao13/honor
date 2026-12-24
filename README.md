@@ -2,7 +2,7 @@
 
 Shows which agent instructions each coding tool really loads, and fails CI when some are silently lost.
 
-`AGENTS.md` and `CLAUDE.md` look simple, but every tool finds, orders, cuts and skips them differently, usually without a message. `honor` works out what happens for Claude Code, Codex, Cursor, Grok Build, OpenCode and Pi. The Cursor app is the exception: it was read from documentation and never run, so `honor` can only warn about it.
+`AGENTS.md` and `CLAUDE.md` look simple, but every tool finds, orders, cuts and skips them differently, usually without a message. `honor` works out what happens for Claude Code, Codex, Grok Build (the app, formerly Cursor, and the terminal program), OpenCode and Pi. The Grok Build app is the exception: it was read from documentation and never run, so `honor` can only warn about it.
 
 ```
 $ honor
@@ -25,12 +25,12 @@ When nothing is wrong, it says so and shows what each tool loads:
 $ honor --scope all
 ✔ No problems, but the tools load different files.
 
-                        Claude  Codex  Cursor  Grok  OpenCode  Pi
-  AGENTS.md               ●       ●      ●      ●       ●      ●
-  ~/.claude/CLAUDE.md     ●       -      -      ●       ●      -
-  ~/.codex/AGENTS.md      -       ●      -      -       -      -
+                        Claude  Codex  Grok app  Grok CLI  OpenCode  Pi
+  AGENTS.md               ●       ●       ●         ●         ●      ●
+  ~/.claude/CLAUDE.md     ●       -       -         ●         ●      -
+  ~/.codex/AGENTS.md      -       ●       -         -         -      -
 
-  Tokens, about            113    415      98   113       113  98
+  Tokens, about            113    415        98       113       113  98
 
   ● loads   - does not load
 ...
@@ -145,7 +145,7 @@ Optional, at the repo root, read only by the check:
 |---|---|
 | Claude Code | 2.1.357 |
 | Codex | 0.180.0 |
-| Cursor (app) | not run; read from documentation (see below) |
+| Grok Build app, formerly Cursor (`--tool cursor`) | not run; read from documentation (see below) |
 | Grok Build CLI (`--tool grok`) | 1.0.45, built from the public source |
 | OpenCode | 2.6.7 |
 | Pi | 1.11.0 |

@@ -57,6 +57,7 @@ const facts: Record<string, Fact> = {
 export const grok: ToolSpec = {
   id: 'grok',
   name: 'Grok Build CLI',
+  short: 'Grok CLI',
   verified: { version: '1.0.45', date: '2026-12-24' },
   facts,
   configDir: { env: 'GROK_HOME', default: '~/.grok' },

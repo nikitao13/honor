@@ -57,6 +57,8 @@ Usage
 
 Options
   --tool <list>      tools to show: ${specs.map((s) => s.id).join(', ')} (default: all)
+                     cursor  the Grok Build app, formerly Cursor
+                     grok    the Grok Build terminal program
   --cwd <dir>        folder the agent is started in (default: repo root)
   --root <dir>       repo root (default: nearest folder with .git)
   --scope repo|all   repo ignores home files and anything above the repo

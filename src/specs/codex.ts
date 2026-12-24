@@ -5,6 +5,7 @@ const SOURCE = 'https://github.com/openai/codex/blob/cc8ab2ea5654c15673ca3095fee
 export const codex: ToolSpec = {
   id: 'codex',
   name: 'Codex',
+  short: 'Codex',
   verified: { version: '0.180.0', date: '2026-12-24' },
   facts: {
     'user-file': {

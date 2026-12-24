@@ -15,6 +15,7 @@ const shared = { accept: 'non-blank', clean } as const;
 export const cursor: ToolSpec = {
   id: 'cursor',
   name: 'Cursor',
+  short: 'Grok app',
   verified: { version: 'not run', date: '2026-12-24' },
   facts: {
     walk: {

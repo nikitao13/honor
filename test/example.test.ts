@@ -101,12 +101,12 @@ describe('the documented example', () => {
 
       The tools load different files.
 
-                              Claude  Codex  Cursor   Grok  OpenCode     Pi
-        CLAUDE.md               ●       -      -       ●       -        -
-        docs/conventions.md     ●       -      -       -       -        -
-        AGENTS.md               -       ●      ●       ●       ●        ●
+                              Claude  Codex  Grok app  Grok CLI  OpenCode     Pi
+        CLAUDE.md               ●       -       -         ●         -        -
+        docs/conventions.md     ●       -       -         -         -        -
+        AGENTS.md               -       ●       ●         ●         ●        ●
 
-        Tokens, about          2,340  7,225   7,225  7,965     7,225  7,225
+        Tokens, about          2,340  7,225     7,225     7,965     7,225  7,225
 
         ● loads   - does not load
 

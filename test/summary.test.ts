@@ -42,12 +42,12 @@ describe('when nothing is wrong', () => {
     expect(out).toMatchInlineSnapshot(`
       "✔ No problems, but the tools load different files.
 
-                              Claude  Codex  Cursor  Grok  OpenCode  Pi
-        AGENTS.md               ●       ●      ●      ●       ●      ●
-        ~/.claude/CLAUDE.md     ●       -      -      ●       ●      -
-        ~/.codex/AGENTS.md      -       ●      -      -       -      -
+                              Claude  Codex  Grok app  Grok CLI  OpenCode  Pi
+        AGENTS.md               ●       ●       ●         ●         ●      ●
+        ~/.claude/CLAUDE.md     ●       -       -         ●         ●      -
+        ~/.codex/AGENTS.md      -       ●       -         -         -      -
 
-        Tokens, about            113    415      98   113       113  98
+        Tokens, about            113    415        98       113       113  98
 
         ● loads   - does not load
 
@@ -57,7 +57,7 @@ describe('when nothing is wrong', () => {
   });
   test('one tool', () => {
     expect(run({ files: { 'AGENTS.md': text(390) } }, ['--tool', 'claude'])).toMatchInlineSnapshot(`
-      "✔ No problems. Claude Code loads 1 file.
+      "✔ No problems. Claude loads 1 file.
 
         AGENTS.md   ~98 tokens
 
@@ -118,20 +118,21 @@ test('a terminal too narrow for the table gets a list', () => {
     "✔ No problems, but the tools load different files.
 
       AGENTS.md
-        loads in Claude, Codex, Cursor, Grok,
+        loads in Claude, Codex, Grok app, Grok CLI,
         OpenCode, Pi
       ~/.claude/CLAUDE.md
-        loads in Claude, Grok, OpenCode
-        not in Codex, Cursor, Pi
+        loads in Claude, Grok CLI, OpenCode
+        not in Codex, Grok app, Pi
       ~/.codex/AGENTS.md
         loads in Codex
-        not in Claude, Cursor, Grok, OpenCode, Pi
+        not in Claude, Grok app, Grok CLI, OpenCode,
+        Pi
 
       Tokens, about
         Claude    113
         Codex     415
-        Cursor     98
-        Grok      113
+        Grok app   98
+        Grok CLI  113
         OpenCode  113
         Pi         98
 
@@ -149,13 +150,13 @@ describe('files with the same text', () => {
     expect(run({ files: { 'AGENTS.md': text(390) }, home }, ['--scope', 'all'])).toMatchInlineSnapshot(`
       "✔ No problems, but the tools load different files.
 
-                              Claude  Codex  Cursor  Grok  OpenCode  Pi
-        AGENTS.md               ●       ●      ●      ●       ●      ●
-        ~/.claude/CLAUDE.md     ●       -      -      ●       -      -
-        ~/.claude/rules.md      ●       ●      -      -       ●      -
+                              Claude  Codex  Grok app  Grok CLI  OpenCode  Pi
+        AGENTS.md               ●       ●       ●         ●         ●      ●
+        ~/.claude/CLAUDE.md     ●       -       -         ●         -      -
+        ~/.claude/rules.md      ●       ●       -         -         ●      -
           same text: ~/.codex/AGENTS.md, ~/.config/opencode/AGENTS.md
 
-        Tokens, about            401    398      98   101       398  98
+        Tokens, about            401    398        98       101       398  98
 
         ● loads   - does not load
 
@@ -186,4 +187,11 @@ describe('files with the same text', () => {
     const { differences } = JSON.parse(run({ files: { 'AGENTS.md': rulesText, 'CLAUDE.md': rulesText } }, ['--json', '--tool', 'claude,codex']));
     expect(differences.files.map((f: { path: string }) => f.path).sort()).toEqual(['AGENTS.md', 'CLAUDE.md']);
   });
+});
+
+test('the two programs called Grok Build have names of their own, and their ids still work', () => {
+  const files = { 'AGENTS.md': text(390), 'CLAUDE.md': text(100) };
+  expect(run({ files }, ['--tool', 'cursor,grok'])).toMatch(/^ +Grok app +Grok CLI$/m);
+  expect(run({ files: { 'AGENTS.md': text(390) } }, ['--tool', 'cursor'])).toContain('Grok app loads 1 file.');
+  expect(run({}, ['--help'])).toMatch(/cursor +the Grok Build app, formerly Cursor/);
 });

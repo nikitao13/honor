@@ -84,7 +84,7 @@ const copiesLine = ({ copies }: { copies: string[] }, style: Style): string[] =>
   return [paint(style, 'dim', `    same text: ${copies.slice(0, MOST_COPIES).map((c) => safe(style, c)).join(', ')}${rest > 0 ? ` and ${count(rest)} more` : ''}`)];
 };
 
-const shortName = ({ spec }: Compiled): string => spec.name.split(' ')[0]!;
+const shortName = ({ spec }: Compiled): string => spec.short;
 
 /** Tools can drop a line break at the end or a mark at the start. That is not worth a table. */
 const alike = (sizes: number[]): boolean => Math.max(...sizes) - Math.min(...sizes) <= Math.max(2, Math.max(...sizes) * 0.02);
@@ -105,7 +105,7 @@ export function summaryText(results: Compiled[], absolute: Absolute, content: Co
   const loaded = joinCopies(found, results, content);
   const shared = loaded.filter(({ units }) => results.every((r) => loads(units.get(r.spec.id))));
   const partial = loaded.filter((row) => !shared.includes(row));
-  const one = results.length === 1 ? results[0]!.spec.name : null;
+  const one = results.length === 1 ? shortName(results[0]!) : null;
   const all = results.length === 2 ? 'Both tools' : `All ${results.length} tools`;
   const more = waiting === 0 ? [] : [
     '', `  ${loaded.length === 0 ? plural(waiting, 'file') : `${count(waiting)} more ${waiting === 1 ? 'file' : 'files'}`} ${waiting === 1 ? 'loads' : 'load'} only in some folders or for some files.`,
