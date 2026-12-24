@@ -97,10 +97,37 @@ function trimmed(text: string, removed: Range[]): Range[] {
   return out;
 }
 
-function newlinesBefore(bytes: Uint8Array, end: number): number {
+function newlinesBefore(bytes: Uint8Array, end: number, start = 0): number {
   let count = 0;
-  for (let i = 0; i < end; i++) if (bytes[i] === NEWLINE) count++;
+  for (let i = start; i < end; i++) if (bytes[i] === NEWLINE) count++;
   return count;
+}
+
+/** How many of the ascending numbers are at most `value`. */
+function countUpTo(sorted: number[], value: number): number {
+  let [low, high] = [0, sorted.length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (sorted[middle]! <= value) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+/**
+ * Finds the 1-based line of any character, reading the text only once. With `removed`, offsets count in what is left of
+ * the text without those ranges, and lines in the whole of it.
+ */
+export function lineFinder(text: string, removed: Range[] = []): (offset: number) => number {
+  const newlines: number[] = [];
+  for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) newlines.push(i);
+  const starts: number[] = [];
+  const gone = [0];
+  for (const [start, end] of removed) {
+    starts.push(start - gone.at(-1)!);
+    gone.push(gone.at(-1)! + end - start);
+  }
+  return (offset) => countUpTo(newlines, offset + gone[countUpTo(starts, offset)]! - 1) + 1;
 }
 
 /** 1-based line holding the byte at `offset`. */
@@ -115,9 +142,13 @@ export function lineCount(bytes: Uint8Array): number {
 export function segmentsOf(bytes: Uint8Array, ranges: [end: number, fate: Segment['fate']][]): Segment[] {
   const out: Segment[] = [];
   let start = 0;
+  // Counted on from the segment before, since a file with CRLF has a segment for every line.
+  let startLine = 1;
   for (const [end, fate] of ranges) {
     if (end <= start) continue;
-    out.push({ start, end, startLine: lineAt(bytes, start), endLine: lineAt(bytes, end - 1), fate });
+    const endLine = startLine + newlinesBefore(bytes, end - 1, start);
+    out.push({ start, end, startLine, endLine, fate });
+    startLine = endLine + newlinesBefore(bytes, end, end - 1);
     start = end;
   }
   return out;

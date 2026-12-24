@@ -21,7 +21,16 @@ acme-api   4 tools   scope: repo
 
 It is offline and read-only: no model, no network, no writes. The same files always give the same output. It needs Node 22 or later and has no runtime dependencies.
 
-Run it without installing: `npx honor-ctx@0.1`. It is a command-line tool only: the package has no `main` or `exports`, so there is nothing to `import`. To work from source, use `npm ci && npm run build` and run `node dist/honor.mjs`.
+It is not on npm yet. Until the first release, run it from source:
+
+```
+git clone https://github.com/nikitao13/honor.git
+cd honor
+npm ci && npm run build
+node dist/honor.mjs --root <your repo>
+```
+
+Once it is released, `npx honor-ctx@0.1` runs it without installing. It is a command-line tool only: the package has no `main` or `exports`, so there is nothing to `import`.
 
 ## Usage
 
@@ -36,6 +45,8 @@ Run it without installing: `npx honor-ctx@0.1`. It is a command-line tool only: 
 `target` is a file being worked on, for rules that depend on it. `--cwd <dir>` is the folder the agent is started in; it matters because Codex and Pi never load files below it. `honor --help` lists every option.
 
 ## CI
+
+This works once the package is on npm:
 
 ```yaml
 name: agent instructions
@@ -53,14 +64,14 @@ jobs:
       - run: npx --yes honor-ctx@0.1
 ```
 
-Pin the version, because tools change how they load files and `honor` follows them. `check` ignores home and `*.local.*` files, so it gives the same answer on every machine.
+Pin the version, because tools change how they load files and `honor` follows them. The check ignores home files, `*.local.*` files and folders that a `.gitignore` in the repo leaves out, so it gives the same answer on every machine. `--scope all` includes them, and `--cwd` checks one ignored folder.
 
 | Exit code | Meaning |
 |---|---|
 | 0 | Clean, or only info and warnings |
 | 1 | An error, or any loss with `--fail-on-dropped` |
 | 2 | Warnings but no errors, with `--strict` |
-| 3 | `why` found no match |
+| 3 | `--find` found no match |
 | 64 | Bad flags or arguments |
 | 66 | A path does not exist, or `.honorrc.json` cannot be used |
 | 70 | A bug in `honor` |
@@ -84,6 +95,9 @@ Files that are skipped by design, such as an `AGENTS.md` replaced by `AGENTS.ove
 | HN302 bad-frontmatter | warning | Frontmatter cannot be parsed |
 | HN303 unknown-key | warning | A key from another tool, such as `globs`, does not limit the rule |
 | HN304 bad-glob | warning | A pattern can never match, such as `./src/**` |
+| HN305 rule-never-applies | warning, info | A Cursor rule loads only when someone mentions it; info if the model decides from its description |
+| HN306 globs-ignored | info | A Cursor rule has `globs`, but `alwaysApply: true` overrides them |
+| HN307 scoping-ignored | warning | A rule in `.grok/rules` has a key such as `globs`, which Grok Build CLI removes without using |
 | HN401 blank-shadow | error | A blank file hides a real one |
 | HN402 separate-files | info, warning | `CLAUDE.md` and `AGENTS.md` differ; a warning if they look like copies |
 | HN403 broken-symlink | error | An instruction file links to nothing |
@@ -95,7 +109,7 @@ Files that are skipped by design, such as an `AGENTS.md` replaced by `AGENTS.ove
 
 ## `.honorrc.json`
 
-Optional, at the repo root, read only by `check`:
+Optional, at the repo root, read only by the check:
 
 ```json
 {

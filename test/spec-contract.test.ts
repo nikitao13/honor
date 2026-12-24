@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { RULES } from '../src/lint/types.ts';
 import { specs } from '../src/specs/index.ts';
 
 test.each(specs.map((s) => [s.id, s] as const))('%s: every behaviour cites evidence', (_, spec) => {
@@ -31,4 +32,9 @@ test('every assumed fact is explained in ASSUMPTIONS.md', () => {
   expect(ids.length).toBeGreaterThan(0);
   for (const id of ids) expect(headings, id).toContain(id);
   expect([...headings].filter((h) => !ids.includes(h)), 'explained but no longer assumed').toEqual([]);
+});
+
+test('the README lists every rule', () => {
+  const listed = [...readFileSync('README.md', 'utf8').matchAll(/^\| (HN\d+) (\S+) \|/gm)].map((m) => `${m[1]} ${m[2]}`);
+  expect(listed).toEqual(Object.entries(RULES).map(([id, { name }]) => `${id} ${name}`));
 });

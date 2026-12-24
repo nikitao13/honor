@@ -3,7 +3,7 @@ import { check } from '../src/lint/check.ts';
 import { type Diagnostic, RULES, type RuleId } from '../src/lint/types.ts';
 import { compile } from '../src/core/compile.ts';
 import { specs } from '../src/specs/index.ts';
-import { type Case, casesFor, inMemory } from './harness.ts';
+import { type Case, casesFor, ignoringCase, inMemory } from './harness.ts';
 
 const run = (c: Partial<Case>, tools?: string[]): Diagnostic[] => {
   const { env, scenario } = inMemory({ files: {}, expect: [], scope: 'repo', ...c });
@@ -250,17 +250,32 @@ describe('details', () => {
   });
   test('on a disk that ignores case, Agents.md and AGENTS.md are one file', () => {
     const { env, scenario } = inMemory({ files: { 'AGENTS.md': 'A\n' }, expect: [], scope: 'repo' });
-    const real = env.fs;
-    // Looks up names without regard to case, and keeps the spelling that was asked for, as macOS and Windows do.
-    const folded = (path: string): string => {
-      const at = path.lastIndexOf('/');
-      const list = at >= 0 ? real.readdir(path.slice(0, at) || '/') : [];
-      const hit = list.find((e) => e.name.toLowerCase() === path.slice(at + 1).toLowerCase());
-      return hit ? `${path.slice(0, at)}/${hit.name}` : path;
-    };
-    const fs = { readdir: (p: string) => real.readdir(p), stat: (p: string) => real.stat(folded(p)), readFile: (p: string) => real.readFile(folded(p)), realpath: (p: string) => p };
+    const fs = ignoringCase(env.fs);
     const result = check({ ...env, fs }, specs, { root: scenario.root, scope: 'repo' });
     expect(result.files, JSON.stringify(result)).toBe(1);
+  });
+  test('what is in a gitignored folder is not checked, since a fresh checkout does not have it', () => {
+    const files = { 'CLAUDE.md': 'C\n', 'vendor/lib/CLAUDE.md': '@docs/none.md\n' };
+    expect(run({ files }).map((d) => d.path)).toContain('vendor/lib/CLAUDE.md');
+    expect(run({ files: { ...files, '.gitignore': 'vendor/\n' } })).toEqual([]);
+    expect(run({ files: { ...files, 'vendor/.gitignore': 'lib\n' } })).toEqual([]);
+    expect(run({ files: { ...files, '.gitignore': '/vendor/*\n!/vendor/lib\n' } }).map((d) => d.path)).toContain('vendor/lib/CLAUDE.md');
+    expect(run({ files: { ...files, '.gitignore': 'vendor/\n' }, scope: 'all' }).map((d) => d.path)).toContain('vendor/lib/CLAUDE.md');
+  });
+  test('a gitignored folder is checked when it is the one asked about', () => {
+    const { env, scenario } = inMemory({ files: { '.gitignore': 'vendor/\n', 'vendor/lib/CLAUDE.md': '@docs/none.md\n' }, expect: [], scope: 'repo' });
+    const found = check(env, specs, { root: scenario.root, scope: 'repo', launchDir: `${scenario.root}/vendor/lib` }).diagnostics;
+    expect(found.map((d) => d.rule)).toContain('HN201');
+  });
+  test('what a file outside the repo holds does not matter in repo scope', () => {
+    const found = [null, '', '@./gone.md\n'].map((text) => {
+      const { env, scenario, fs } = inMemory({ files: { 'CLAUDE.md': '@../shared.md\n' }, expect: [], scope: 'repo' });
+      if (text !== null) fs.add('/w/shared.md', text);
+      return lines(check(env, specs, { root: scenario.root, scope: 'repo' }).diagnostics);
+    });
+    expect(found[0]).toHaveLength(1);
+    expect(found[1]).toEqual(found[0]);
+    expect(found[2]).toEqual(found[0]);
   });
   test('frontmatter holds no imports, and lines still count from the top', () => {
     expect(only('HN205', { files: { 'AGENTS.md': '---\nx: @a.md\n---\n@a.md\n', 'a.md': 'x\n' } }, ['codex'])).toEqual(['HN205 info codex AGENTS.md:4 | @a.md stays literal text']);

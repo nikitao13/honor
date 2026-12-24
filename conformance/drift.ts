@@ -6,13 +6,14 @@
  * The tools are installed from npm into scratch folders; their model calls go to a mock on this machine,
  * so no account or key is needed. honor itself reads nothing but the fixtures it writes.
  */
-import { execFileSync, spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { specs } from '../src/specs/index.ts';
 import { compareRuns, parseRun, type Run } from './drift-core.ts';
+import { npm } from './npm.ts';
 
 /** npm package and program of each tool. Pi is not run as a program, only its loader is. */
 const PACKAGES: Record<string, { name: string; bin: string | null }> = {
@@ -32,11 +33,6 @@ if (!pkg || positionals.length !== 1) {
 const spec = specs.find((s) => s.id === id)!;
 const pinned = spec.verified.version;
 
-const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-const scratch = mkdtempSync(join(tmpdir(), `honor-drift-${id}-`));
-const home = join(scratch, 'home');
-mkdirSync(home);
-
 // A version or an npm tag. Anything else could name a path outside the scratch folder or an option for npm.
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 if (values.latest !== undefined && !NAME.test(values.latest)) {
@@ -44,12 +40,16 @@ if (values.latest !== undefined && !NAME.test(values.latest)) {
   process.exit(64);
 }
 
+const scratch = mkdtempSync(join(tmpdir(), `honor-drift-${id}-`));
+const home = join(scratch, 'home');
+mkdirSync(home);
+
 /** Installs one version and returns what the suite needs to run it. */
 function install(version: string): { args: string[]; env: Record<string, string> } {
   // Pi's suite looks in the folder where Pi keeps its own releases, below the home folder.
   const prefix = pkg!.bin === null ? join(home, '.pi/agent/install/releases', version) : join(scratch, version);
   mkdirSync(prefix, { recursive: true });
-  execFileSync(npm, ['install', '--prefix', prefix, '--no-audit', '--no-fund', `${pkg!.name}@${version}`], { stdio: 'inherit' });
+  npm(['install', '--prefix', prefix, '--no-audit', '--no-fund', `${pkg!.name}@${version}`], 'inherit');
   return pkg!.bin === null
     ? { args: [], env: { HOME: home, USERPROFILE: home, PI_VERSION: version } }
     : { args: ['--program', join(prefix, 'node_modules/.bin', pkg!.bin)], env: {} };
@@ -75,7 +75,7 @@ const note = (text: string) => {
 };
 
 try {
-  const latest = values.latest ?? execFileSync(npm, ['view', pkg.name, 'version'], { encoding: 'utf8' }).trim();
+  const latest = values.latest ?? npm(['view', pkg.name, 'version']).trim();
   const before = run(pinned, install(pinned));
   let after = before;
   let drift = compareRuns(before, before);
@@ -112,4 +112,6 @@ try {
   console.log(`::error title=${spec.name} drift check could not run::${String((error as Error).message).split('\n')[0]}`);
   console.error(error);
   process.exitCode = 2;
+} finally {
+  rmSync(scratch, { recursive: true, force: true, maxRetries: 5 });
 }

@@ -6,6 +6,8 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { nodeFs, toSlash } from '../src/cli/node-fs.ts';
+import { spelled } from '../src/core/spelling.ts';
 import { grok } from '../src/specs/grok.ts';
 import { conform, exec } from './run.ts';
 
@@ -37,7 +39,8 @@ await conform({
     const [command, ...args] = [...wrap, program, 'inspect', '--json'];
     const { stdout } = await exec(command!, args, { cwd, env: { ...env, GROK_HOME: env.GROK_HOME ?? join(home, '.grok') }, maxBuffer: 1 << 26, timeout: 60_000 });
     const { projectInstructions } = JSON.parse(stdout) as { projectInstructions: Entry[] };
-    return projectInstructions.map((e) => `${e.path} ${e.sizeBytes}`).join('\n');
+    // Where case does not count, it reports the name it asked for; honor gives the one on disk.
+    return projectInstructions.map((e) => `${spelled(nodeFs, toSlash(e.path))} ${e.sizeBytes}`).join('\n');
   },
   expected(loaded) {
     return loaded.map((l) => `${l.path} ${Buffer.byteLength(l.text)}`).join('\n');

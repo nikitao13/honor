@@ -40,10 +40,13 @@ export function blockComments(text: string): Range[] {
     at += token.raw.length;
   }
   // The text is put back together from the lexer's copy, which has no CR.
-  for (const match of text.matchAll(/\r(?=\n)/g)) {
-    if (!out.some(([from, to]) => from <= match.index && match.index < to)) out.push([match.index, match.index + 1]);
+  const breaks: Range[] = [];
+  let block = 0;
+  for (const { index } of text.matchAll(/\r(?=\n)/g)) {
+    while (block < out.length && out[block]![1] <= index) block++;
+    if (block === out.length || index < out[block]![0]) breaks.push([index, index + 1]);
   }
-  return out.sort((a, b) => a[0] - b[0]);
+  return [...out, ...breaks].sort((a, b) => a[0] - b[0]);
 }
 
 export interface ImportRef {
@@ -59,7 +62,13 @@ export interface ImportRef {
 const DIGITS = ['#', '$', '%', "'", '+', '/', '=', '?', '^', '{', '|', '}', '-', '.'];
 
 const REFERENCE = /(?:^|(\s))@((?:[^\s\\]|\\ )+)/g;
-const tidy = (written: string): string => written.replace(/#.*$/s, '').replaceAll('\\ ', ' ').replace(/[.,;:!?)]+$/, '').trimEnd();
+/** Not a regular expression: one that is anchored at the end tries again from each character of a long run. */
+const withoutPunctuation = (path: string): string => {
+  let end = path.length;
+  while (end > 0 && '.,;:!?)'.includes(path[end - 1]!)) end--;
+  return path.slice(0, end);
+};
+const tidy = (written: string): string => withoutPunctuation(written.replace(/#.*$/s, '').replaceAll('\\ ', ' ')).trimEnd();
 const importable = (path: string): boolean => {
   const explicit = path.startsWith('./') || path.startsWith('~/') || (path.startsWith('/') && path !== '/');
   return explicit || /^[a-zA-Z0-9._-]/.test(path);
@@ -168,7 +177,7 @@ const nameAfter = (text: string, from: number): string[] => {
 
 /** Whether a reference with this name could be the one written there. Where a comment sat in the name, the end may differ. */
 const named = (names: string[], path: string): boolean => {
-  const start = path.replace(/[.,;:!?)]+$/, '');
+  const start = withoutPunctuation(path);
   return names.some((n) => n.startsWith(start));
 };
 

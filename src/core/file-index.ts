@@ -1,4 +1,6 @@
-import { byCodeUnit, join } from './paths.ts';
+import ignore, { type Ignore } from 'ignore';
+import { byCodeUnit, isOutside, join } from './paths.ts';
+import { decode } from './text.ts';
 import type { ReadOnlyFs } from './types.ts';
 
 /** Never searched for instruction files or for files that a pattern could match. */
@@ -25,8 +27,45 @@ export interface Shared {
 
 export const share = (index: FileIndex): Shared => ({ index, globs: new Map() });
 
-/** One walk of the repo. Linked directories are not followed. */
-export function indexFiles(fs: ReadOnlyFs, root: string): FileIndex {
+/**
+ * Whether a .gitignore of the repo leaves out a folder, given relative to the root, or one above it. Such a folder is not
+ * in a fresh checkout. Asks only for listings, which a walk of the repo needs anyway.
+ */
+export function ignoredFolders(fs: ReadOnlyFs, root: string): (dir: string) => boolean {
+  const rules = new Map<string, Ignore | null>();
+  const rulesIn = (dir: string): Ignore | null => {
+    let found = rules.get(dir);
+    if (found === undefined) {
+      found = null;
+      const path = join(root, dir ? `${dir}/.gitignore` : '.gitignore');
+      try {
+        if (fs.readdir(join(root, dir)).some((e) => e.name === '.gitignore')) found = ignore().add(decode(fs.readFile(path)).replace(/^\ufeff/, ''));
+      } catch { /* cannot be read, so it leaves nothing out */ }
+      rules.set(dir, found);
+    }
+    return found;
+  };
+  const known = new Map<string, boolean>();
+  const ignored = (dir: string): boolean => {
+    const answer = known.get(dir);
+    if (answer !== undefined) return answer;
+    const parts = dir.split('/');
+    let out = parts.length > 1 && ignored(parts.slice(0, -1).join('/'));
+    // The .gitignore nearest to the folder has the last word, but cannot bring back what is in an ignored folder.
+    for (let up = 0; !out && up < parts.length; up++) {
+      const above = parts.slice(0, parts.length - 1 - up).join('/');
+      const { ignored: yes, unignored: no } = rulesIn(above)?.test(`${parts.slice(parts.length - 1 - up).join('/')}/`) ?? { ignored: false, unignored: false };
+      if (no) break;
+      out = yes;
+    }
+    known.set(dir, out);
+    return out;
+  };
+  return (dir) => dir !== '' && dir !== '.' && !isOutside(dir) && ignored(dir);
+}
+
+/** One walk of the repo. Linked directories are not followed, and neither are folders that `skip` rules out. */
+export function indexFiles(fs: ReadOnlyFs, root: string, skip: (path: string) => boolean = () => false): FileIndex {
   const holders = new Map<string, string[]>();
   const index: FileIndex = { dirs: [], files: [], brokenLinks: [], holders, unlisted: [] };
   const pending = [''];
@@ -46,7 +85,7 @@ export function indexFiles(fs: ReadOnlyFs, root: string): FileIndex {
       if (!holding) holders.set(lower, [dir || '.']);
       else if (holding.at(-1) !== (dir || '.')) holding.push(dir || '.');
       if (kind === 'dir') {
-        if (!SKIP_DIRS.has(name)) pending.push(path);
+        if (!SKIP_DIRS.has(name) && !skip(path)) pending.push(path);
       } else if (kind === 'file') {
         index.files.push(path);
       } else if (kind === 'link') {

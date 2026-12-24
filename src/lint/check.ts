@@ -1,7 +1,7 @@
 import { spelled } from '../core/spelling.ts';
 import { cachedFs } from '../core/cached-fs.ts';
 import { compile, emptyTrace } from '../core/compile.ts';
-import { type FileIndex, indexFiles, share } from '../core/file-index.ts';
+import { type FileIndex, ignoredFolders, indexFiles, share } from '../core/file-index.ts';
 import { basename, byCodeUnit, join, relative } from '../core/paths.ts';
 import type { Environment, Scenario, ToolSpec } from '../core/types.ts';
 import { diagnose } from './engine.ts';
@@ -22,6 +22,8 @@ export interface CheckResult {
   notes: string[];
   /** Instruction files that at least one tool looks at. */
   files: number;
+  /** What each tool loads when started in the first of `launchDirs`. */
+  atStart: Run[];
 }
 
 /** `launchDir`: check only that folder. Default: the root and every folder with instruction files. */
@@ -29,8 +31,12 @@ export function check(given: Environment, specs: ToolSpec[], options: { root: st
   const { root, scope } = options;
   const env = { ...given, fs: cachedFs(given.fs) };
   const ignored = [...new Set(specs.flatMap((s) => (s.belowLaunchDir.mode === 'on-read' ? (s.belowLaunchDir.ignore ?? []) : [])))];
+  const only = options.launchDir === undefined ? undefined : relative(root, options.launchDir) || '.';
+  // A fresh checkout has no gitignored folders. They count when personal files do, or when one is asked about.
+  const inIgnored = ignoredFolders(env.fs, root);
+  const skip = scope === 'all' || (only !== undefined && inIgnored(only)) ? () => false : inIgnored;
   const visible = (path: string): boolean => !ignored.some((dir) => `/${path}/`.includes(`/${dir}/`));
-  const all = indexFiles(env.fs, root);
+  const all = indexFiles(env.fs, root, skip);
   const index: FileIndex = { ...all, dirs: all.dirs.filter(visible), files: all.files.filter(visible), brokenLinks: all.brokenLinks.filter(visible) };
 
   const shared = share(all);
@@ -39,13 +45,12 @@ export function check(given: Environment, specs: ToolSpec[], options: { root: st
     const trace = emptyTrace();
     return { spec, scenario, launchDir: dir, trace, result: compile(env, spec, scenario, trace, shared) };
   });
-  const only = options.launchDir === undefined ? undefined : relative(root, options.launchDir) || '.';
   const first = start(only ?? '.');
   const others = only === undefined ? launchDirs(specs, index, first).filter(visible) : [];
   const runs = [...first, ...others.flatMap(start)];
 
   const repo: Repo = { env, root, scope, specs, index, shared, runs };
-  const findings = RULE_SETS.flatMap((rules) => rules(repo)).filter((f) => visible(f.path));
+  const findings = RULE_SETS.flatMap((rules) => rules(repo)).filter((f) => visible(f.path) && !skip(f.path.slice(0, Math.max(0, f.path.lastIndexOf('/')))));
   const reported = new Set(runs.flatMap((r) => r.trace.config.map((c) => c.note)));
   const files = new Set(runs.flatMap((run) => run.result.units
     .filter((u) => u.reason.code !== 'missing' && u.reason.code !== 'remote-url')
@@ -55,6 +60,7 @@ export function check(given: Environment, specs: ToolSpec[], options: { root: st
     diagnostics: diagnose(findings, specs.map((s) => s.id)),
     notes: [...new Set(runs.flatMap((r) => r.result.notes))].filter((n) => !reported.has(n)).sort(byCodeUnit),
     files: files.size,
+    atStart: first,
   };
 }
 

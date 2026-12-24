@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import pkg from '../../package.json' with { type: 'json' };
+import { cachedFs } from '../core/cached-fs.ts';
 import { absolutePath, compile } from '../core/compile.ts';
 import { ancestors, basename, isOutside, join, parent, relative } from '../core/paths.ts';
 import type { Environment, Scenario, ToolSpec } from '../core/types.ts';
@@ -87,11 +88,12 @@ export function main(argv: string[], io: Io): number {
 const ok = (text: string) => ({ text, code: EXIT.ok });
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
-function run(argv: string[], io: Io): { text: string; code: number } {
+function run(argv: string[], given: Io): { text: string; code: number } {
   const { values, positionals } = parse(argv);
   if (values.version) return ok(`${pkg.version}\n`);
   if (values.help) return ok(HELP);
 
+  const io = { ...given, fs: cachedFs(given.fs) };
   const modes = (['list', 'diff', 'find', 'budget'] as const).filter((m) => values[m] !== undefined);
   if (modes.length > 1) throw usage(`${modes.map((m) => `--${m}`).join(' and ')} cannot be used together`);
   const command: Mode = modes[0] ?? 'check';
@@ -118,15 +120,16 @@ function run(argv: string[], io: Io): { text: string; code: number } {
     const chosen = flagged ?? (rc.tools ? specs.filter((s) => rc.tools!.includes(s.id)) : specs);
     const found = check(io, chosen, { root: scenario.root, scope: scenario.scope, ...(values.cwd !== undefined && { launchDir: scenario.launchDir }) });
     const { kept, ignored, unused } = applyIgnores(found.diagnostics, rc.ignore);
-    const result = { ...found, diagnostics: kept, notes: [...found.notes, ...unused] };
+    // An entry can be for a tool or a folder that was left out this time.
+    const whole = values.tool === undefined && values.cwd === undefined;
+    const result = { ...found, diagnostics: kept, notes: whole ? [...found.notes, ...unused] : found.notes };
     const summary = summarise(kept, ignored);
     const code = summary.errors > 0 || (values['fail-on-dropped'] && kept.some((d) => d.loss)) ? EXIT.errors : values.strict && summary.warnings > 0 ? EXIT.warnings : EXIT.ok;
     const { launchDirs, diagnostics, notes } = result;
-    const compiled = chosen.map((spec) => ({ spec, result: compile(io, spec, scenario) }));
     const absolute = ({ spec }: { spec: ToolSpec }, path: string) => absolutePath(io, spec, scenario, path);
     const text = values.json
-      ? print(code, { scope: scenario.scope, tools: chosen.map((s) => s.id), launchDirs, summary, diagnostics, notes, ...summaryJson(compiled, absolute) })
-      : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored, extra: summaryLines(compiled, absolute, style) }, repoName, style);
+      ? print(code, { scope: scenario.scope, tools: chosen.map((s) => s.id), launchDirs, summary, diagnostics, notes, ...summaryJson(found.atStart, absolute) })
+      : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored, extra: summaryLines(found.atStart, absolute, style) }, repoName, style);
     return { code, text };
   }
 

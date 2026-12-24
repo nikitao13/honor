@@ -24,20 +24,30 @@ export function imports(repo: Repo): Finding[] {
     known.set(absolute, found);
     return found;
   };
+  const places = new Map<string, Map<string, string>>();
+  /** How the import on that line that leads there is written. */
+  const writtenAt = (absolute: string, line: number, to: string): string | undefined => {
+    let known = places.get(absolute);
+    if (!known) {
+      known = new Map(refs(absolute).toReversed().map((r) => [`${r.line}\n${r.to}`, r.written]));
+      places.set(absolute, known);
+    }
+    return known.get(`${line}\n${to}`);
+  };
   const found = repo.runs.flatMap((run) => (run.spec.imports
-    ? run.result.units.flatMap((unit) => forImport(repo, run, unit, refs))
+    ? run.result.units.flatMap((unit) => forImport(repo, run, unit, writtenAt))
     : run.result.units.flatMap((unit) => notExpanded(repo, run, unit, refs))));
   return [...found, ...cycles(repo)];
 }
 
-function forImport(repo: Repo, run: Run, unit: ContextUnit, refs: (absolute: string) => Ref[]): Finding[] {
+function forImport(repo: Repo, run: Run, unit: ContextUnit, writtenAt: (absolute: string, line: number, to: string) => string | undefined): Finding[] {
   const { spec, launchDir, result } = run;
   const { code, params } = unit.reason;
   if (!unit.importedFrom || !['missing', 'too-deep', 'needs-approval'].includes(code)) return [];
   const { path, line } = unit.importedFrom;
   const target = onDisk(repo, run, unit.path);
   const from = onDisk(repo, run, path);
-  const written = refs(from).find((r) => r.line === line && r.to === target)?.written ?? unit.path;
+  const written = writtenAt(from, line, target) ?? unit.path;
   const unsure = !surelyPath(repo, from, written) && { severity: 'info', next: 'fix the path, or put it in backticks if it is not an import' } as const;
   const base = { tool: spec.id, path, line, key: `${path}:${line}:${unit.path}`, launchDir, facts: factsOf(spec, unit.reason.facts) };
 
