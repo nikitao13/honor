@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { readFrontmatter } from '../src/core/frontmatter.ts';
-import { findImports } from '../src/core/markdown.ts';
+import { blockComments, findImports } from '../src/core/markdown.ts';
 import { check } from '../src/lint/check.ts';
 import { claude } from '../src/specs/claude.ts';
 import { onlyPoints } from '../src/views/summary.ts';
@@ -65,3 +65,28 @@ test('a line of many @ signs in a file that may only point to others', () => {
   expect(onlyPoints('# Rules\r\n\r\n@a.md @b.md\r\n')).toBe(true);
   expectSteadyGrowth(3, points);
 }, 60_000);
+
+test('a comment followed by many that never end', () => {
+  const comments = (open: number) => blockComments(`<!-- x -->${'<!--'.repeat(open)}`);
+  expect(comments(2)).toEqual([[0, 10]]);
+  expectSteadyGrowth(8000, comments);
+}, 60_000);
+
+test('a long word of @ signs written as entities', () => {
+  const find = (signs: number) => findImports(`${'&#64;x'.repeat(signs)} @a.md`);
+  expect(find(2)).toEqual([{ path: 'x@x', offset: 0 }, { path: 'a.md', offset: 13 }]);
+  expectSteadyGrowth(1500, find);
+}, 60_000);
+
+test('frontmatter with thousands of keys', () => {
+  const read = (keys: number) => readFrontmatter(`---\n${Array.from({ length: keys }, (_, i) => `k${i}: 1`).join('\n')}\n---\nx\n`);
+  expect(Object.keys(read(1000).fields)).toHaveLength(1000);
+  expectSteadyGrowth(3000, read);
+}, 60_000);
+
+test('a key that is there twice still makes frontmatter invalid', () => {
+  const state = (yaml: string) => readFrontmatter(`---\n${yaml}\n---\nx\n`).state;
+  expect(['paths: a\npaths: b', 'a:\n  b: 1\n  b: 2', 'a:\n  - { b: 1, b: 2 }', 'a:\n  - b: 1\n    b: 2'].map(state)).toEqual(['bad', 'bad', 'bad', 'bad']);
+  // The last one is not valid either, but it is once its value is quoted.
+  expect(['a: { b: 1 }\nc: { b: 1 }', 'a: 1\n"1": 2\n1: 3', 'a: { b: 1, b: 2 }'].map(state)).toEqual(['ok', 'ok', 'ok']);
+});

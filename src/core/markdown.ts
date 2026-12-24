@@ -1,7 +1,29 @@
 import { Lexer, type Token } from 'marked';
 import type { Range } from './text.ts';
 
-const COMMENT = /<!--[\s\S]*?-->/g;
+/** Not a regular expression: one looks for the end again from each comment that has none. */
+function commentsIn(raw: string): Range[] {
+  const out: Range[] = [];
+  for (let from = raw.indexOf('<!--'); from >= 0;) {
+    const end = raw.indexOf('-->', from + 4);
+    if (end < 0) break;
+    out.push([from, end + 3]);
+    from = raw.indexOf('<!--', end + 3);
+  }
+  return out;
+}
+
+/** The text with something else in place of each comment. */
+function replaceComments(raw: string, other: (length: number) => string): string {
+  let out = '';
+  let at = 0;
+  for (const [from, to] of commentsIn(raw)) {
+    out += raw.slice(at, from) + other(to - from);
+    at = to;
+  }
+  return out + raw.slice(at);
+}
+
 const isComment = (token: Token): boolean => token.type === 'html' && token.raw.trimStart().startsWith('<!--') && token.raw.includes('-->');
 
 /** The lexer turns CRLF into LF. This maps its offsets back to the original text. */
@@ -37,13 +59,13 @@ export function blockComments(text: string, tooDeep?: () => void): Range[] {
   let at = 0;
   for (const token of lex(text, tooDeep)) {
     if (isComment(token)) {
-      if (token.raw.replace(COMMENT, '').trim() === '') {
+      if (replaceComments(token.raw, () => '').trim() === '') {
         // Nothing but space left: the whole block goes, with the line breaks after it.
         let end = at + token.raw.length;
         while (source[end] === '\n') end++;
         remove(at, end);
       } else {
-        for (const m of token.raw.matchAll(COMMENT)) remove(at + m.index, at + m.index + m[0].length);
+        for (const [from, to] of commentsIn(token.raw)) remove(at + from, at + to);
       }
     }
     at += token.raw.length;
@@ -77,7 +99,8 @@ const withoutPunctuation = (path: string): string => {
   while (end > 0 && '.,;:!?)'.includes(path[end - 1]!)) end--;
   return path.slice(0, end);
 };
-const tidy = (written: string): string => withoutPunctuation(written.replace(/#.*$/s, '').replaceAll('\\ ', ' ')).trimEnd();
+const unescaped = (written: string): string => written.replace(/#.*$/s, '').replaceAll('\\ ', ' ');
+const tidy = (written: string): string => withoutPunctuation(unescaped(written)).trimEnd();
 const importable = (path: string): boolean => {
   const explicit = path.startsWith('./') || path.startsWith('~/') || (path.startsWith('/') && path !== '/');
   return explicit || /^[a-zA-Z0-9._-]/.test(path);
@@ -89,7 +112,7 @@ function walk(tokens: Token[], scan: (run: string) => void): void {
     if (token.type === 'code' || token.type === 'codespan') continue;
     if (token.type === 'html') {
       // What a comment holds is hidden; what stands beside it is text.
-      if (isComment(token)) scan(token.raw.replace(COMMENT, (c) => ' '.repeat(c.length)));
+      if (isComment(token)) scan(replaceComments(token.raw, (length) => ' '.repeat(length)));
       continue;
     }
     const { items, tokens: inner } = token as { items?: Token[]; tokens?: Token[] };
@@ -173,20 +196,28 @@ export function findImports(text: string, tooDeep?: () => void): ImportRef[] {
 /** `&#64;` and `&#x40;`, which the lexer decodes to `@` and which therefore carry no tag. */
 const ENTITY = /&#(?:0*64|[xX]0*40);/g;
 
+/** Characters of a name that are read, so that a long word with many `@` in it is not read again from each of them. */
+const MAX_WRITTEN = 1000;
+/** Characters of a name that are compared: fewer, since an entity takes more characters than it stands for. */
+const MAX_COMPARED = 100;
+
 /**
  * The name written after a reference, as far as the text goes, with an entity read as `@` and left alone (the lexer
  * decodes it in text but not in an HTML block). The lexer may end the name sooner.
  */
 const nameAfter = (text: string, from: number): string[] => {
-  const name = /(?:[^\s\\]|\\ )+/y;
+  const name = new RegExp(`(?:[^\\s\\\\]|\\\\ ){1,${MAX_WRITTEN}}`, 'y');
   name.lastIndex = from;
-  const written = name.exec(text);
-  return written ? [tidy(written[0].replace(ENTITY, '@')), tidy(written[0])] : [];
+  const written = name.exec(text)?.[0];
+  if (written === undefined) return [];
+  // Punctuation goes only from the end of a name, which this is not when the name is longer.
+  const read = written.length < MAX_WRITTEN ? tidy : unescaped;
+  return [read(written.replace(ENTITY, '@')), read(written)];
 };
 
 /** Whether a reference with this name could be the one written there. Where a comment sat in the name, the end may differ. */
 const named = (names: string[], path: string): boolean => {
-  const start = withoutPunctuation(path);
+  const start = withoutPunctuation(path).slice(0, MAX_COMPARED);
   return names.some((n) => n.startsWith(start));
 };
 

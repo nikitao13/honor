@@ -1,4 +1,4 @@
-import { parse } from 'yaml';
+import { isScalar, parseDocument, visit } from 'yaml';
 
 // The closing marker does not have to be on a line of its own.
 // The first group takes all white space at once and never gives any back, or many blank lines take quadratic time.
@@ -22,6 +22,23 @@ function repaired(yaml: string): string {
     .join('\n');
 }
 
+/** Throws when the text is not valid. The library compares each key with all others, so keys that are there twice are found here. */
+function parseYaml(yaml: string): unknown {
+  const doc = parseDocument(yaml, { logLevel: 'error', uniqueKeys: false });
+  if (doc.errors.length > 0) throw doc.errors[0]!;
+  visit(doc, {
+    Map(_, { items }) {
+      const keys = new Set<unknown>();
+      for (const { key } of items) {
+        if (!isScalar(key)) continue;
+        if (keys.has(key.value)) throw new Error('a key is there twice');
+        keys.add(key.value);
+      }
+    },
+  });
+  return doc.toJS();
+}
+
 export interface Frontmatter {
   /** 'bad': meant as frontmatter, but no tool could parse it. */
   state: 'none' | 'ok' | 'bad';
@@ -33,7 +50,7 @@ export function readFrontmatter(text: string): Frontmatter {
   if (block === undefined) return { state: UNCLOSED.test(text) ? 'bad' : 'none', fields: {} };
   for (const yaml of [block, repaired(block)]) {
     try {
-      const fields: unknown = parse(yaml, { logLevel: 'error' });
+      const fields = parseYaml(yaml);
       const isMap = typeof fields === 'object' && fields !== null && !Array.isArray(fields);
       return { state: 'ok', fields: isMap ? (fields as Record<string, unknown>) : {} };
     } catch { /* try the repaired version, then give up */ }

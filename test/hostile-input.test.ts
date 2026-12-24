@@ -1,8 +1,11 @@
 import * as fc from 'fast-check';
+import ignore from 'ignore';
 import picomatch from 'picomatch';
 import { describe, expect, test } from 'vitest';
 import { globTest, linearTest } from '../src/core/glob.ts';
+import { gitignored } from '../src/core/file-index.ts';
 import { readFrontmatter } from '../src/core/frontmatter.ts';
+import { linearGitignore, patternTest } from '../src/core/match.ts';
 import { check } from '../src/lint/check.ts';
 import { loadRc, RcError } from '../src/lint/config.ts';
 import { specs } from '../src/specs/index.ts';
@@ -83,6 +86,46 @@ test('the matcher for many stars agrees with picomatch', async () => {
     fc.pre(own !== null);
     expect(own!(at), `${glob} on ${at}`).toBe(picomatch(glob, { dot: true, windows: false })(at));
   }), { numRuns: 5000, maxSkipsPerRun: 1000 });
+});
+
+// The random test above finds this one only now and then.
+test('**/*.* wants something after the dot, as in picomatch', () => {
+  for (const path of ['x/a.', 'a.', 'x/a.b', 'x/.b', 'x/a', 'x/a..']) {
+    expect(globTest('**/*.*')!(path), path).toBe(picomatch('**/*.*', { dot: true, windows: false })(path));
+  }
+});
+
+describe('many ** in patterns that follow .gitignore rules', () => {
+  const deep = `${'a/'.repeat(200)}f`;
+  const within = (ms: number, work: () => void): void => {
+    const start = performance.now();
+    work();
+    expect(performance.now() - start).toBeLessThan(ms);
+  };
+
+  // The library took 10 seconds for four of them.
+  test('in a rule', () => within(500, () => {
+    expect(patternTest([`${'**/a/'.repeat(8)}b`])(deep)).toBe(false);
+    expect(patternTest([`${'**/a/'.repeat(8)}f`])(deep)).toBe(true);
+  }));
+
+  test('in a .gitignore', () => within(500, () => {
+    const { env, scenario } = inMemory({ files: { '.gitignore': `${'**/a/'.repeat(8)}b\n*.log\n!keep.log\n` }, expect: [] });
+    const { file } = gitignored(env.fs, scenario.root);
+    expect([deep, `${deep}.log`, 'a/keep.log'].map(file)).toEqual([false, true, false]);
+  }));
+
+  test('give what the library gives', async () => {
+    const part = fc.array(fc.constantFrom('a', 'B', '.', '*', '**', '?', '[ab]', '[!a]', '\\*', ' '), { minLength: 1, maxLength: 3 }).map((p) => p.join(''));
+    const pattern = fc.tuple(fc.constantFrom('', '', '!', '/', '!/'), fc.array(fc.oneof(part, fc.constant('**')), { minLength: 1, maxLength: 5 }), fc.constantFrom('', '', '/'))
+      .map(([start, parts, end]) => start + parts.join('/') + end);
+    const name = fc.array(fc.constantFrom('a', 'b', '.', '*'), { minLength: 1, maxLength: 3 }).map((p) => p.join('')).filter((n) => n !== '.' && n !== '..');
+    const path = fc.tuple(fc.array(name, { minLength: 1, maxLength: 5 }), fc.constantFrom('', '/')).map(([names, end]) => names.join('/') + end);
+    await fc.assert(fc.property(fc.array(pattern, { minLength: 1, maxLength: 4 }), path, fc.boolean(), (lines, at, ignorecase) => {
+      const { ignored, unignored } = ignore({ ignorecase }).add(lines).test(at);
+      expect(linearGitignore(lines, ignorecase).test(at), `${JSON.stringify(lines)} on ${at}`).toEqual({ ignored, unignored });
+    }), { numRuns: 5000 });
+  });
 });
 
 describe('patterns that lead out of the repo', () => {

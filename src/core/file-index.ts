@@ -1,4 +1,4 @@
-import ignore, { type Ignore } from 'ignore';
+import { gitignoreRules, type IgnoreRules } from './match.ts';
 import { byCodeUnit, isOutside, join } from './paths.ts';
 import { decode } from './text.ts';
 import type { ReadOnlyFs } from './types.ts';
@@ -35,14 +35,14 @@ export const share = (index: FileIndex, notInCheckout: Shared['notInCheckout'] =
  * of the repo needs anyway.
  */
 export function gitignored(fs: ReadOnlyFs, root: string): { folder: (dir: string) => boolean; file: (path: string) => boolean } {
-  const rules = new Map<string, Ignore | null>();
-  const rulesIn = (dir: string): Ignore | null => {
+  const rules = new Map<string, IgnoreRules | null>();
+  const rulesIn = (dir: string): IgnoreRules | null => {
     let found = rules.get(dir);
     if (found === undefined) {
       found = null;
       const path = join(root, dir ? `${dir}/.gitignore` : '.gitignore');
       try {
-        if (fs.readdir(join(root, dir)).some((e) => e.name === '.gitignore')) found = ignore().add(decode(fs.readFile(path)).replace(/^\ufeff/, ''));
+        if (fs.readdir(join(root, dir)).some((e) => e.name === '.gitignore')) found = gitignoreRules(decode(fs.readFile(path)).replace(/^\ufeff/, ''));
       } catch { /* cannot be read, so it leaves nothing out */ }
       rules.set(dir, found);
     }

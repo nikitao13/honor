@@ -12,7 +12,7 @@ import { type Arrival, type Found, NOTHING, type Params, type Waiting, type Work
 export function followImports(
   { env, spec, scenario: { root, launchDir }, all, within, display, identity, follow, trace, shared }: Work,
   { read }: Candidates,
-  { reported, placed, drop, place }: Placing,
+  { reported, placed, ruledOut, drop, place }: Placing,
   byPattern: Waiting[],
 ) {
   const { fs } = env;
@@ -34,7 +34,8 @@ export function followImports(
 
   const placeImports = (slot: Slot, file: Found, how: Arrival, hop: number): void => {
     const rules = spec.imports;
-    if (!rules || !slot.imports || !file.bytes) return;
+    // A file that waits for a matching path gets here before it is placed.
+    if (!rules || !slot.imports || !file.bytes || ruledOut(slot, file)) return;
     const refs = findImports(file.cleaned.text, () => trace?.tooDeep.push(display(file.path)));
     if (refs.length === 0) return;
     const lineOf = lineFinder(decode(file.bytes), file.cleaned.removed);
