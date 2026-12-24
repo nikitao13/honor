@@ -3,7 +3,7 @@ import type { FileIndex, Shared } from '../core/file-index.ts';
 
 export type Severity = 'error' | 'warning' | 'info';
 
-/** Every rule with its usual severity. HN305 is reserved for Cursor. */
+/** Every rule with its usual severity. HN305 and HN306 apply to tools whose rules need a switch, such as Cursor. */
 export const RULES = {
   HN101: { name: 'truncated', severity: 'error' },
   HN102: { name: 'over-budget', severity: 'error' },
@@ -18,6 +18,9 @@ export const RULES = {
   HN302: { name: 'bad-frontmatter', severity: 'warning' },
   HN303: { name: 'unknown-key', severity: 'warning' },
   HN304: { name: 'bad-glob', severity: 'warning' },
+  HN305: { name: 'rule-never-applies', severity: 'warning' },
+  HN306: { name: 'globs-ignored', severity: 'info' },
+  HN307: { name: 'scoping-ignored', severity: 'warning' },
   HN401: { name: 'blank-shadow', severity: 'error' },
   HN402: { name: 'separate-files', severity: 'info' },
   HN403: { name: 'broken-symlink', severity: 'error' },

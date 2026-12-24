@@ -42,7 +42,16 @@ export interface Slot {
   /** Candidate paths relative to the directory, best first. The first usable one wins. */
   names: string[];
   /** Instead of `names`: every file with this ending below a folder, in path order. */
-  folder?: { path: string; ending: string; /** The tool takes files in the order the disk lists them, which differs between disks. */ diskOrder?: boolean };
+  folder?: {
+    path: string;
+    ending: string;
+    /** The tool takes files in the order the disk lists them, which differs between disks. */
+    diskOrder?: boolean;
+    /** Only files directly in the folder, not in folders below it. */
+    flat?: true;
+    /** The ending matches whatever the case of the file name. */
+    caseless?: true;
+  };
   /** Config key holding more names, tried after `names`. */
   extraNames?: Setting<string[]>;
   /** What makes a candidate win. With 'exists', a blank or unreadable file still beats its siblings. */
@@ -63,7 +72,22 @@ export interface Slot {
     lookalikes: string[];
     fact: FactId;
     caseFact: FactId;
+    /**
+     * Frontmatter flag that makes the file load at the start whatever its patterns say. Without it, a file with
+     * patterns waits for a match, one with a description is left to the model, and any other is never added.
+     */
+    gate?: { key: string; descriptionKey: string; fact: FactId };
   };
+  /**
+   * Frontmatter keys that this tool removes from the file without acting on them, so a rule written to be scoped with
+   * them loads in every session. `alwaysApply: true` does not count, since it asks for the same.
+   */
+  unscoped?: { keys: string[]; fact: FactId };
+  /**
+   * The tool reads this file for the sake of another tool. Notes about what stays text in it are left out of a
+   * check that covers other tools too, since they would only repeat what that tool's owner already sees.
+   */
+  foreign?: true;
   imports?: true;
   /** What each value of `ToolSpec.mode` does to this slot. Default: 'on'. */
   modes?: Record<string, 'on' | 'off' | 'fallback'>;
@@ -113,7 +137,8 @@ export interface ToolSpec {
   verified: { version: string; date: string };
   facts: Record<FactId, Fact>;
   /** `desktopApp`: an app that runs the same tool but may not see a variable set in a terminal. */
-  configDir: { env: string; xdgSubdir?: string; default: string; desktopApp?: string };
+  /** `env`: the variable that moves the folder, for tools that have one. */
+  configDir: { env?: string; xdgSubdir?: string; default: string; desktopApp?: string };
   user: Slot[];
   walk: {
     /** Without a marker only the launch directory is searched. */
@@ -152,6 +177,11 @@ export interface ToolSpec {
     clean?: Cleaning;
     facts: { load: FactId; glob: FactId; missing: FactId; remoteUrl: FactId };
   };
+  /**
+   * Instruction files that the repo's root .gitignore, or the global one in the home folder, matches are skipped. Only
+   * files inside the repo are tested.
+   */
+  gitignore?: { fact: FactId };
   /** Patterns for absolute paths that must not load. */
   excludes?: { setting: Setting<string[]>; fact: FactId };
   /** Whether links to one file count as the same file. */
@@ -198,9 +228,9 @@ export type Scope = 'user' | 'project' | 'local' | 'nested' | 'import';
 
 export type ReasonCode =
   | 'user-file' | 'on-walk' | 'on-read' | 'glob-match' | 'imported' | 'config-listed' | 'cut' | 'cut-on-read'
-  | 'needs-launch-dir' | 'needs-target' | 'needs-approval' | 'remote-url'
+  | 'needs-launch-dir' | 'needs-target' | 'agent-decides' | 'manual-only' | 'needs-approval' | 'remote-url'
   | 'overridden' | 'blank' | 'not-on-launch-path' | 'untrusted' | 'disabled' | 'other-file-present' | 'glob-no-match'
-  | 'excluded' | 'already-loaded' | 'main-checkout' | 'file-type'
+  | 'excluded' | 'gitignored' | 'already-loaded' | 'main-checkout' | 'file-type'
   | 'blank-shadow' | 'over-budget' | 'oversize' | 'unreadable' | 'sibling-unreadable' | 'missing' | 'too-deep';
 
 export interface Reason {

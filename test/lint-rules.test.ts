@@ -13,6 +13,7 @@ const lines = (found: Diagnostic[]): string[] => found.map((d) => `${d.rule} ${d
 const chain = (n: number): Case['files'] =>
   Object.fromEntries([['CLAUDE.md', '@d1.md\n'], ...Array.from({ length: n }, (_, i) => [`d${i + 1}.md`, i + 1 < n ? `@d${i + 2}.md\n` : 'end\n'])]);
 const rule = (frontmatter: string): Case['files'] => ({ '.claude/rules/r.md': `---\n${frontmatter}\n---\nR\n`, 'src/a.ts': '' });
+const cursorRule = (frontmatter: string): Case['files'] => ({ '.cursor/rules/r.mdc': `---\n${frontmatter}\n---\nR\n`, 'src/a.ts': '' });
 
 /** For every rule: where it fires, exactly how, and a close neighbour where it does not. */
 const table: Record<RuleId, { fires: Partial<Case>; as: string; silent: Partial<Case> }> = {
@@ -58,8 +59,8 @@ const table: Record<RuleId, { fires: Partial<Case>; as: string; silent: Partial<
   },
   HN205: {
     fires: { files: { 'AGENTS.md': 'x\n@docs/a.md\n', 'docs/a.md': 'x\n' } },
-    as: 'HN205 info codex+opencode+pi AGENTS.md:2 | @docs/a.md stays literal text',
-    silent: { files: { 'AGENTS.md': '@docs/none.md @someone\n', 'CLAUDE.md': '@docs/a.md\n', 'docs/a.md': 'x\n' } },
+    as: 'HN205 info codex+cursor+grok+opencode+pi AGENTS.md:2 | @docs/a.md stays literal text',
+    silent: { files: { 'AGENTS.md': '@docs/none.md @someone\n', 'CLAUDE.local.md': '@docs/a.md\n', 'docs/a.md': 'x\n' } },
   },
   HN301: {
     fires: { files: rule('paths:\n  - src/**\n  - lib/**/*.ts') },
@@ -81,6 +82,21 @@ const table: Record<RuleId, { fires: Partial<Case>; as: string; silent: Partial<
     as: 'HN304 warning claude .claude/rules/r.md:2 | ./src/** can never match in Claude Code',
     silent: { files: rule('paths: /src/**') },
   },
+  HN305: {
+    fires: { files: cursorRule('alwaysApply: false') },
+    as: 'HN305 warning cursor .cursor/rules/r.mdc:1 | no alwaysApply, globs or description, so Cursor uses this rule only when someone @-mentions it',
+    silent: { files: cursorRule('alwaysApply: true') },
+  },
+  HN306: {
+    fires: { files: cursorRule('globs: src/**\nalwaysApply: true') },
+    as: 'HN306 info cursor .cursor/rules/r.mdc:2 | alwaysApply is true, so Cursor loads this rule for every request and ignores globs',
+    silent: { files: cursorRule('globs: src/**\nalwaysApply: false') },
+  },
+  HN307: {
+    fires: { files: { '.grok/rules/r.md': '---\nglobs: src/**\n---\nR\n' } },
+    as: 'HN307 warning grok .grok/rules/r.md:2 | Grok Build CLI removes globs from the frontmatter and loads this rule in every session',
+    silent: { files: { '.grok/rules/r.md': '---\nalwaysApply: true\n---\nR\n' } },
+  },
   HN401: {
     fires: { files: { 'AGENTS.override.md': ' \n', 'AGENTS.md': 'A\n' } },
     as: 'HN401 error codex+pi AGENTS.override.md | this file is blank, and it hides AGENTS.md',
@@ -93,7 +109,7 @@ const table: Record<RuleId, { fires: Partial<Case>; as: string; silent: Partial<
   },
   HN403: {
     fires: { files: { 'CLAUDE.md': { link: 'none.md' } } },
-    as: 'HN403 error claude+opencode+pi CLAUDE.md | this link points at nothing, so no instructions load from it',
+    as: 'HN403 error claude+grok+opencode+pi CLAUDE.md | this link points at nothing, so no instructions load from it',
     silent: { files: { 'CLAUDE.md': { link: 'AGENTS.md' }, 'AGENTS.md': 'A\n', 'other.md': { link: 'none.md' }, 'CLAUDE.local.md': { link: 'none.md' } } },
   },
   HN404: {
@@ -108,12 +124,12 @@ const table: Record<RuleId, { fires: Partial<Case>; as: string; silent: Partial<
   },
   HN501: {
     fires: { files: { 'AGENTS.md': 'x'.repeat(16_001) } },
-    as: 'HN501 info claude+codex+opencode+pi AGENTS.md | 16,001 B always loaded',
+    as: 'HN501 info claude+codex+cursor+grok+opencode+pi AGENTS.md | 16,001 B always loaded',
     silent: { files: { 'AGENTS.md': 'x'.repeat(16_000) } },
   },
   HN502: {
     fires: { files: { 'a/AGENTS.md': 'A\n' } },
-    as: 'HN502 info codex+pi a/AGENTS.md | loads only when started in or below a/',
+    as: 'HN502 info codex+grok+pi a/AGENTS.md | loads only when started in or below a/',
     silent: { files: { 'AGENTS.md': 'A\n', '.claude/worktrees/w/AGENTS.md': 'W\n', '.claude/CLAUDE.md': 'C\n' } },
   },
   HN901: {
@@ -201,16 +217,61 @@ describe('details', () => {
   test('an import from home is named as it was written', () => {
     expect(only('HN201', { scope: 'all', files: { 'CLAUDE.md': '@~/none.md\n' } })).toEqual(['HN201 error claude CLAUDE.md:1 | @~/none.md does not exist, and it is skipped silently']);
   });
+  test('a file that waits below the launch folder is still text for the tools that never expand it', () => {
+    const files = { 'AGENTS.md': '@sub/AGENTS.md\n', 'sub/AGENTS.md': 'x\n' };
+    expect(only('HN205', { files }, ['codex']).length).toBe(1);
+    expect(only('HN205', { files }, ['opencode']).length).toBe(1);
+    expect(only('HN205', { files }, ['pi']).length).toBe(1);
+  });
+  test('rules a tool reads from another tool\'s folder are not checked for scoping keys', () => {
+    const files = { '.claude/rules/r.md': '---\npaths: src/**\n---\nR\n', '.cursor/rules/c.md': '---\nglobs: src/**\n---\nR\n', 'src/a.ts': '' };
+    expect(only('HN307', { files })).toEqual([]);
+  });
+  test('repos that show no sign of Cursor or Grok Build get the findings they got before those tools existed', () => {
+    const before = ['claude', 'codex', 'opencode', 'pi'];
+    const key = (d: Diagnostic) => `${d.rule} ${d.severity} ${d.path}:${d.line}`;
+    const typical: Partial<Case>[] = [
+      { files: { 'CLAUDE.md': 'See @docs/a.md and @AGENTS.md\n', 'AGENTS.md': 'A\n', 'docs/a.md': 'x\n' } },
+      { files: { 'CLAUDE.md': 'C\n', ...rule('paths: "src/**"') } },
+      { files: { 'CLAUDE.md': 'C\n', ...rule('paths: "none/**"') } },
+      { files: { 'AGENTS.md': 'A\n' } },
+      { files: { 'AGENTS.md': 'A\n', 'CLAUDE.md': '@AGENTS.md\n', 'CLAUDE.local.md': '@docs/a.md\n', 'docs/a.md': 'x\n', ...rule('paths: "src/**"') } },
+    ];
+    for (const c of typical) {
+      const now = run(c).filter((d) => d.tools.some((t) => before.includes(t)) || d.tools.length === 0);
+      expect(now.map(key).sort()).toEqual(run(c, before).map(key).sort());
+      expect(run(c).filter((d) => d.tools.length > 0 && d.tools.every((t) => !before.includes(t))).map(key)).toEqual([]);
+    }
+  });
+  test('a note about a file that grok reads for Claude Code shows when grok is the one asked about', () => {
+    const files = { 'CLAUDE.md': '@docs/a.md\n', 'docs/a.md': 'x\n' };
+    expect(only('HN205', { files }, ['grok']).length).toBe(1);
+    expect(only('HN205', { files }).join('\n')).not.toContain('grok');
+  });
+  test('on a disk that ignores case, Agents.md and AGENTS.md are one file', () => {
+    const { env, scenario } = inMemory({ files: { 'AGENTS.md': 'A\n' }, expect: [], scope: 'repo' });
+    const real = env.fs;
+    // Looks up names without regard to case, and keeps the spelling that was asked for, as macOS and Windows do.
+    const folded = (path: string): string => {
+      const at = path.lastIndexOf('/');
+      const list = at >= 0 ? real.readdir(path.slice(0, at) || '/') : [];
+      const hit = list.find((e) => e.name.toLowerCase() === path.slice(at + 1).toLowerCase());
+      return hit ? `${path.slice(0, at)}/${hit.name}` : path;
+    };
+    const fs = { readdir: (p: string) => real.readdir(p), stat: (p: string) => real.stat(folded(p)), readFile: (p: string) => real.readFile(folded(p)), realpath: (p: string) => p };
+    const result = check({ ...env, fs }, specs, { root: scenario.root, scope: 'repo' });
+    expect(result.files, JSON.stringify(result)).toBe(1);
+  });
   test('frontmatter holds no imports, and lines still count from the top', () => {
     expect(only('HN205', { files: { 'AGENTS.md': '---\nx: @a.md\n---\n@a.md\n', 'a.md': 'x\n' } }, ['codex'])).toEqual(['HN205 info codex AGENTS.md:4 | @a.md stays literal text']);
   });
   test('a broken link counts only for tools that would load it', () => {
     const tools = (c: Partial<Case>) => run(c).filter((d) => d.rule === 'HN403').map((d) => `${d.severity} ${d.path} ${d.tools}`);
     const link = { link: 'none.md' };
-    expect(tools({ files: { 'AGENTS.md': link, 'CLAUDE.md': 'C\n' } })).toEqual(['error AGENTS.md codex,opencode,pi']);
-    expect(tools({ files: { 'AGENTS.md': 'A\n', 'CLAUDE.md': link } })).toEqual(['error CLAUDE.md claude']);
-    expect(tools({ files: { 'a/b/AGENTS.md': link } })).toEqual(['error a/b/AGENTS.md claude,codex,opencode,pi']);
-    expect(tools({ files: { '.claude/rules': { link: '../none' } } })).toEqual(['error .claude/rules claude']);
+    expect(tools({ files: { 'AGENTS.md': link, 'CLAUDE.md': 'C\n' } })).toEqual(['error AGENTS.md codex,cursor,grok,opencode,pi']);
+    expect(tools({ files: { 'AGENTS.md': 'A\n', 'CLAUDE.md': link } })).toEqual(['error CLAUDE.md claude,grok']);
+    expect(tools({ files: { 'a/b/AGENTS.md': link } })).toEqual(['error a/b/AGENTS.md claude,codex,cursor,grok,opencode,pi']);
+    expect(tools({ files: { '.claude/rules': { link: '../none' } } })).toEqual(['error .claude/rules claude,grok']);
     expect(tools({ files: { '.claude/rules/team': { link: '../../none' }, '.claude/rules/x.txt': link } })).toEqual(['error .claude/rules/team claude']);
     expect(tools({ scope: 'all', files: { 'TEAM.md': link }, home: { '.codex/config.toml': 'project_doc_fallback_filenames = ["TEAM.md"]\n' } })).toEqual(['error TEAM.md codex']);
   });
@@ -259,7 +320,7 @@ describe('details', () => {
     expect(only('HN402', { files: { 'CLAUDE.md': 'x\n', 'AGENTS.md': 'y\n' } }, ['claude'])).toEqual([]);
   });
   test('an unreadable file is one finding for the tools that skip it', () => {
-    expect(only('HN405', { files: { 'AGENTS.md': { unreadable: true } } })).toEqual(['HN405 error claude+codex+opencode+pi AGENTS.md | cannot be read, so it is skipped']);
+    expect(only('HN405', { files: { 'AGENTS.md': { unreadable: true } } })).toEqual(['HN405 error claude+codex+cursor+grok+opencode+pi AGENTS.md | cannot be read, so it is skipped']);
   });
   test('checking one launch folder', () => {
     const { env, scenario } = inMemory({ files: { 'AGENTS.md': { fill: 30_000 }, 'a/AGENTS.md': { fill: 5000 }, 'b/AGENTS.md': { fill: 5000 } }, expect: [] });
