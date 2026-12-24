@@ -57,9 +57,9 @@ export interface ImportRef {
 
 /**
  * Characters that the lexer reads the way it reads `@` (as punctuation, not as part of a word, a delimiter or a block
- * marker) and that an email link accepts before its `@`. A tag of them goes right before each `@`.
+ * marker) and that an email link accepts before its `@`, which leaves out `^`. A tag of them goes right before each `@`.
  */
-const DIGITS = ['#', '$', '%', "'", '+', '/', '=', '?', '^', '{', '|', '}', '-', '.'];
+const DIGITS = ['#', '$', '%', "'", '+', '/', '=', '?', '{', '|', '}', '-', '.'];
 
 const REFERENCE = /(?:^|(\s))@((?:[^\s\\]|\\ )+)/g;
 /** Not a regular expression: one that is anchored at the end tries again from each character of a long run. */

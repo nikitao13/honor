@@ -8,8 +8,8 @@ const piece = fc.constantFrom(
 );
 const document = fc.array(piece, { maxLength: 30 }).map((parts) => parts.join(''));
 
-test('the bytes kept are the text the model sees', () => {
-  fc.assert(fc.property(document, fc.constantFrom('always' as const, 'at-start' as const), (text, trim) => {
+test('the bytes kept are the text the model sees', async () => {
+  await fc.assert(fc.property(document, fc.constantFrom('always' as const, 'at-start' as const), (text, trim) => {
     const bytes = new TextEncoder().encode(text);
     const cleaned = clean(bytes, { bom: true, frontmatter: true, htmlComments: true, trim });
     const kept = loadedSegments(bytes, cleaned.removedBytes).filter((s) => s.fate === 'loaded').map((s) => bytes.subarray(s.start, s.end));
@@ -23,8 +23,8 @@ const wild = fc.array(fc.oneof(piece, fc.constantFrom('\t', '\r', 'me', ' ', '\n
 // More that the lexer reads in its own way: emphasis, links, escapes, email links, entities and later `@` signs.
 const hard = fc.array(fc.oneof(wild, fc.constantFrom('@', '_', '*@a.md*', '_@b.md_', '@_x_', '<a@b.c>', '<@a.md>', '\\@a.md', '\\\\@a.md', '[@a.md](x)', '@a\\ b.md', '@a.md#h', '@./x', '@~/x', '@@a.md', '@_x_x@a.md', '\\<@a.md', '<<@a.md', '<@', '&#64;a.md', '&#x40;b.md', '&#X40;d', '`&#64;a.md`', '<!-- &#64;a.md -->', '&#64;&#64;a.md', '~~', '[x]: @a.md\n', '> @a.md\n', '1. @a.md\n', '\t- @a.md\n', '"@a.md"')), { maxLength: 40 }).map((parts) => parts.join(''));
 
-test('an import is reported where it is written', () => {
-  fc.assert(fc.property(fc.oneof(wild, hard), (text) => {
+test('an import is reported where it is written', async () => {
+  await fc.assert(fc.property(fc.oneof(wild, hard), (text) => {
     const found = findImports(text);
     for (const { path, offset } of found) {
       // At the `@`, or at the entity that stands for it.
@@ -76,6 +76,13 @@ test('the case that failed once on Windows: an import after a comment and a tab-
   // An `@` right after `<` starts no reference, and tagging it must not turn `<@a.md>` into an email link.
   const bracket = '<a@b.c>\r@b.md<@';
   expect(findImports(bracket)).toEqual([{ path: 'b.md<@', offset: 8 }]);
+});
+
+test('an import after an email link is found at its own place, whichever @ of the text the link has', () => {
+  for (let before = 0; before < 30; before++) {
+    const text = `${'@a.md '.repeat(before)}<a@b.c>@b.md`;
+    expect(findImports(text).at(-1), `${before} before`).toEqual({ path: 'b.md', offset: text.lastIndexOf('@') });
+  }
 });
 
 test('an import after indentation is found at its own place, not at a later copy', () => {

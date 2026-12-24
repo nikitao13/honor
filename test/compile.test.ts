@@ -207,8 +207,8 @@ describe('properties', () => {
     return { files, cwd: 'd/'.repeat(texts.length - 1).slice(0, -1), home: { '.codex/config.toml': `project_doc_max_bytes = ${cap}\n` }, expect: [] };
   };
 
-  test('segments cover each file exactly and budgets hold', () => {
-    fc.assert(fc.property(chain, fc.integer({ min: 1, max: 150 }), (texts, cap) => {
+  test('segments cover each file exactly and budgets hold', async () => {
+    await fc.assert(fc.property(chain, fc.integer({ min: 1, max: 150 }), (texts, cap) => {
       const result = run(build(texts, cap));
       let used = 0;
       for (const u of result.units) {
@@ -230,8 +230,8 @@ describe('properties', () => {
     }));
   });
 
-  test('raising the cap never loads less', () => {
-    fc.assert(fc.property(chain, fc.integer({ min: 1, max: 150 }), fc.integer({ min: 0, max: 50 }), (texts, cap, extra) => {
+  test('raising the cap never loads less', async () => {
+    await fc.assert(fc.property(chain, fc.integer({ min: 1, max: 150 }), fc.integer({ min: 0, max: 50 }), (texts, cap, extra) => {
       const total = (n: number) => run(build(texts, n)).totals.always.bytes;
       expect(total(cap + extra)).toBeGreaterThanOrEqual(total(cap));
     }));
