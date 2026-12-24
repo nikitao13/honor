@@ -1,6 +1,6 @@
 import { cachedFs } from '../core/cached-fs.ts';
 import { compile, emptyTrace } from '../core/compile.ts';
-import { type FileIndex, ignoredFolders, indexFiles, share } from '../core/file-index.ts';
+import { type FileIndex, gitignored, indexFiles, share } from '../core/file-index.ts';
 import { basename, byCodeUnit, join, relative } from '../core/paths.ts';
 import type { Environment, Scenario, ToolSpec } from '../core/types.ts';
 import { diagnose } from './engine.ts';
@@ -30,13 +30,14 @@ export function check(given: Environment, specs: ToolSpec[], options: { root: st
   const ignored = [...new Set(specs.flatMap((s) => (s.belowLaunchDir.mode === 'on-read' ? (s.belowLaunchDir.ignore ?? []) : [])))];
   const only = options.launchDir === undefined ? undefined : relative(root, options.launchDir) || '.';
   // A fresh checkout has no gitignored folders. They count when personal files do, or when one is asked about.
-  const inIgnored = ignoredFolders(env.fs, root);
-  const skip = scope === 'all' || (only !== undefined && inIgnored(only)) ? () => false : inIgnored;
+  const left = gitignored(env.fs, root);
+  const everything = scope === 'all' || (only !== undefined && left.folder(only));
+  const skip = everything ? () => false : left.folder;
   const visible = (path: string): boolean => !ignored.some((dir) => `/${path}/`.includes(`/${dir}/`));
   const all = indexFiles(env.fs, root, skip);
   const index: FileIndex = { ...all, dirs: all.dirs.filter(visible), files: all.files.filter(visible), brokenLinks: all.brokenLinks.filter(visible) };
 
-  const shared = share(all);
+  const shared = share(all, everything ? undefined : left.file);
   const start = (dir: string): Run[] => specs.map((spec) => {
     const scenario: Scenario = { root, launchDir: join(root, dir), scope };
     const trace = emptyTrace();

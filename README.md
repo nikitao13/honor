@@ -105,6 +105,16 @@ jobs:
 
 Pin the version, because tools change how they load files and `honor` follows them. The check ignores home files, `*.local.*` files and folders that a `.gitignore` in the repo leaves out, so it gives the same answer on every machine. `--scope all` includes them, and `--cwd` checks one ignored folder.
 
+As a [pre-commit](https://pre-commit.com) hook, which builds `honor` from this repo and needs Node 22 or later:
+
+```yaml
+repos:
+  - repo: https://github.com/nikitao13/honor
+    rev: <tag or commit>
+    hooks:
+      - id: honor
+```
+
 | Exit code | Meaning |
 |---|---|
 | 0 | Clean, or only info and warnings |
@@ -125,10 +135,10 @@ Files that are skipped by design, such as an `AGENTS.md` replaced by `AGENTS.ove
 | HN102 over-budget | error | A size limit loses a whole file |
 | HN103 near-cap | warning | Files use more than 85% of a shared limit |
 | HN104 may-be-cut | warning | A file that loads on demand may be too long for some models |
-| HN201 broken-import | error, info | An imported file does not exist; info if `@name` may be a package, an alias or a handle |
+| HN201 broken-import | error, info | An imported file does not exist; info if `@name` may be a package, an alias or a handle, or is a code file named in a sentence |
 | HN202 import-too-deep | error | An import is past the depth limit |
 | HN203 import-cycle | info | Files import each other |
-| HN204 import-needs-approval | info, warning | An import waits for approval; a warning if it surely leaves the repo |
+| HN204 import-needs-approval | info, warning | An import waits for approval, or a `.gitignore` leaves the file out; a warning if it surely leaves the repo |
 | HN205 import-not-expanded | info, warning | `@file` in a file read by a tool without imports; a warning if the tool has imports but not for this type of document, such as `.mdx` |
 | HN301 dead-glob | warning | A pattern in a rule or in config matches no files, or a file listed in config does not exist |
 | HN302 bad-frontmatter | warning | Frontmatter cannot be parsed |
@@ -164,7 +174,7 @@ Optional, at the repo root, read only by the check. The one in your home folder 
 }
 ```
 
-`path` may be a pattern; without it the whole rule is ignored. `reason` is required. A mistake in this file stops the check with exit code 66 instead of being skipped.
+`path` may be a pattern, and folders such as `(shop)` and `[id]` match as they are written; without it the whole rule is ignored. `reason` is required. A mistake in this file stops the check with exit code 66 instead of being skipped.
 
 ## What it covers
 

@@ -1,5 +1,5 @@
 import ignore from 'ignore';
-import { patternEntries, readFrontmatter } from '../core/frontmatter.ts';
+import { frontmatterEnd, patternEntries, readFrontmatter } from '../core/frontmatter.ts';
 import { factsOf, onDisk, slotOf, textAt } from './read.ts';
 import type { Slot } from '../core/types.ts';
 import type { Finding, Repo, Run } from './types.ts';
@@ -44,11 +44,7 @@ function inRule(repo: Repo, run: Run, slot: Slot, path: string, base: string): F
   const { key, lookalikes, fact, gate } = slot.patterns!;
   const text = textAt(repo, onDisk(repo, run, path));
   if (text === null) return [];
-  const head = text.split('\n');
-  const lineOf = (wanted: string): number => {
-    const at = head.findIndex((line, i) => i > 0 && line.includes(wanted));
-    return at < 0 ? 1 : at + 1;
-  };
+  const { ofKey, ofPattern } = linesIn(text, key);
   const about = { tool: spec.id, path, launchDir: '.', facts: factsOf(spec, [fact]) };
 
   const { state, fields } = readFrontmatter(text);
@@ -63,14 +59,14 @@ function inRule(repo: Repo, run: Run, slot: Slot, path: string, base: string): F
   if (gate && typeof quoted === 'string' && /^(?:true|false)$/i.test(quoted.trim())) {
     const word = quoted.trim().toLowerCase();
     return [{
-      ...about, rule: 'HN305', line: lineOf(`${gate.key}:`), facts: factsOf(spec, [gate.fact]),
+      ...about, rule: 'HN305', line: ofKey(gate.key), facts: factsOf(spec, [gate.fact]),
       message: `${gate.key}: "${quoted}" is quoted, so it is the text ${word} and not a YAML boolean; ${spec.name} does not treat it as ${word}`,
       next: `remove the quotes around ${word}`,
     }];
   }
   if (gate && fields[gate.key] === true) {
     return !Object.hasOwn(fields, key) || patternEntries(fields[key]).length === 0 ? [] : [{
-      ...about, rule: 'HN306', line: lineOf(`${key}:`), facts: factsOf(spec, [gate.fact]),
+      ...about, rule: 'HN306', line: ofKey(key), facts: factsOf(spec, [gate.fact]),
       message: `${gate.key} is true, so ${spec.name} loads this rule for every request and ignores ${key}`,
       next: `set ${gate.key} to false to limit it to ${key}, or delete ${key}`,
     }];
@@ -78,7 +74,7 @@ function inRule(repo: Repo, run: Run, slot: Slot, path: string, base: string): F
   if (!Object.hasOwn(fields, key) || (gate && patternEntries(fields[key]).length === 0)) {
     const used = lookalikes.find((name) => ![undefined, null, '', true].includes(fields[name] as string));
     if (used !== undefined) {
-      return [{ ...about, rule: 'HN303', line: lineOf(`${used}:`), message: `${spec.name} ignores ${used}, ${never ?? 'so it always loads this rule'}`, next: `use ${key} instead` }];
+      return [{ ...about, rule: 'HN303', line: ofKey(used), message: `${spec.name} ignores ${used}, ${never ?? 'so it always loads this rule'}`, next: `use ${key} instead` }];
     }
     const described = gate && typeof fields[gate.descriptionKey] === 'string' && (fields[gate.descriptionKey] as string).trim() !== '';
     if (!gate || described) return gate ? [{
@@ -96,7 +92,7 @@ function inRule(repo: Repo, run: Run, slot: Slot, path: string, base: string): F
   const files = repo.index.files.filter((f) => base === '' || f.startsWith(`${base}/`)).map((f) => (base === '' ? f : f.slice(base.length + 1)));
   const lower = files.map((f) => f.toLowerCase());
   return patternEntries(fields[key]).flatMap(({ raw, expanded }): Finding[] => {
-    const at = { ...about, line: lineOf(raw), key: `${path}:${raw}` };
+    const at = { ...about, line: ofPattern(raw), key: `${path}:${raw}` };
     if (expanded.length > 0 && expanded.every((p) => NEVER.test(p))) {
       return [{ ...at, rule: 'HN304', message: `${raw} can never match in ${spec.name}`, next: `write it relative to ${base || 'the repo root'}, without ./ or ../` }];
     }
@@ -105,6 +101,30 @@ function inRule(repo: Repo, run: Run, slot: Slot, path: string, base: string): F
     const mayMatch = expanded.map(quickTest);
     return files.some((f, i) => mayMatch.some((test) => test(lower[i]!)) && matcher.ignores(f)) ? [] : [{ ...at, rule: 'HN301', message: `${raw} matches no files`, next: 'fix the pattern or delete it' }];
   });
+}
+
+/** Finds the lines of keys and patterns in frontmatter. A comment or a description can hold the same words. */
+function linesIn(text: string, patternKey: string): { ofKey: (key: string) => number; ofPattern: (raw: string) => number } {
+  const lines = text.slice(0, frontmatterEnd(text)).split('\n').map((line) => (/^\s*#/.test(line) ? '' : line));
+  const keyAt = (line: string): string | undefined => /^["']?([\w-]+)["']?\s*:/.exec(line)?.[1];
+  const ofKey = (key: string): number => {
+    const at = lines.findIndex((line) => keyAt(line) === key);
+    return at < 0 ? 1 : at + 1;
+  };
+  const start = ofKey(patternKey);
+  const after = lines.findIndex((line, i) => i >= start && keyAt(line) !== undefined);
+  const block = lines.slice(start - 1, after < 0 ? undefined : after);
+  const ofPattern = (raw: string): number => {
+    const holds = (line: string): boolean => {
+      for (let at = line.indexOf(raw); at >= 0; at = line.indexOf(raw, at + 1)) {
+        // `lib/**` is also the start of `lib/**/*.ts`, which is another pattern.
+        if (/^$|[\s"',[]/.test(line[at - 1] ?? '') && /^$|[\s"',\]]/.test(line[at + raw.length] ?? '')) return true;
+      }
+      return false;
+    };
+    return start + Math.max(0, block.findIndex(holds));
+  };
+  return { ofKey, ofPattern };
 }
 
 /**

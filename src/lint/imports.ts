@@ -1,6 +1,6 @@
 import { frontmatterEnd } from '../core/frontmatter.ts';
 import { findImports } from '../core/markdown.ts';
-import { byCodeUnit, join, parent } from '../core/paths.ts';
+import { byCodeUnit, join, parent, relative } from '../core/paths.ts';
 import { lineFinder } from '../core/text.ts';
 import type { ContextUnit } from '../core/types.ts';
 import { factsOf, inRepo, onDisk, type Ref, refsIn, slotOf, textAt } from './read.ts';
@@ -10,14 +10,16 @@ export const DOCUMENT = /\.(?:md|mdx|mdc|markdown|txt|rst|adoc|asciidoc)$/i;
 
 /**
  * Whether `@name` is surely a path. Package names (`@scope/pkg.js`), aliases (`@/components/Button.tsx`) and
- * handles (`@john.go`) look like imports of code files, so those need a first folder that exists.
+ * handles (`@john.go`) look like imports of code files, so those need a line of their own and a first folder that exists.
  */
-function surelyPath(repo: Repo, from: string, written: string): boolean {
+function surelyPath(repo: Repo, from: string, written: string, alone: boolean): boolean {
   const path = written.replace(/^@/, '');
   if (/^(?:\.\.?|~)\//.test(path) || DOCUMENT.test(path)) return true;
   const slash = path.indexOf('/');
-  return slash > 0 && repo.env.fs.stat(join(parent(from)!, path.slice(0, slash))) === 'dir';
+  return alone && slash > 0 && repo.env.fs.stat(join(parent(from)!, path.slice(0, slash))) === 'dir';
 }
+
+type RefAt = (absolute: string, line: number, to: string) => Ref | undefined;
 
 /** HN201 to HN205: imports that are lost, wait, go in circles or are not understood. */
 export function imports(repo: Repo): Finding[] {
@@ -27,18 +29,18 @@ export function imports(repo: Repo): Finding[] {
     known.set(absolute, found);
     return found;
   };
-  const places = new Map<string, Map<string, string>>();
-  /** How the import on that line that leads there is written. */
-  const writtenAt = (absolute: string, line: number, to: string): string | undefined => {
+  const places = new Map<string, Map<string, Ref>>();
+  /** The import on that line that leads there, as it is written. */
+  const refAt: RefAt = (absolute, line, to) => {
     let known = places.get(absolute);
     if (!known) {
-      known = new Map(refs(absolute).toReversed().map((r) => [`${r.line}\n${r.to}`, r.written]));
+      known = new Map(refs(absolute).toReversed().map((r) => [`${r.line}\n${r.to}`, r]));
       places.set(absolute, known);
     }
     return known.get(`${line}\n${to}`);
   };
   const found = repo.runs.flatMap((run) => (run.spec.imports
-    ? run.result.units.flatMap((unit) => forImport(repo, run, unit, writtenAt))
+    ? run.result.units.flatMap((unit) => forImport(repo, run, unit, refAt))
     : run.result.units.flatMap((unit) => notExpanded(repo, run, unit, refs))));
   return [...found, ...backslashes(repo), ...cycles(repo)];
 }
@@ -75,15 +77,16 @@ function backslashes(repo: Repo): Finding[] {
   });
 }
 
-function forImport(repo: Repo, run: Run, unit: ContextUnit, writtenAt: (absolute: string, line: number, to: string) => string | undefined): Finding[] {
+function forImport(repo: Repo, run: Run, unit: ContextUnit, refAt: RefAt): Finding[] {
   const { spec, launchDir, result } = run;
   const { code, params } = unit.reason;
-  if (!unit.importedFrom || !['missing', 'too-deep', 'file-type', 'needs-approval'].includes(code)) return [];
+  if (!unit.importedFrom || !['missing', 'gitignored', 'too-deep', 'file-type', 'needs-approval'].includes(code)) return [];
   const { path, line } = unit.importedFrom;
   const target = onDisk(repo, run, unit.path);
   const from = onDisk(repo, run, path);
-  const written = writtenAt(from, line, target) ?? unit.path;
-  const unsure = !surelyPath(repo, from, written) && { severity: 'info', next: 'fix the path, or put it in backticks if it is not an import' } as const;
+  const ref = refAt(from, line, target);
+  const written = ref?.written ?? unit.path;
+  const unsure = !surelyPath(repo, from, written, ref?.alone ?? true) && { severity: 'info', next: 'fix the path, or put it in backticks if it is not an import' } as const;
   const base = { tool: spec.id, path, line, key: `${path}:${line}:${unit.path}`, launchDir, facts: factsOf(spec, unit.reason.facts) };
 
   // Another machine may have the file or not. In repo scope the answer must be the same on both.
@@ -93,6 +96,12 @@ function forImport(repo: Repo, run: Run, unit: ContextUnit, writtenAt: (absolute
       message: `${written} is outside the repo: it waits for approval, and other machines may not have it`,
       next: 'move the file into the repo',
       ...unsure,
+    }];
+  }
+  if (code === 'gitignored') {
+    return [{
+      ...base, rule: 'HN204', severity: 'info', message: `${written} is left out by a .gitignore, so a fresh checkout does not have it`,
+      next: 'commit the file if everyone needs it, or import it from CLAUDE.local.md',
     }];
   }
   if (code === 'missing') {
@@ -128,7 +137,7 @@ function notExpanded(repo: Repo, run: Run, unit: ContextUnit, refs: (absolute: s
   // A tool that loads the file on its own loses nothing when the reference stays text.
   const loads = new Set(run.result.units.filter((u) => u.status === 'LOADED' || u.status === 'TRUNCATED').map((u) => onDisk(repo, run, u.path)));
   return refs(onDisk(repo, run, unit.path))
-    .filter((ref) => inRepo(repo, ref.to) && repo.env.fs.stat(ref.to) === 'file' && !loads.has(ref.to))
+    .filter((ref) => inRepo(repo, ref.to) && repo.env.fs.stat(ref.to) === 'file' && !loads.has(ref.to) && !repo.shared.notInCheckout(relative(repo.root, ref.to)))
     .map((ref) => ({
       rule: 'HN205', tool: run.spec.id, path: unit.path, line: ref.line, key: `${unit.path}:${ref.line}:${ref.written}`, launchDir: '.', facts: [],
       message: `${ref.written} stays literal text`, next: 'repeat what matters in this file',

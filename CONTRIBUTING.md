@@ -6,6 +6,7 @@ npm run typecheck
 npm test
 npm run build
 npm run check:package   # packs, installs and runs the package
+npm run check:hook      # installs the last commit from git as pre-commit does, and runs it
 npm run bench           # check on 10,000 files must take under a second (three in CI)
 ```
 

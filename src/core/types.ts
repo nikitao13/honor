@@ -227,7 +227,7 @@ export type ReasonCode =
   | 'user-file' | 'on-walk' | 'on-read' | 'glob-match' | 'imported' | 'config-listed' | 'cut' | 'cut-on-read'
   | 'needs-launch-dir' | 'needs-target' | 'agent-decides' | 'manual-only' | 'needs-approval' | 'remote-url'
   | 'overridden' | 'blank' | 'not-on-launch-path' | 'untrusted' | 'disabled' | 'other-file-present' | 'glob-no-match'
-  | 'excluded' | 'already-loaded' | 'same-text' | 'main-checkout' | 'file-type'
+  | 'gitignored' | 'excluded' | 'already-loaded' | 'same-text' | 'main-checkout' | 'file-type'
   | 'blank-shadow' | 'over-budget' | 'oversize' | 'unreadable' | 'sibling-unreadable' | 'missing' | 'too-deep';
 
 export interface Reason {
