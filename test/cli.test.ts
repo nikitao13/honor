@@ -56,6 +56,14 @@ describe('compile text', () => {
                        cut at line 442 of 590: 32,768 B cap, 28,900 B already used
         not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
 
+      CURSOR                                            always 34,100 B  ~8,525 tok
+        ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
+        ● LOADED       project  services/billing/AGENTS.md         5,200 B   ~1,300
+        assumed (A-CU-2): AGENTS.md is read in the project root, and its instructions combine with those of folders below it.
+        not checked: user rules and team rules, which are set in the app or a dashboard
+        not checked: a legacy .cursorrules file, which the rules page does not mention
+        not checked: plain .md files in .cursor/rules, which the rules page says are ignored in one of its two interfaces and read in the other
+
       OPENCODE                                          always 34,100 B  ~8,525 tok
         ● LOADED       project  services/billing/AGENTS.md         5,200 B   ~1,300
         ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
@@ -167,7 +175,6 @@ describe('exit codes', () => {
     [64, ['check', '--diff', 'claude,codex'], 'honor compile'],
     [64, ['budget', 'invoice.py'], 'no target'],
     [64, ['compile', 'a', 'b'], 'one target'],
-    [64, ['compile', '--tool', 'cursor'], 'not supported yet'],
     [64, ['compile', '--tool', 'vim'], 'vim'],
     [64, ['compile', '--scope', 'mine'], 'mine'],
     [64, ['compile', '--color', 'red'], 'red'],

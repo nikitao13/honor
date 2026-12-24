@@ -1,0 +1,79 @@
+{
+  "tool": {
+    "id": "cursor",
+    "name": "Cursor",
+    "verifiedVersion": "not run"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "rules:.cursor/rules/g.mdc",
+      "path": ".cursor/rules/g.mdc",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 42,
+        "estTokens": 11
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 40,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "stripped"
+        },
+        {
+          "start": 40,
+          "end": 42,
+          "startLine": 5,
+          "endLine": 5,
+          "fate": "loaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 2,
+      "estTokens": 1
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "user rules and team rules, which are set in the app or a dashboard",
+    "a legacy .cursorrules file, which the rules page does not mention",
+    "plain .md files in .cursor/rules, which the rules page says are ignored in one of its two interfaces and read in the other"
+  ],
+  "assumptions": [
+    "A-CU-7"
+  ]
+}

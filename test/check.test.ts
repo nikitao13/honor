@@ -40,7 +40,7 @@ describe('exit codes', () => {
 
 test('clean output is two lines', () => {
   expect(run({ 'AGENTS.md': 'A\n', 'CLAUDE.md': '@AGENTS.md\n' }).out).toBe(
-    '✔ clean   2 files, 4 tools\nNot checked: sources honor cannot see; honor compile lists them for each tool\n',
+    '✔ clean   2 files, 5 tools\nNot checked: sources honor cannot see; honor compile lists them for each tool\n',
   );
 });
 
