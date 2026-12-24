@@ -4,7 +4,10 @@ import { compile } from '../core/compile.ts';
 import { ancestors, basename, isOutside, join, parent, relative } from '../core/paths.ts';
 import type { Environment, Scenario, ToolSpec } from '../core/types.ts';
 import { why } from '../core/why.ts';
+import { check } from '../lint/check.ts';
+import { applyIgnores, loadRc, RcError } from '../lint/config.ts';
 import { specs } from '../specs/index.ts';
+import { checkText, summarise } from '../views/check.ts';
 import { compileText } from '../views/compile.ts';
 import { whyJson, whyText } from '../views/why.ts';
 
@@ -16,7 +19,7 @@ export interface Io extends Environment {
   err(text: string): void;
 }
 
-const EXIT = { ok: 0, noMatch: 3, usage: 64, noInput: 66, internal: 70 } as const;
+const EXIT = { ok: 0, errors: 1, warnings: 2, noMatch: 3, usage: 64, noInput: 66, internal: 70 } as const;
 
 class Failure extends Error {
   readonly code: number;
@@ -28,13 +31,18 @@ class Failure extends Error {
 const usage = (message: string): Failure => new Failure(EXIT.usage, message);
 
 const PLANNED_TOOLS = ['cursor'];
-const PLANNED_COMMANDS = ['check', 'budget'];
+const PLANNED_COMMANDS = ['budget'];
+const COMMANDS = ['compile', 'why', 'check'];
+
+/** Flags that only one command understands. */
+const OWN_FLAGS: Record<string, string> = { strict: 'check', 'fail-on-dropped': 'check' };
 
 const HELP = `honor shows which agent instructions each coding tool really loads.
 
 Usage
   honor compile [target] [options]      list what each tool loads, and why the rest is left out
   honor why <text> [target] [options]   find a rule and see which tools get it
+  honor check [options]                 look for instructions that are lost, from every folder that has some
 
   target             a file or folder being worked on
 
@@ -43,13 +51,16 @@ Options
   --cwd <dir>        folder the agent is started in (default: repo root)
   --root <dir>       repo root (default: nearest folder with .git)
   --scope repo|all   repo ignores home files and anything above the repo
-                     (default: all, or repo when CI is set)
+                     (default: repo for check; otherwise all, or repo when CI is set)
+  --strict           check: exit 2 when there are warnings
+  --fail-on-dropped  check: exit 1 on any loss, even one reported as a warning
   --json             print JSON
   --color auto|always|never
   --ascii            use plain ASCII symbols
   --version, --help
 
-Exit codes: 0 ok, 3 why found no match, 64 bad arguments, 66 path not found, 70 internal error
+Exit codes: 0 ok, 1 check found errors, 2 check --strict found warnings, 3 why found no match,
+  64 bad arguments, 66 path not found or unusable, 70 internal error
 `;
 
 export function main(argv: string[], io: Io): number {
@@ -58,7 +69,7 @@ export function main(argv: string[], io: Io): number {
     io.out(text);
     return code;
   } catch (error) {
-    const code = error instanceof Failure ? error.code : EXIT.internal;
+    const code = error instanceof Failure ? error.code : error instanceof RcError ? EXIT.noInput : EXIT.internal;
     const message = error instanceof Error ? error.message : String(error);
     if (argv.includes('--json')) io.out(json({ schema: 1, exitCode: code, error: message }));
     else io.err(`honor: ${code === EXIT.internal ? 'internal error: ' : ''}${message}\n`);
@@ -76,22 +87,40 @@ function run(argv: string[], io: Io): { text: string; code: number } {
 
   const [command, ...given] = positionals;
   if (command === undefined) throw usage('no command given; try honor compile, or honor --help');
-  if (PLANNED_COMMANDS.includes(command)) throw usage(`${command} is not available yet; this version has compile and why`);
-  if (command !== 'compile' && command !== 'why') throw usage(`unknown command ${command}; try honor --help`);
+  if (PLANNED_COMMANDS.includes(command)) throw usage(`${command} is not available yet; this version has ${COMMANDS.join(', ')}`);
+  if (!COMMANDS.includes(command)) throw usage(`unknown command ${command}; try honor --help`);
+  for (const [flag, owner] of Object.entries(OWN_FLAGS)) {
+    if (flag in values && owner !== command) throw usage(`--${flag} belongs to honor ${owner}`);
+  }
   const query = command === 'why' ? (given.shift() ?? '') : null;
   if (query !== null && (query.trim() === '' || /[\r\n]/.test(query))) throw usage('why needs the text to look for, on one line');
   const [target, ...rest] = given;
+  if (command === 'check' && target !== undefined) throw usage('check takes no target; it looks at every folder with instruction files');
   if (rest.length > 0) throw usage(`${command} takes at most one target${query === null ? '' : '; put quotes around the text to look for'}`);
 
   const colour = oneOf('--color', values.color ?? 'auto', ['auto', 'always', 'never']);
-  const tools = chooseTools(values.tool ?? 'all');
-  const scenario = findScenario(io, { ...values, target });
-  const results = tools.map((spec) => ({ spec, result: compile(io, spec, scenario) }));
-
+  const flagged = values.tool === undefined ? null : chooseTools(values.tool);
+  const scenario = findScenario(io, { ...values, target, scope: values.scope ?? (command === 'check' ? 'repo' : undefined) });
   const auto = io.tty && !io.env.NO_COLOR && io.env.TERM !== 'dumb';
   const style = { ascii: values.ascii ?? false, colour: colour === 'always' || (colour === 'auto' && auto) };
   const repoName = basename(scenario.root) || scenario.root;
   const print = (code: number, fields: object): string => json({ schema: 1, honor: pkg.version, command, exitCode: code, ...fields });
+  if (command === 'check') {
+    const rc = loadRc(io.fs, scenario.root, specs.map((s) => s.id));
+    const chosen = flagged ?? (rc.tools ? specs.filter((s) => rc.tools!.includes(s.id)) : specs);
+    const found = check(io, chosen, { root: scenario.root, scope: scenario.scope, ...(values.cwd !== undefined && { launchDir: scenario.launchDir }) });
+    const { kept, ignored, unused } = applyIgnores(found.diagnostics, rc.ignore);
+    const result = { ...found, diagnostics: kept, notes: [...found.notes, ...unused] };
+    const summary = summarise(kept, ignored);
+    const code = summary.errors > 0 || (values['fail-on-dropped'] && kept.some((d) => d.loss)) ? EXIT.errors : values.strict && summary.warnings > 0 ? EXIT.warnings : EXIT.ok;
+    const { launchDirs, diagnostics, notes } = result;
+    const text = values.json
+      ? print(code, { scope: scenario.scope, tools: chosen.map((s) => s.id), launchDirs, summary, diagnostics, notes })
+      : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored }, repoName, style);
+    return { code, text };
+  }
+
+  const results = (flagged ?? specs).map((spec) => ({ spec, result: compile(io, spec, scenario) }));
   if (query === null) {
     return ok(values.json ? print(EXIT.ok, { contexts: results.map((r) => r.result) }) : compileText(results, repoName, style));
   }
@@ -107,7 +136,7 @@ function parse(argv: string[]) {
     return parseArgs({
       args: argv,
       allowPositionals: true,
-      options: { tool: text, cwd: text, root: text, scope: text, color: text, json: flag, ascii: flag, version: flag, help: { ...flag, short: 'h' } },
+      options: { tool: text, cwd: text, root: text, scope: text, color: text, json: flag, ascii: flag, strict: flag, 'fail-on-dropped': flag, version: flag, help: { ...flag, short: 'h' } },
     });
   } catch (error) {
     throw usage((error as Error).message);
@@ -132,7 +161,7 @@ function chooseTools(list: string): ToolSpec[] {
   return specs.filter((s) => ids.has(s.id));
 }
 
-function findScenario(io: Io, given: { root?: string; cwd?: string; scope?: string; target?: string | undefined }): Scenario {
+function findScenario(io: Io, given: { root?: string; cwd?: string; scope?: string | undefined; target?: string | undefined }): Scenario {
   const slash = (path: string) => (io.platform === 'win32' ? path.replaceAll('\\', '/') : path);
   const here = slash(io.cwd);
   const directory = (path: string): string => {

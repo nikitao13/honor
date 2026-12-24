@@ -156,7 +156,9 @@ describe('exit codes', () => {
   test.each([
     [64, [], 'command'],
     [64, ['frobnicate'], 'frobnicate'],
-    [64, ['check'], 'not available yet'],
+    [64, ['check', 'invoice.py'], 'no target'],
+    [64, ['compile', '--strict'], 'honor check'],
+    [64, ['why', 'x', '--fail-on-dropped'], 'honor check'],
     [64, ['compile', '--diff', 'a,b'], '--diff'],
     [64, ['compile', 'a', 'b'], 'one target'],
     [64, ['compile', '--tool', 'cursor'], 'not supported yet'],

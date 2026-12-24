@@ -2,7 +2,7 @@ import { parse as parseJson, type ParseError } from 'jsonc-parser';
 import { parse as parseToml } from 'smol-toml';
 import { ancestors, byCodeUnit, isOutside, join, relative } from './paths.ts';
 import { type Checkout, trustKeys } from './trust.ts';
-import type { ConfigFile, Environment, EnvSwitch, Scenario, Setting, SettingValue, ToolSpec } from './types.ts';
+import type { ConfigFile, Environment, EnvSwitch, Scenario, Setting, SettingValue, ToolSpec, Trace } from './types.ts';
 
 type Table = Record<string, unknown>;
 interface Layer { label: string; table: Table }
@@ -62,17 +62,23 @@ export function loadConfig(
   configDir: string | null,
   checkout: Checkout | null,
   display: (path: string) => string,
+  trace?: Trace,
 ): Config {
   const { fs } = env;
   const all = scenario.scope === 'all';
   const notes: string[] = [];
+  const ignored = (path: string, problem: string, note: string): void => {
+    if (notes.includes(note)) return;
+    notes.push(note);
+    trace?.config.push({ path, problem, note });
+  };
 
   const read = (file: ConfigFile, path: string, label: string): Table | null => {
     if (fs.stat(path) !== 'file') return null;
     try {
       return parseFile(file.format, new TextDecoder().decode(fs.readFile(path)));
     } catch {
-      notes.push(`${label} could not be read, so its settings were ignored. ${spec.name} itself may refuse to start.`);
+      ignored(label, 'could not be read', `${label} could not be read, so its settings were ignored. ${spec.name} itself may refuse to start.`);
       return null;
     }
   };
@@ -128,8 +134,8 @@ export function loadConfig(
         values.unshift(value);
         continue;
       }
-      const note = `${path.join('.')} in ${label} has the wrong type and was ignored. ${spec.name} itself may refuse to start.`;
-      if (!notes.includes(note)) notes.push(note);
+      const problem = `${path.join('.')} has the wrong type`;
+      ignored(label, problem, `${path.join('.')} in ${label} has the wrong type and was ignored. ${spec.name} itself may refuse to start.`);
     }
     return values.length > 0 ? ([...new Set((values as string[][]).flat())] as T) : setting.default;
   };

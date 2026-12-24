@@ -56,7 +56,14 @@ export interface Slot {
    * Frontmatter key with patterns. A file that has it loads only when a matching file is read.
    * What it imports does not wait.
    */
-  patterns?: { key: string; base: 'slot-folder' | 'launch-dir'; fact: FactId; caseFact: FactId };
+  patterns?: {
+    key: string;
+    base: 'slot-folder' | 'launch-dir';
+    /** Keys that other tools use for the same purpose. This tool ignores them. */
+    lookalikes: string[];
+    fact: FactId;
+    caseFact: FactId;
+  };
   imports?: true;
   /** What each value of `ToolSpec.mode` does to this slot. Default: 'on'. */
   modes?: Record<string, 'on' | 'off' | 'fallback'>;
@@ -243,6 +250,14 @@ export interface ContextUnit {
   importedFrom?: { path: string; line: number; hop: number };
   /** Something that may still go wrong but depends on facts honor cannot see. */
   caveat?: { code: 'may-be-cut'; params: Record<string, number>; facts: FactId[] };
+}
+
+/** What compile saw on the way, for checks that need more than the result. */
+export interface Trace {
+  /** Imports that lead to a file, whether or not it loads. */
+  imports: { from: string; to: string; line: number }[];
+  /** Config that was ignored. `note` is the same text as in `CompiledContext.notes`. */
+  config: { path: string; problem: string; note: string }[];
 }
 
 export interface CompiledContext {
