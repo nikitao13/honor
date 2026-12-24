@@ -143,8 +143,8 @@ describe('the documented example', () => {
         ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
         ◐ CONDITIONAL  nested   services/billing/AGENTS.md         5,200 B   ~1,300
                        loads when Cursor reads a file in services/billing/
-        assumed (A-CU-2): AGENTS.md is read in the project root, and its instructions combine with those of folders below it.
-        assumed (A-CU-3): AGENTS.md files and .cursor/rules folders below the launch directory apply when work happens in their folder or below it.
+        assumed (A-CU-2): AGENTS.md is read in the project root, and its instructions combine with those of folders below it. https://github.com/nikitao13/honor/blob/main/ASSUMPTIONS.md#a-cu-2
+        assumed (A-CU-3): AGENTS.md files and .cursor/rules folders below the launch directory apply when work happens in their folder or below it. https://github.com/nikitao13/honor/blob/main/ASSUMPTIONS.md#a-cu-3
         not checked: user rules and team rules, which are set in the app or a dashboard
         not checked: a legacy .cursorrules file, which the rules page does not mention
         not checked: plain .md files in .cursor/rules, which the rules page says are ignored in one of its two interfaces and read in the other

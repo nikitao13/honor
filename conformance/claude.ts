@@ -52,7 +52,18 @@ await new Promise<void>((done) => { server.listen(0, '127.0.0.1', done); });
 const { port } = server.address() as AddressInfo;
 let count = 0;
 
-const show = (files: { path: string; text: string }[]): string => files.map((f) => `${f.path}\n${f.text}`).join('\n----\n');
+/** Rule files arrive in the order the disk lists them, so each run of them is compared in path order. */
+const show = (files: { path: string; text: string }[]): string => {
+  const rule = (f: { path: string }): boolean => /\/rules\/[^]*\.md$/.test(f.path);
+  const out: { path: string; text: string }[] = [];
+  for (let i = 0; i < files.length; ) {
+    let end = i + 1;
+    if (rule(files[i]!)) while (end < files.length && rule(files[end]!) && files[end]!.path.slice(0, files[end]!.path.lastIndexOf('/rules/')) === files[i]!.path.slice(0, files[i]!.path.lastIndexOf('/rules/'))) end++;
+    out.push(...files.slice(i, end).sort((a, b) => (a.path < b.path ? -1 : 1)));
+    i = end;
+  }
+  return out.map((f) => `${f.path}\n${f.text}`).join('\n----\n');
+};
 
 const START = /^<system-reminder>\nCodebase and user instructions are shown below\.[^\n]*\n\n([\s\S]*)\n<\/system-reminder>\s*$/;
 const HEADING = /(?:^|\n\n)Contents of (.+) \((?:project instructions|user's private)[^\n]*\):\n\n/;

@@ -59,7 +59,7 @@ describe('compile text', () => {
       CURSOR                                            always 34,100 B  ~8,525 tok
         ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
         ● LOADED       project  services/billing/AGENTS.md         5,200 B   ~1,300
-        assumed (A-CU-2): AGENTS.md is read in the project root, and its instructions combine with those of folders below it.
+        assumed (A-CU-2): AGENTS.md is read in the project root, and its instructions combine with those of folders below it. https://github.com/nikitao13/honor/blob/main/ASSUMPTIONS.md#a-cu-2
         not checked: user rules and team rules, which are set in the app or a dashboard
         not checked: a legacy .cursorrules file, which the rules page does not mention
         not checked: plain .md files in .cursor/rules, which the rules page says are ignored in one of its two interfaces and read in the other
