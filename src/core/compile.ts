@@ -1,6 +1,7 @@
 import ignore from 'ignore';
 import picomatch from 'picomatch';
 import { envFlag, loadConfig } from './config.ts';
+import { SKIP_DIRS } from './file-index.ts';
 import { frontmatterValue, patternsFrom } from './frontmatter.ts';
 import { findImports } from './markdown.ts';
 import { ancestors, basename, byCodeUnit, isOutside, join, parent, relative } from './paths.ts';
@@ -10,10 +11,8 @@ import {
 import { findCheckout } from './trust.ts';
 import type {
   CompiledContext, ContextUnit, Environment, FactId, Limit, LoadStatus, Reason, ReasonCode, Scenario, Scope, Segment, Size, Slot, ToolSpec,
-  TruncationInfo,
+  Trace, TruncationInfo,
 } from './types.ts';
-
-const SKIP_DIRS = new Set(['.git', 'node_modules']);
 
 const KINDS: Record<ReasonCode, Reason['kind']> = {
   'user-file': 'loaded', 'on-walk': 'loaded', 'on-read': 'loaded', 'glob-match': 'loaded', imported: 'loaded', 'config-listed': 'loaded',
@@ -56,7 +55,7 @@ const sizeOf = (bytes: number): Size => ({ bytes, estTokens: Math.ceil(bytes / 4
 const sum = (sizes: Size[]): Size =>
   sizes.reduce((a, b) => ({ bytes: a.bytes + b.bytes, estTokens: a.estTokens + b.estTokens }), { bytes: 0, estTokens: 0 });
 
-export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): CompiledContext {
+export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, trace?: Trace): CompiledContext {
   const { fs } = env;
   const { root, launchDir, target } = scenario;
   const all = scenario.scope === 'all';
@@ -69,7 +68,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
     return relative(root, path);
   };
   const checkout = findCheckout(env, launchDir);
-  const config = loadConfig(env, spec, scenario, configDir, checkout, display);
+  const config = loadConfig(env, spec, scenario, configDir, checkout, display, trace);
   const { notes } = config; // shared: reading a setting later can add a note
   if (all && !configDir) notes.push(`No home directory is known, so user files for ${spec.name} were not checked.`);
   const { env: variable, default: usual, desktopApp } = spec.configDir;
@@ -177,7 +176,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
       const file = read(slot, path);
       if (disabledNames?.has(name)) {
         picked.others.push({ file, code: 'disabled', params: { env: disabledFlag! }, fact: slot.disableNamesByEnv!.fact });
-      } else if (file.oversize) {
+      } else if (file.oversize && !picked.winner) {
         picked.others.push({ file, code: 'oversize' });
       } else if (picked.winner) {
         const code = !picked.winner.blank ? 'overridden' : file.blank ? 'blank' : 'blank-shadow';
@@ -350,6 +349,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
       done.add(path);
       const importedFrom = { path: display(file.path), line: lineOf(file, ref.offset, removed), hop };
       const kind = fs.stat(path);
+      if (kind === 'file') trace?.imports.push({ from: importedFrom.path, to: display(path), line: importedFrom.line });
       const child: Found = kind === 'file' ? read(slot, path) : { path, bytes: null, cleaned: NOTHING, blank: false, oversize: false, patterns: null };
       const skip = (code: ReasonCode, params: Params, fact: FactId): void => {
         if (!placed.has(identity(path)) && !reported.has(path)) drop(slot, child, 'import', code, params, [fact], importedFrom);
@@ -750,8 +750,9 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
       const entries = list(dir);
       if (dir !== top && entries.some((e) => wanted.has(e.name.toLowerCase()))) out.push(dir);
       for (const entry of entries) {
+        if (entry.kind !== 'dir' || SKIP_DIRS.has(entry.name)) continue;
         const path = join(dir, entry.name);
-        if (entry.kind === 'dir' && !SKIP_DIRS.has(entry.name) && !skipped.has(path)) pending.push(path);
+        if (!skipped.has(path)) pending.push(path);
       }
     }
     return out;

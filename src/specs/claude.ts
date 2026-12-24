@@ -7,7 +7,9 @@ const NPM = 'npm @anthropic-ai/claude-code 2.1.110, cli.js';
 
 const clean: Cleaning = { bom: true, frontmatter: true, htmlComments: true, trim: 'at-start' };
 const file = { accept: 'non-blank', clean, imports: true } as const;
-const patterns = (base: 'slot-folder' | 'launch-dir') => ({ key: 'paths', base, fact: 'path-rules', caseFact: 'path-case' }) as const;
+const patterns = (base: 'slot-folder' | 'launch-dir') => ({
+  key: 'paths', base, lookalikes: ['globs', 'glob', 'path', 'pattern', 'patterns', 'applyTo', 'alwaysApply'], fact: 'path-rules', caseFact: 'path-case',
+}) satisfies Slot['patterns'];
 const rules = { ...file, names: [] as string[] };
 
 const MODES = { 'managed-only': 'off' } as const;

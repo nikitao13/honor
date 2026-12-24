@@ -1,0 +1,36 @@
+import { absolutePath } from '../core/compile.ts';
+import { findImports } from '../core/markdown.ts';
+import { isOutside, join, parent, relative } from '../core/paths.ts';
+import { decode } from '../core/text.ts';
+import type { ContextUnit, Fact, FactId, Slot, ToolSpec } from '../core/types.ts';
+import type { Repo, Run } from './types.ts';
+
+export const factsOf = (spec: ToolSpec, ids: FactId[]): Fact[] => ids.flatMap((id) => spec.facts[id] ?? []);
+
+export const onDisk = (repo: Repo, run: Run, path: string): string => absolutePath(repo.env, run.spec, run.scenario, path);
+
+/** Null when the file cannot be read. */
+export function textAt(repo: Repo, absolute: string): string | null {
+  try {
+    return decode(repo.env.fs.readFile(absolute)).replace(/^\ufeff/, '');
+  } catch {
+    return null;
+  }
+}
+
+export const inRepo = (repo: Repo, absolute: string): boolean => !isOutside(relative(repo.root, absolute));
+
+/** Units are named after the slot that found them. */
+export const slotOf = (spec: ToolSpec, unit: ContextUnit): Slot | undefined =>
+  [...spec.slots, ...spec.user].find((slot) => unit.id.startsWith(`${slot.id}:`));
+
+export interface Ref { written: string; line: number; to: string }
+
+/** Every `@path` in a file, with the file it points at. */
+export function refsIn(repo: Repo, absolute: string): Ref[] {
+  const text = textAt(repo, absolute);
+  if (text === null) return [];
+  return findImports(text)
+    .filter((ref) => !ref.path.startsWith('~/') && !ref.path.includes('\\'))
+    .map((ref) => ({ written: `@${ref.path}`, line: text.slice(0, ref.offset).split('\n').length, to: join(parent(absolute)!, ref.path) }));
+}

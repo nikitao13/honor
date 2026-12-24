@@ -29,7 +29,44 @@ const at = (cwd?: string, target?: string) => {
   return Object.fromEntries(specs.map((spec) => [spec.id, compile(env, spec, scenario)]));
 };
 
+const show = (...argv: string[]) => {
+  const { env } = inMemory(example);
+  let out = '';
+  const io: Io = { ...env, cwd: '/w/repo', tty: false, out: (t) => { out += t; }, err: (t) => { out += t; } };
+  return { code: main(argv, io), out };
+};
+
 describe('the documented example', () => {
+  test('check', () => {
+    const { code, out } = show('check');
+    expect(code).toBe(1);
+    expect(out).toMatchInlineSnapshot(`
+      "repo   4 tools   scope: repo
+
+      ✖ 2 errors  ▲ 1 warning  · 5 info
+
+      ✖ HN101 truncated      codex   services/billing/AGENTS.md:100
+        1,332 B lost when started in services/billing (32,768 B cap, 28,900 B used by AGENTS.md)
+        → trim AGENTS.md by 1,332 B, or raise project_doc_max_bytes
+      ✖ HN201 broken-import  claude  CLAUDE.md:14
+        @docs/missing.md does not exist, and it is skipped silently
+        → create the file or remove the import
+      ▲ HN103 near-cap       codex   AGENTS.md
+        28,900 B is 88% of the 32,768 B shared cap
+        → 3,868 B left for files in deeper folders
+
+      · HN204 import-needs-approval  claude     CLAUDE.md:12  @docs/conventions.md waits for approval when started in services/billing or src/db
+      · HN402 separate-files                    CLAUDE.md  differs from AGENTS.md, and neither imports the other
+      · HN501 large-file             3 tools    AGENTS.md  28,900 B always loaded
+      · HN502 launch-path-only       codex, pi  services/billing/AGENTS.md  loads only when started in or below services/billing/
+      · HN502 launch-path-only       pi         src/db/CLAUDE.md  loads only when started in or below src/db/
+
+      Not checked: sources honor cannot see; honor compile lists them for each tool
+      "
+    `);
+  });
+
+
   test('totals', () => {
     const totals = Object.entries(at()).map(([id, { totals: t }]) => [id, t.always.bytes, t.conditional.bytes]);
     expect(totals).toEqual([['claude', 10_564, 1500], ['codex', 28_900, 5200], ['opencode', 30_104, 6700], ['pi', 28_900, 6700]]);
