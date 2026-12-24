@@ -4,6 +4,7 @@ import { compile } from '../src/core/compile.ts';
 import type { CompiledContext, Platform } from '../src/core/types.ts';
 import { claude } from '../src/specs/claude.ts';
 import { codex } from '../src/specs/codex.ts';
+import { opencode } from '../src/specs/opencode.ts';
 import { specs } from '../src/specs/index.ts';
 import { type Case, cases, casesFor, inMemory } from './harness.ts';
 
@@ -147,6 +148,42 @@ describe('details', () => {
 
   test('never emits an absolute path', () => {
     for (const [, c] of cases) for (const p of ['linux', 'win32'] as const) expect(JSON.stringify(run(c, p))).not.toMatch(/\/w\/|C:/);
+  });
+
+  test('repo scope ignores config-listed paths outside the repo', () => {
+    const c: Case = {
+      scope: 'repo',
+      home: { 'notes.md': 'HOME\n' },
+      files: {
+        'opencode.json': '{"instructions":["/w/home/notes.md","/w/home/gone.md","../outside.md","inside.md"]}',
+        'inside.md': 'IN\n',
+      },
+      expect: [],
+    };
+    const { env, scenario, fs } = inMemory(c, 'linux');
+    fs.add('/w/outside.md', 'OUT\n');
+    expect(summary(compile(env, opencode, scenario))).toEqual(['LOADED inside.md config-listed 3']);
+  });
+
+  test('env flags do not trim whitespace and respect precedence chains', () => {
+    const base: Case = { files: { 'AGENTS.md': 'A\n' }, expect: [] };
+    expect(summary(run({ ...base, env: { OPENCODE_DISABLE_PROJECT_CONFIG: ' true ' } }, 'linux', opencode))).toEqual(['LOADED AGENTS.md on-walk 2']);
+    expect(
+      summary(run({ ...base, env: { OPENCODE_CONFIG_PROJECT_DISABLE: '0', OPENCODE_DISABLE_PROJECT_CONFIG: '1' } }, 'linux', opencode)),
+    ).toEqual(['LOADED AGENTS.md on-walk 2']);
+    expect(summary(run({ ...base, env: { OPENCODE_CONFIG_PROJECT_DISABLE: '1' } }, 'linux', opencode))).toEqual(['DROPPED AGENTS.md disabled 0']);
+  });
+
+  test('config-listed symlinks deduplicate by real path', () => {
+    const c: Case = {
+      files: {
+        'opencode.json': '{"instructions":["link.md","target.md"]}',
+        'target.md': 'T\n',
+        'link.md': { link: 'target.md' },
+      },
+      expect: [],
+    };
+    expect(summary(run(c, 'linux', opencode))).toEqual(['LOADED target.md config-listed 2']);
   });
 });
 

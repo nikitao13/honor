@@ -47,7 +47,7 @@ const server = createServer((request, response) => {
     const doRead = Boolean(target && readTool && !hasToolResult);
 
     response.writeHead(200, { 'content-type': 'text/event-stream' });
-    const send = (chunk: object) => response.write(`data: ${JSON.stringify(chunk)}\n\n`);
+    const send = (chunk: Record<string, unknown>) => response.write(`data: ${JSON.stringify(chunk)}\n\n`);
     if (doRead) {
       send({
         id: '1', object: 'chat.completion.chunk', model: body.model ?? 'm',

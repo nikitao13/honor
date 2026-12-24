@@ -2,7 +2,7 @@ import { parse as parseJson, type ParseError } from 'jsonc-parser';
 import { parse as parseToml } from 'smol-toml';
 import { ancestors, byCodeUnit, isOutside, join, relative } from './paths.ts';
 import { type Checkout, trustKeys } from './trust.ts';
-import type { ConfigFile, Environment, Scenario, Setting, SettingValue, ToolSpec } from './types.ts';
+import type { ConfigFile, Environment, EnvSwitch, Scenario, Setting, SettingValue, ToolSpec } from './types.ts';
 
 type Table = Record<string, unknown>;
 interface Layer { label: string; table: Table }
@@ -15,11 +15,14 @@ export interface Config {
   notes: string[];
 }
 
-export function envFlag(env: Readonly<Record<string, string | undefined>>, vars?: string[]): string | null {
+export function envFlag(env: Readonly<Record<string, string | undefined>>, vars?: EnvSwitch[]): string | null {
   if (!vars) return null;
-  for (const name of vars) {
-    const raw = env[name]?.trim().toLowerCase();
-    if (raw === '1' || raw === 'true') return name;
+  for (const entry of vars) {
+    const chain = Array.isArray(entry) ? entry : [entry];
+    const defined = chain.find((name) => env[name] !== undefined);
+    if (defined === undefined) continue;
+    const raw = env[defined]!;
+    if (raw === '1' || raw.toLowerCase() === 'true') return defined;
   }
   return null;
 }

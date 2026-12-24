@@ -1,9 +1,9 @@
-import type { Slot, ToolSpec } from '../core/types.ts';
+import type { EnvSwitch, Slot, ToolSpec } from '../core/types.ts';
 
 const PLUGIN_SOURCE = 'https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/config/plugin/instruction.ts';
 
-const DISABLE_CLAUDE = ['OPENCODE_DISABLE_CLAUDE_CODE', 'OPENCODE_DISABLE_CLAUDE_CODE_PROMPT'];
-const DISABLE_PROJECT = ['OPENCODE_CONFIG_PROJECT_DISABLE', 'OPENCODE_DISABLE_PROJECT_CONFIG'];
+const DISABLE_CLAUDE: EnvSwitch[] = ['OPENCODE_DISABLE_CLAUDE_CODE', 'OPENCODE_DISABLE_CLAUDE_CODE_PROMPT'];
+const DISABLE_PROJECT: EnvSwitch[] = [['OPENCODE_CONFIG_PROJECT_DISABLE', 'OPENCODE_DISABLE_PROJECT_CONFIG']];
 
 const shared: Omit<Slot, 'id' | 'names' | 'fact'> = {
   accept: 'readable',
@@ -19,7 +19,7 @@ export const opencode: ToolSpec = {
     'user-file': {
       claim: 'One user file loads: the first usable of <config>/AGENTS.md, then ~/.claude/CLAUDE.md.',
       evidence: 'observed',
-      ref: 'nearest first, one file per directory',
+      ref: 'user file falls back to ~/.claude',
     },
     walk: {
       claim: 'From the launch directory upwards, nearest first: up to $HOME if inside it, else up to the .git or .hg root.',
@@ -103,6 +103,7 @@ export const opencode: ToolSpec = {
   listedFiles: {
     setting: { config: 'instructions', default: [], union: true },
     fallbackToConfigDir: true,
+    resolveRealPath: true,
     projectDisabledByEnv: DISABLE_PROJECT,
     clean: { bom: true },
     facts: {
