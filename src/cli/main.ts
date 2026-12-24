@@ -1,20 +1,25 @@
 import { parseArgs } from 'node:util';
 import pkg from '../../package.json' with { type: 'json' };
-import { compile } from '../core/compile.ts';
+import { absolutePath, compile } from '../core/compile.ts';
 import { ancestors, basename, isOutside, join, parent, relative } from '../core/paths.ts';
 import type { Environment, Scenario, ToolSpec } from '../core/types.ts';
 import { why } from '../core/why.ts';
 import { check } from '../lint/check.ts';
 import { applyIgnores, loadRc, RcError } from '../lint/config.ts';
 import { specs } from '../specs/index.ts';
+import { budgetJson, budgetText } from '../views/budget.ts';
 import { checkText, summarise } from '../views/check.ts';
 import { compileText } from '../views/compile.ts';
+import { diff, diffJson, diffText } from '../views/diff.ts';
 import { whyJson, whyText } from '../views/why.ts';
+import { wrap } from '../views/wrap.ts';
 
 export interface Io extends Environment {
   cwd: string;
   /** Whether output goes to a terminal. */
   tty: boolean;
+  /** Width of the terminal, if there is one. */
+  columns?: number | undefined;
   out(text: string): void;
   err(text: string): void;
 }
@@ -31,16 +36,17 @@ class Failure extends Error {
 const usage = (message: string): Failure => new Failure(EXIT.usage, message);
 
 const PLANNED_TOOLS = ['cursor'];
-const PLANNED_COMMANDS = ['budget'];
-const COMMANDS = ['compile', 'why', 'check'];
+const COMMANDS = ['compile', 'why', 'check', 'budget'];
 
 /** Flags that only one command understands. */
-const OWN_FLAGS: Record<string, string> = { strict: 'check', 'fail-on-dropped': 'check' };
+const OWN_FLAGS: Record<string, string> = { strict: 'check', 'fail-on-dropped': 'check', diff: 'compile' };
 
 const HELP = `honor shows which agent instructions each coding tool really loads.
 
 Usage
   honor compile [target] [options]      list what each tool loads, and why the rest is left out
+  honor compile [target] --diff a,b     compare which files two tools load
+  honor budget [options]                how much each tool always loads
   honor why <text> [target] [options]   find a rule and see which tools get it
   honor check [options]                 look for instructions that are lost, from every folder that has some
 
@@ -66,7 +72,7 @@ Exit codes: 0 ok, 1 check found errors, 2 check --strict found warnings, 3 why f
 export function main(argv: string[], io: Io): number {
   try {
     const { text, code } = run(argv, io);
-    io.out(text);
+    io.out(io.tty && io.columns && !argv.includes('--json') ? wrap(text, io.columns) : text);
     return code;
   } catch (error) {
     const code = error instanceof Failure ? error.code : error instanceof RcError ? EXIT.noInput : EXIT.internal;
@@ -87,7 +93,6 @@ function run(argv: string[], io: Io): { text: string; code: number } {
 
   const [command, ...given] = positionals;
   if (command === undefined) throw usage('no command given; try honor compile, or honor --help');
-  if (PLANNED_COMMANDS.includes(command)) throw usage(`${command} is not available yet; this version has ${COMMANDS.join(', ')}`);
   if (!COMMANDS.includes(command)) throw usage(`unknown command ${command}; try honor --help`);
   for (const [flag, owner] of Object.entries(OWN_FLAGS)) {
     if (flag in values && owner !== command) throw usage(`--${flag} belongs to honor ${owner}`);
@@ -99,10 +104,13 @@ function run(argv: string[], io: Io): { text: string; code: number } {
   if (rest.length > 0) throw usage(`${command} takes at most one target${query === null ? '' : '; put quotes around the text to look for'}`);
 
   const colour = oneOf('--color', values.color ?? 'auto', ['auto', 'always', 'never']);
-  const flagged = values.tool === undefined ? null : chooseTools(values.tool);
+  if (command === 'budget' && target !== undefined) throw usage('budget takes no target');
+  if (values.diff !== undefined && values.tool !== undefined) throw usage('--diff names its own two tools, so leave out --tool');
+  const pair = values.diff === undefined ? null : choosePair(values.diff);
+  const flagged = pair ?? (values.tool === undefined ? null : chooseTools(values.tool));
   const scenario = findScenario(io, { ...values, target, scope: values.scope ?? (command === 'check' ? 'repo' : undefined) });
   const auto = io.tty && !io.env.NO_COLOR && io.env.TERM !== 'dumb';
-  const style = { ascii: values.ascii ?? false, colour: colour === 'always' || (colour === 'auto' && auto) };
+  const style = { ascii: values.ascii ?? needsAscii(io), colour: colour === 'always' || (colour === 'auto' && auto) };
   const repoName = basename(scenario.root) || scenario.root;
   const print = (code: number, fields: object): string => json({ schema: 1, honor: pkg.version, command, exitCode: code, ...fields });
   if (command === 'check') {
@@ -121,6 +129,15 @@ function run(argv: string[], io: Io): { text: string; code: number } {
   }
 
   const results = (flagged ?? specs).map((spec) => ({ spec, result: compile(io, spec, scenario) }));
+  if (command === 'budget') {
+    const contexts = results.map((r) => r.result);
+    return ok(values.json ? print(EXIT.ok, { scenario: contexts[0]!.scenario, budgets: budgetJson(contexts) }) : budgetText(contexts, repoName, style));
+  }
+  if (pair) {
+    const [a, b] = [results[0]!, results[1]!];
+    const rows = diff(a, b, ({ spec }, path) => absolutePath(io, spec, scenario, path));
+    return ok(values.json ? print(EXIT.ok, { scenario: a.result.scenario, ...diffJson(rows, pair.map((s) => s.id)) }) : diffText(rows, a, b, repoName, style));
+  }
   if (query === null) {
     return ok(values.json ? print(EXIT.ok, { contexts: results.map((r) => r.result) }) : compileText(results, repoName, style));
   }
@@ -136,7 +153,7 @@ function parse(argv: string[]) {
     return parseArgs({
       args: argv,
       allowPositionals: true,
-      options: { tool: text, cwd: text, root: text, scope: text, color: text, json: flag, ascii: flag, strict: flag, 'fail-on-dropped': flag, version: flag, help: { ...flag, short: 'h' } },
+      options: { tool: text, diff: text, cwd: text, root: text, scope: text, color: text, json: flag, ascii: flag, strict: flag, 'fail-on-dropped': flag, version: flag, help: { ...flag, short: 'h' } },
     });
   } catch (error) {
     throw usage((error as Error).message);
@@ -159,6 +176,20 @@ function chooseTools(list: string): ToolSpec[] {
     throw usage(PLANNED_TOOLS.includes(id) ? `${id} is not supported yet; available: ${available}` : `unknown tool ${id}; available: ${available}`);
   }
   return specs.filter((s) => ids.has(s.id));
+}
+
+/** In the order given, so the first one is the left column. */
+function choosePair(list: string): ToolSpec[] {
+  const ids = list.split(',').map((id) => id.trim());
+  if (ids.length !== 2 || ids[0] === ids[1] || ids.includes('all')) throw usage('--diff needs two different tools, such as --diff claude,codex');
+  return ids.flatMap((id) => chooseTools(id));
+}
+
+/** Terminals that would show other symbols as question marks. Piped output is always UTF-8. */
+function needsAscii({ tty, env, platform }: Io): boolean {
+  if (!tty) return false;
+  const locale = env.LC_ALL || env.LC_CTYPE || env.LANG;
+  return env.TERM === 'dumb' || (platform !== 'win32' && locale !== undefined && locale !== '' && !/utf-?8/i.test(locale));
 }
 
 function findScenario(io: Io, given: { root?: string; cwd?: string; scope?: string | undefined; target?: string | undefined }): Scenario {
