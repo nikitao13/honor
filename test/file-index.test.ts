@@ -69,11 +69,11 @@ test('compile gives the same result with shared work as without', () => {
   }
 });
 
-test('the quick test never rules out a file that the pattern matches', () => {
+test('the quick test never rules out a file that the pattern matches', async () => {
   const part = fc.constantFrom('a', 'B', 'src', 'x.ts', '*', '**', '*.ts', 'a?', '[ab]', 'a b', 'é');
   const pattern = fc.tuple(fc.constantFrom('', '/'), fc.array(part, { minLength: 1, maxLength: 3 }), fc.constantFrom('', '/')).map(([start, parts, end]) => start + parts.join('/') + end);
   const path = fc.array(fc.constantFrom('a', 'A', 'b', 'src', 'x.ts', 'ab', 'a b', 'É'), { minLength: 1, maxLength: 4 }).map((parts) => parts.join('/'));
-  fc.assert(fc.property(pattern, path, (p, f) => !ignore({ ignorecase: true }).add(p).ignores(f) || quickTest(p)(f.toLowerCase())), { numRuns: 3000 });
+  await fc.assert(fc.property(pattern, path, (p, f) => !ignore({ ignorecase: true }).add(p).ignores(f) || quickTest(p)(f.toLowerCase())), { numRuns: 3000 });
 });
 
 test('the index lists files once, skips dependencies and finds broken links', () => {
