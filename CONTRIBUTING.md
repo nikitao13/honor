@@ -55,6 +55,7 @@ npm run bench           # check on 10,000 files must take under a second (three 
 4. **Extend the engine only if data cannot express the behaviour.** Add a field to `ToolSpec`, never a check for a tool's name.
 
 5. **Add a conformance runner** in `conformance/<tool>.ts` and an npm script. It must agree with the real tool on every fixture that can run; mark the others `"offline": true`.
+   The runner needs no account or key. Add the tool to `PACKAGES` in `conformance/drift.ts` and the matrix in `.github/workflows/tool-drift.yml`, so a new release that changes the result fails the daily run. When it fails, read the tool's changelog, fix the spec, then update the README table.
 
 6. **Update the README:** the tool, the version you checked, and the system you checked it on.
 

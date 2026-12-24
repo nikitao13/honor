@@ -1,0 +1,40 @@
+name: tool-drift
+
+# Installs the newest release of each coding tool and runs honor's conformance suite on it next to the
+# version honor was verified against. A job fails when a fixture comes out differently on the new release.
+# The suites call no model: each tool talks to a mock server on the runner, so no secrets are used.
+# The only network use is npm, to download the tools.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      latest:
+        description: 'Version or npm tag to test instead of the newest release, such as 2.1.360 or next'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    name: ${{ matrix.tool }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [claude, codex, opencode, pi]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Compare the verified and the latest release
+        env:
+          LATEST: ${{ inputs.latest }}
+        run: node conformance/drift.ts ${{ matrix.tool }} ${LATEST:+--latest "$LATEST"}
