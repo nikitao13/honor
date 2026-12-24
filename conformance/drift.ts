@@ -1,0 +1,93 @@
+/**
+ * Installs the version of a tool that honor was verified against and the latest release, runs the same
+ * conformance suite on both and fails when a fixture comes out differently. Run it as
+ * `node conformance/drift.ts <claude|codex|opencode|pi> [--latest <version or tag>]`.
+ *
+ * The tools are installed from npm into scratch folders; their model calls go to a mock on this machine,
+ * so no account or key is needed. honor itself reads nothing but the fixtures it writes.
+ */
+import { execFileSync, spawnSync } from 'node:child_process';
+import { appendFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { specs } from '../src/specs/index.ts';
+import { compareRuns, parseRun, type Run } from './drift-core.ts';
+
+/** npm package and program of each tool. Pi is not run as a program, only its loader is. */
+const PACKAGES: Record<string, { name: string; bin: string | null }> = {
+  claude: { name: '@anthropic-ai/claude-code', bin: 'claude' },
+  codex: { name: '@openai/codex', bin: 'codex' },
+  opencode: { name: '@opencode/cli', bin: 'opencode' },
+  pi: { name: '@earendil-works/pi-coding-agent', bin: null },
+};
+
+const { values, positionals } = parseArgs({ allowPositionals: true, options: { latest: { type: 'string' } } });
+const id = positionals[0] ?? '';
+const pkg = PACKAGES[id];
+if (!pkg || positionals.length !== 1) {
+  console.error('usage: node conformance/drift.ts <claude|codex|opencode|pi> [--latest <version or tag>]');
+  process.exit(64);
+}
+const spec = specs.find((s) => s.id === id)!;
+const pinned = spec.verified.version;
+
+const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+const scratch = mkdtempSync(join(tmpdir(), `honor-drift-${id}-`));
+const home = join(scratch, 'home');
+mkdirSync(home);
+
+const latest = values.latest ?? execFileSync(npm, ['view', pkg.name, 'version'], { encoding: 'utf8' }).trim();
+
+/** Installs one version and returns what the suite needs to run it. */
+function install(version: string): { args: string[]; env: Record<string, string> } {
+  // Pi's suite looks in the folder where Pi keeps its own releases, below the home folder.
+  const prefix = pkg!.bin === null ? join(home, '.pi/agent/install/releases', version) : join(scratch, version);
+  mkdirSync(prefix, { recursive: true });
+  execFileSync(npm, ['install', '--prefix', prefix, '--no-audit', '--no-fund', `${pkg!.name}@${version}`], { stdio: 'inherit' });
+  return pkg!.bin === null
+    ? { args: [], env: { HOME: home, USERPROFILE: home, PI_VERSION: version } }
+    : { args: ['--program', join(prefix, 'node_modules/.bin', pkg!.bin)], env: {} };
+}
+
+function suite(version: string): Run {
+  const { args, env } = install(version);
+  const done = spawnSync(process.execPath, [`conformance/${id}.ts`, ...args], {
+    encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, ...env },
+  });
+  process.stderr.write(done.stderr);
+  const run = parseRun(done.stdout);
+  console.log(`${spec.name} ${version}: reports ${run.version}; ${[...run.results.values()].filter((s) => s === 'same').length} same of ${run.results.size}`);
+  return run;
+}
+
+const note = (text: string) => {
+  console.log(text);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
+};
+
+try {
+  const before = suite(pinned);
+  const after = latest === pinned ? before : suite(latest);
+  const drift = compareRuns(before, after);
+
+  note(`### ${spec.name}: verified ${pinned}, checked ${latest}`);
+  if (drift.shared.length > 0) {
+    note(`${drift.shared.length} fixture(s) differ from honor on both versions, so they say nothing about this release. This is how the suite behaves on ${process.platform}, where README says only Windows was compared:`);
+    for (const name of drift.shared) note(`- ${name}`);
+  }
+  if (drift.changed.length > 0) {
+    for (const c of drift.changed.slice(0, 10)) console.log(`::error title=${spec.name} ${latest} loads files differently::${c.name}: ${c.was} on ${pinned}, ${c.now} on ${latest}`);
+    if (drift.changed.length > 10) console.log(`::error title=${spec.name} ${latest} loads files differently::${drift.changed.length - 10} more fixtures changed; see the job summary`);
+    note(`**${spec.name} ${latest} behaves differently from ${pinned} on ${drift.changed.length} fixture(s):**`);
+    for (const c of drift.changed) note(`- ${c.name}: ${c.was} on ${pinned}, ${c.now} on ${latest}`);
+    note(`Compare the real tool's changelog, update \`src/specs/${id}.ts\` and the README table, then run \`npm run conformance:${id}\` on the system the README names.`);
+    process.exitCode = 1;
+  } else {
+    note(latest === pinned ? `No newer release; results unchanged.` : `Same result on ${latest} as on ${pinned}. When convenient, move \`verified\` forward.`);
+  }
+} catch (error) {
+  console.log(`::error title=${spec.name} drift check could not run::${String((error as Error).message).split('\n')[0]}`);
+  console.error(error);
+  process.exitCode = 2;
+}

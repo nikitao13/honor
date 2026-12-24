@@ -117,7 +117,7 @@ Optional, at the repo root, read only by `check`:
 | OpenCode | 2.6.7 |
 | Pi | 1.11.0 |
 
-Claude Code, Codex and OpenCode were compared with the real programs, and Pi with its shipped loader, on Windows. `honor` does not detect which version you have. Some sources cannot be seen from disk, such as settings pushed by an organisation; `honor compile` lists them for each tool.
+Claude Code, Codex and OpenCode were compared with the real programs, and Pi with its shipped loader, on Windows. `honor` does not detect which version you have. A daily workflow, [tool-drift](.github/workflows/tool-drift.yml), runs the same comparison on the newest release of each tool and fails when a result changes. Some sources cannot be seen from disk, such as settings pushed by an organisation; `honor compile` lists them for each tool.
 
 Sizes are exact. Token counts are bytes ÷ 4, an estimate, and never affect the result.
 
