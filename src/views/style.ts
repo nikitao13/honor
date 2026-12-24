@@ -16,3 +16,6 @@ export const safe = (style: Style, text: string): string =>
 export const count = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
 export const bytes = (n: number): string => `${count(n)} B`;
 export const tokens = (n: number): string => `~${count(n)}`;
+
+/** Where a reader finds out why a fact is only assumed. The file is committed, unlike the notes it replaces. */
+export const assumptionLink = (id: string): string => `https://github.com/nikitao13/honor/blob/main/ASSUMPTIONS.md#${id.toLowerCase()}`;

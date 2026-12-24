@@ -5,7 +5,7 @@ export interface Fact {
   evidence: 'observed' | 'source' | 'docs' | 'assumed';
   /** URL, or the name of the fixture that demonstrates it. */
   ref: string;
-  /** Id from docs/TOOL_SPECS.md. Required when evidence is 'assumed'. */
+  /** Id explained in ASSUMPTIONS.md. Required when evidence is 'assumed'. */
   assumption?: string;
 }
 

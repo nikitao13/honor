@@ -1,10 +1,5 @@
 import type { Cleaning, Slot, ToolSpec } from '../core/types.ts';
 
-const MEMORY = 'https://code.claude.com/docs/en/memory';
-
-/** The last release on npm with readable JavaScript. */
-const NPM = 'npm @anthropic-ai/claude-code 2.1.110, cli.js';
-
 const clean: Cleaning = { bom: true, frontmatter: true, htmlComments: true, trim: 'at-start' };
 const file = { accept: 'non-blank', clean, imports: true } as const;
 const patterns = (base: 'slot-folder' | 'launch-dir') => ({
@@ -45,9 +40,9 @@ export const claude: ToolSpec = {
       ref: 'load order',
     },
     'rule-order': {
-      claim: 'Files in a rules folder load in alphabetical order.',
+      claim: 'Files in a rules folder load in alphabetical order. On some disks Claude Code uses the order the disk lists them in instead.',
       evidence: 'assumed',
-      ref: 'observed on NTFS only; other disks may list files in another order',
+      ref: 'rule order is disk order',
       assumption: 'A-CC-1',
     },
     'agents-mode': { claim: 'The instructionFiles setting chooses which project files load.', evidence: 'observed', ref: 'mode: both files' },
@@ -68,14 +63,13 @@ export const claude: ToolSpec = {
     },
     'path-case': {
       claim: 'Patterns in paths ignore upper and lower case.',
-      evidence: 'assumed',
-      ref: 'rule patterns; observed on Windows only',
-      assumption: 'A-CC-3',
+      evidence: 'observed',
+      ref: 'path patterns ignore case',
     },
     import: { claim: 'An imported file loads as a separate entry straight after the file that names it.', evidence: 'observed', ref: 'import syntax' },
     'import-depth': { claim: 'Imports are followed for four hops.', evidence: 'observed', ref: 'import depth' },
     'import-missing': { claim: 'An import of a missing file is skipped without a message.', evidence: 'observed', ref: 'import syntax' },
-    'import-type': { claim: 'Only known text files are imported.', evidence: 'assumed', ref: NPM, assumption: 'A-CC-2' },
+    'import-type': { claim: 'Only known text files are imported.', evidence: 'observed', ref: 'imports by file type' },
     'import-approval': {
       claim: 'Importing a file from outside the launch directory needs approval once per project.',
       evidence: 'observed',
@@ -92,7 +86,7 @@ export const claude: ToolSpec = {
     'on-read-cut': {
       claim: 'A file that loads on read is cut after 40,000 to 200,000 characters, depending on the model.',
       evidence: 'assumed',
-      ref: MEMORY,
+      ref: 'large nested file is cut',
       assumption: 'A-CC-4',
     },
     'broken-link': {
