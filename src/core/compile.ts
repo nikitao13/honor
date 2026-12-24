@@ -82,7 +82,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   const { notes } = config; // shared: reading a setting later can add a note
   if (all && !configDir) notes.push(`No home directory is known, so user files for ${spec.name} were not checked.`);
   const { env: variable, default: usual, desktopApp } = spec.configDir;
-  if (desktopApp && configDir && env.env[variable] && !(home && configDir === join(home, usual.replace(/^~\//, '')))) {
+  if (desktopApp && variable && configDir && env.env[variable] && !(home && configDir === join(home, usual.replace(/^~\//, '')))) {
     notes.push(`$${variable} is set here, so honor looked for user files there. If only your terminal sets it, ${desktopApp} may use ${usual} instead.`);
   }
 
@@ -869,7 +869,7 @@ function findConfigDir(env: Environment, spec: ToolSpec, scenario: Scenario): { 
     const path = env.platform === 'win32' ? value.replaceAll('\\', '/') : value;
     return path.startsWith('~/') && env.home ? join(env.home, path.slice(2)) : join(path, '.');
   };
-  const custom = env.env[spec.configDir.env];
+  const custom = spec.configDir.env ? env.env[spec.configDir.env] : undefined;
   if (custom) return { configDir: resolveEnv(custom), configLabel: `$${spec.configDir.env}` };
   if (spec.configDir.xdgSubdir && env.env.XDG_CONFIG_HOME) {
     return {
