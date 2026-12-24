@@ -349,5 +349,313 @@
       "LOADED a.md config-listed",
       "LOADED node_modules/p/x.md config-listed"
     ]
+  },
+  "glob docs/*.md": {
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"docs/*.md\"]}"
+    },
+    "expect": [
+      "LOADED docs/.hid.md config-listed",
+      "LOADED docs/a.md config-listed",
+      "LOADED docs/ab.md config-listed",
+      "LOADED docs/x1.md config-listed",
+      "LOADED docs/xa.md config-listed"
+    ]
+  },
+  "glob docs/**/*.md": {
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"docs/**/*.md\"]}"
+    },
+    "expect": [
+      "LOADED docs/.hid.md config-listed",
+      "LOADED docs/a.md config-listed",
+      "LOADED docs/ab.md config-listed",
+      "LOADED docs/sub/c.md config-listed",
+      "LOADED docs/sub/deep/d.md config-listed",
+      "LOADED docs/x1.md config-listed",
+      "LOADED docs/xa.md config-listed"
+    ]
+  },
+  "glob docs/?.md": {
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"docs/?.md\"]}"
+    },
+    "expect": [
+      "LOADED docs/a.md config-listed"
+    ]
+  },
+  "glob docs/x[0-9].md": {
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"docs/x[0-9].md\"]}"
+    },
+    "expect": [
+      "LOADED docs/x1.md config-listed"
+    ]
+  },
+  "glob docs/x[!0-9].md": {
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"docs/x[!0-9].md\"]}"
+    },
+    "expect": [
+      "LOADED docs/xa.md config-listed"
+    ]
+  },
+  "glob docs/{a,b}.*": {
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"docs/{a,b}.*\"]}"
+    },
+    "expect": [
+      "LOADED docs/a.md config-listed",
+      "LOADED docs/b.txt config-listed"
+    ]
+  },
+  "glob docs/@(a|b).md": {
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"docs/@(a|b).md\"]}"
+    },
+    "expect": [
+      "LOADED docs/a.md config-listed"
+    ]
+  },
+  "glob docs/!(a).md": {
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"docs/!(a).md\"]}"
+    },
+    "expect": [
+      "LOADED docs/.hid.md config-listed",
+      "LOADED docs/x1.md config-listed",
+      "LOADED docs/xa.md config-listed"
+    ],
+    "offline": true
+  },
+  "glob docs/*.MD": {
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"docs/*.MD\"]}"
+    },
+    "expect": [
+      "LOADED docs/Up.MD config-listed"
+    ]
+  },
+  "glob *.md": {
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"*.md\"]}"
+    },
+    "expect": [
+      "LOADED top.md config-listed"
+    ]
+  },
+  "glob notes/*.md": {
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"notes/*.md\"]}"
+    },
+    "expect": [
+      "LOADED notes/n.md config-listed"
+    ]
+  },
+  "glob ./top.md": {
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"./top.md\"]}"
+    },
+    "expect": [
+      "LOADED top.md config-listed"
+    ]
+  },
+  "glob docs/**": {
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"docs/**\"]}"
+    },
+    "expect": [
+      "LOADED docs/.hid.md config-listed",
+      "LOADED docs/Up.MD config-listed",
+      "LOADED docs/a.md config-listed",
+      "LOADED docs/ab.md config-listed",
+      "LOADED docs/b.txt config-listed",
+      "LOADED docs/sub/c.md config-listed",
+      "LOADED docs/sub/deep/d.md config-listed",
+      "LOADED docs/x1.md config-listed",
+      "LOADED docs/xa.md config-listed"
+    ]
+  },
+  "glob docs/.*.md": {
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"docs/.*.md\"]}"
+    },
+    "expect": [
+      "LOADED docs/.hid.md config-listed"
+    ]
+  },
+  "glob docs/sub/**/d.md": {
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"docs/sub/**/d.md\"]}"
+    },
+    "expect": [
+      "LOADED docs/sub/deep/d.md config-listed"
+    ]
   }
+
 }
