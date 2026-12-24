@@ -94,7 +94,9 @@
       "estTokens": 0
     }
   },
-  "notes": [],
+  "notes": [
+    "$CLAUDE_CONFIG_DIR is set here, so honor looked for user files there. If only your terminal sets it, Claude Desktop may use ~/.claude instead."
+  ],
   "notInspectable": [
     "auto memory, files from --add-dir, and instructions set by an organisation"
   ],

@@ -78,8 +78,9 @@ function filesIn(body: Body): { path: string; text: string }[] {
 await conform({
   spec: claude,
   parallel: 6,
-  version: async () => (await exec('claude', ['--version'])).stdout.trim(),
-  async actual({ home, cwd, target, env }) {
+  installed: 'claude',
+  version: async (program) => (await exec(program, ['--version'])).stdout.trim(),
+  async actual({ home, cwd, target, env }, program) {
     const id = String(count++);
     requests.set(id, []);
     targets.set(id, target);
@@ -92,7 +93,7 @@ await conform({
     mkdirSync(config, { recursive: true });
     writeFileSync(file, JSON.stringify({ ...settings, claudeMdExcludes: excludes }));
 
-    await exec('claude', ['-p', 'hi', '--model', 'claude-sonnet-5-6', '--no-session-persistence'], {
+    await exec(program, ['-p', 'hi', '--model', 'claude-sonnet-5-6', '--no-session-persistence'], {
       cwd,
       timeout: 90_000,
       env: {
