@@ -1,0 +1,101 @@
+import { join } from '../core/paths.ts';
+import { compile } from '../core/compile.ts';
+import type { ToolSpec } from '../core/types.ts';
+import { siblings } from '../specs/index.ts';
+import { explain } from '../views/compile.ts';
+import { factsOf, refsIn, textAt } from './read.ts';
+import type { Finding, Repo, Run } from './types.ts';
+
+const STALE_COPY = 0.6;
+
+/** HN401 to HN405: files that hide, repeat or replace each other, or cannot be opened. */
+export const relations = (repo: Repo): Finding[] =>
+  [...repo.runs.flatMap(lostToSibling), ...separateFiles(repo), ...brokenLinks(repo), ...changedByPersonalFiles(repo)];
+
+function lostToSibling({ spec, launchDir, result }: Run): Finding[] {
+  return result.units.flatMap((unit): Finding[] => {
+    const { code, params, facts } = unit.reason;
+    const base = { tool: spec.id, line: null, launchDir, facts: factsOf(spec, facts), loss: true } as const;
+    if (code === 'blank-shadow') {
+      const winner = String(params.winner);
+      return [{
+        ...base, rule: 'HN401', path: winner, key: `${winner}:${unit.path}`,
+        message: `this file is blank, and it hides ${unit.path}`, next: 'delete it or fill it in',
+      }];
+    }
+    if (code !== 'unreadable') return [];
+    // The files it takes down with it have their own reason; they belong to this finding.
+    const all = result.units.some((u) => u.reason.code === 'sibling-unreadable' && u.reason.params.cause === unit.path);
+    return [{
+      ...base, rule: 'HN405', path: unit.path, key: `${unit.path}:${all}`,
+      message: all ? `cannot be read, so ${spec.name} loads no project files at all` : 'cannot be read, so it is skipped', next: 'fix its permissions',
+    }];
+  });
+}
+
+function separateFiles(repo: Repo): Finding[] {
+  if (repo.specs.length < 2) return [];
+  const { fs } = repo.env;
+  const files = new Set(repo.index.files);
+  const [first, second] = siblings;
+  return repo.index.dirs.flatMap((dir): Finding[] => {
+    const at = (name: string) => (dir === '.' ? name : `${dir}/${name}`);
+    if (!files.has(at(first)) || !files.has(at(second))) return [];
+    const [a, b] = [join(repo.root, at(first)), join(repo.root, at(second))];
+    const [textA, textB] = [textAt(repo, a), textAt(repo, b)];
+    if (textA === null || textB === null || fs.realpath(a) === fs.realpath(b)) return [];
+    const [linesA, linesB] = [linesOf(textA), linesOf(textB)];
+    if (linesA.length === 0 || linesB.length === 0 || linesA.join('\n') === linesB.join('\n')) return [];
+    if (refsIn(repo, a).some((r) => r.to === b) || refsIn(repo, b).some((r) => r.to === a)) return [];
+    const shared = sharedLines(linesA, linesB);
+    const base = { rule: 'HN402' as const, tool: null, path: at(first), line: null, launchDir: '.', facts: [] };
+    return [shared >= STALE_COPY
+      ? { ...base, severity: 'warning', message: `${Math.floor(shared * 100)}% the same as ${at(second)}: probably a copy that is out of date`, next: `make one import or link to the other` }
+      : { ...base, message: `differs from ${at(second)}, and neither imports the other`, next: 'import one from the other if both should apply' }];
+  });
+}
+
+const linesOf = (text: string): string[] => text.split('\n').map((line) => line.trim()).filter(Boolean);
+
+/** Part of the lines in both files that appear in both, from 0 to 1. */
+function sharedLines(a: string[], b: string[]): number {
+  const left = new Map<string, number>();
+  for (const line of a) left.set(line, (left.get(line) ?? 0) + 1);
+  let shared = 0;
+  for (const line of b) {
+    const n = left.get(line) ?? 0;
+    if (n > 0) shared++;
+    left.set(line, n - 1);
+  }
+  return (2 * shared) / (a.length + b.length);
+}
+
+function brokenLinks(repo: Repo): Finding[] {
+  const looksFor = (spec: ToolSpec, path: string): string | undefined =>
+    spec.slots.filter((slot) => repo.scope === 'all' || slot.scope !== 'local').find((slot) => (slot.folder
+      ? `/${path}`.includes(`/${slot.folder.path}/`) && path.endsWith(slot.folder.ending)
+      : slot.names.some((name) => `/${path}`.endsWith(`/${name}`))))?.fact;
+  return repo.index.brokenLinks.flatMap((path) => repo.specs.flatMap((spec): Finding[] => {
+    const fact = looksFor(spec, path);
+    return fact === undefined ? [] : [{
+      rule: 'HN403', tool: spec.id, path, line: null, launchDir: '.', facts: [], loss: true,
+      message: 'this link points at nothing, so no instructions load from it', next: 'fix the link or delete it',
+    }];
+  }));
+}
+
+/** Compares with what the repo alone would load, so every way of changing it is found. */
+function changedByPersonalFiles(repo: Repo): Finding[] {
+  if (repo.scope === 'repo') return [];
+  return repo.runs.flatMap(({ spec, scenario, launchDir, result }): Finding[] => {
+    const lost = result.units.filter((u) => u.reason.kind === 'by-design' && u.reason.code !== 'already-loaded' && !u.outsideRepo);
+    if (lost.length === 0) return [];
+    const alone = compile(repo.env, spec, { ...scenario, scope: 'repo' });
+    const loads = new Set(alone.units.filter((u) => u.status === 'LOADED' || u.status === 'TRUNCATED').map((u) => u.path));
+    return lost.filter((unit) => loads.has(unit.path)).map((unit) => ({
+      rule: 'HN404', tool: spec.id, path: unit.path, line: null, key: `${spec.id}:${unit.path}`, launchDir, facts: factsOf(spec, unit.reason.facts),
+      message: `loads for others but not for you: ${explain(unit, spec.name)!.replace(/^by design: /, '')}`,
+      next: 'check that you meant this; other people get different instructions',
+    }));
+  });
+}
