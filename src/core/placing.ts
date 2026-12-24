@@ -10,7 +10,7 @@ const KINDS: Record<ReasonCode, Reason['kind']> = {
   'needs-launch-dir': 'conditional', 'agent-decides': 'conditional', 'manual-only': 'conditional', 'needs-target': 'conditional', 'needs-approval': 'conditional', 'remote-url': 'conditional',
   overridden: 'by-design', blank: 'by-design', 'not-on-launch-path': 'by-design', untrusted: 'by-design', disabled: 'by-design',
   'other-file-present': 'by-design', 'glob-no-match': 'by-design', excluded: 'by-design', 'already-loaded': 'by-design', 'same-text': 'by-design',
-  'main-checkout': 'by-design', 'file-type': 'by-design',
+  'main-checkout': 'by-design', 'file-type': 'by-design', gitignored: 'by-design',
   cut: 'loss', 'cut-on-read': 'loss', 'blank-shadow': 'loss', 'over-budget': 'loss', oversize: 'loss', unreadable: 'loss',
   'sibling-unreadable': 'loss', missing: 'loss', 'too-deep': 'loss',
 };

@@ -52,6 +52,7 @@ export function explain(unit: ContextUnit, tool: string): string | null {
     case 'same-text': return `by design: the same text as ${params.winner}, which ${tool} already has`;
     case 'main-checkout': return 'by design: belongs to the main checkout, and this is a worktree inside it';
     case 'file-type': return `by design: ${cameFrom}, but ${tool} does not import .${params.ending} files`;
+    case 'gitignored': return `by design: ${cameFrom}, but a .gitignore leaves it out, so a fresh checkout does not have it`;
     case 'missing': return from ? `lost: ${cameFrom}, but it does not exist` : `lost: listed in your ${tool} config, but it does not exist`;
     case 'too-deep': return `lost: ${cameFrom}, more than ${params.max} imports deep`;
     case 'oversize': return `lost: larger than ${bytes(Number(params.max))}, so ${tool} skips it`;

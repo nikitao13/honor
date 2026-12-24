@@ -37,7 +37,29 @@ export function linkAsText(repo: Repo, absolute: string): string | null {
 export const slotOf = (spec: ToolSpec, unit: ContextUnit): Slot | undefined =>
   [...spec.slots, ...spec.user].find((slot) => unit.id.startsWith(`${slot.id}:`));
 
-export interface Ref { written: string; line: number; to: string }
+export interface Ref {
+  written: string;
+  line: number;
+  to: string;
+  /** Nothing but references and a list marker is on its line, so it is no word in a sentence. */
+  alone: boolean;
+}
+
+const LONGEST_LINE = 1000;
+
+/** Asks about a line once, however many references are on it. */
+function aloneFinder(text: string): (line: number, offset: number) => boolean {
+  let last = { line: 0, alone: false };
+  return (line, offset) => {
+    if (line === last.line) return last.alone;
+    const start = text.lastIndexOf('\n', offset - 1) + 1;
+    const end = text.indexOf('\n', offset);
+    const whole = text.slice(start, end < 0 ? undefined : end);
+    const words = whole.length > LONGEST_LINE ? [] : whole.replace(/^[\s>]*(?:[-*+]|\d+[.)])?\s/, '').trim().replaceAll('\\ ', '_').split(/\s+/);
+    last = { line, alone: words.length > 0 && words.every((word) => word.startsWith('@')) };
+    return last.alone;
+  };
+}
 
 /** Every `@path` in the body of a file, with the file it points at. */
 export function refsIn(repo: Repo, absolute: string): Ref[] {
@@ -48,10 +70,12 @@ export function refsIn(repo: Repo, absolute: string): Ref[] {
   const refs = findImports(text.slice(body));
   if (refs.length === 0) return [];
   const lineOf = lineFinder(text);
+  const isAlone = aloneFinder(text);
   return refs.flatMap(({ path, offset }): Ref[] => {
     const inHome = path.startsWith('~/');
     if (path.includes('\\') || (inHome && home === null)) return [];
     const to = inHome ? join(home!, path.slice(2)) : join(parent(absolute)!, path);
-    return [{ written: `@${path}`, line: lineOf(body + offset), to: spelled(repo.env.fs, to) }];
+    const line = lineOf(body + offset);
+    return [{ written: `@${path}`, line, to: spelled(repo.env.fs, to), alone: isAlone(line, body + offset) }];
   });
 }

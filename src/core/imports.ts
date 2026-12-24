@@ -1,6 +1,7 @@
 import type { Candidates } from './candidates.ts';
+import { gitignored } from './file-index.ts';
 import { findImports } from './markdown.ts';
-import { join, parent } from './paths.ts';
+import { join, parent, relative } from './paths.ts';
 import type { Placing } from './placing.ts';
 import { spelled } from './spelling.ts';
 import { decode, lineFinder } from './text.ts';
@@ -9,12 +10,20 @@ import { type Arrival, type Found, NOTHING, type Params, type Waiting, type Work
 
 /** Follows imports. Files with patterns go to `byPattern`. */
 export function followImports(
-  { env, spec, scenario: { root, launchDir }, all, within, display, identity, trace }: Work,
+  { env, spec, scenario: { root, launchDir }, all, within, display, identity, trace, shared }: Work,
   { read }: Candidates,
   { reported, placed, drop, place }: Placing,
   byPattern: Waiting[],
 ) {
   const { fs } = env;
+
+  /** In repo scope a file that git leaves out counts as missing, so that the answer is the one a fresh checkout gives. */
+  const notInCheckout = ((): ((path: string) => boolean) => {
+    if (all) return () => false;
+    if (shared) return shared.notInCheckout;
+    const { folder, file } = gitignored(fs, root);
+    return folder(relative(root, launchDir)) ? () => false : file;
+  })();
 
   /** Imports that wait for approval. They count only if nothing else loads the file. */
   const waiting: (() => void)[] = [];
@@ -33,7 +42,9 @@ export function followImports(
     for (const ref of refs) {
       const asked = resolveImport(file.path, ref.path);
       if (asked === null) continue;
-      const kind = fs.stat(asked);
+      const found = fs.stat(asked);
+      const leftOut = found !== 'dir' && within(root, asked) && notInCheckout(relative(root, asked));
+      const kind = leftOut ? null : found;
       const path = kind === 'file' ? spelled(fs, asked) : asked;
       if (done.has(path)) continue;
       done.add(path);
@@ -50,7 +61,7 @@ export function followImports(
       if (kind !== 'file') {
         // Most `@words` in prose are not file names, so only plausible paths are reported.
         const plausible = ending !== undefined ? readable : /^(\.\.?\/|~\/|\/)/.test(ref.path);
-        if (kind === null && plausible) skip('missing', {}, rules.facts.missing);
+        if (kind === null && plausible) skip(leftOut ? 'gitignored' : 'missing', {}, rules.facts.missing);
       } else if (hop > rules.maxHops) {
         skip('too-deep', { max: rules.maxHops }, rules.facts.tooDeep);
       } else if (!readable) {

@@ -23,15 +23,18 @@ export interface Shared {
   index: FileIndex;
   /** By folder and pattern. */
   globs: Map<string, { files: string[]; unlisted: string[] }>;
+  /** Whether a fresh checkout lacks a file, given relative to the root. */
+  notInCheckout: (path: string) => boolean;
 }
 
-export const share = (index: FileIndex): Shared => ({ index, globs: new Map() });
+export const share = (index: FileIndex, notInCheckout: Shared['notInCheckout'] = () => false): Shared => ({ index, globs: new Map(), notInCheckout });
 
 /**
- * Whether a .gitignore of the repo leaves out a folder, given relative to the root, or one above it. Such a folder is not
- * in a fresh checkout. Asks only for listings, which a walk of the repo needs anyway.
+ * Whether a .gitignore of the repo leaves out a folder or a file, given relative to the root, or a folder above it. Such a
+ * path is not in a fresh checkout, unless it was added by force, which honor cannot see. Asks only for listings, which a walk
+ * of the repo needs anyway.
  */
-export function ignoredFolders(fs: ReadOnlyFs, root: string): (dir: string) => boolean {
+export function gitignored(fs: ReadOnlyFs, root: string): { folder: (dir: string) => boolean; file: (path: string) => boolean } {
   const rules = new Map<string, Ignore | null>();
   const rulesIn = (dir: string): Ignore | null => {
     let found = rules.get(dir);
@@ -46,22 +49,24 @@ export function ignoredFolders(fs: ReadOnlyFs, root: string): (dir: string) => b
     return found;
   };
   const known = new Map<string, boolean>();
-  const ignored = (dir: string): boolean => {
-    const answer = known.get(dir);
+  /** `end` is a slash for a folder, since some patterns match only those. */
+  const ignored = (dir: string, end: '/' | ''): boolean => {
+    const answer = known.get(dir + end);
     if (answer !== undefined) return answer;
     const parts = dir.split('/');
-    let out = parts.length > 1 && ignored(parts.slice(0, -1).join('/'));
-    // The .gitignore nearest to the folder has the last word, but cannot bring back what is in an ignored folder.
+    let out = parts.length > 1 && ignored(parts.slice(0, -1).join('/'), '/');
+    // The .gitignore nearest to the path has the last word, but cannot bring back what is in an ignored folder.
     for (let up = 0; !out && up < parts.length; up++) {
       const above = parts.slice(0, parts.length - 1 - up).join('/');
-      const { ignored: yes, unignored: no } = rulesIn(above)?.test(`${parts.slice(parts.length - 1 - up).join('/')}/`) ?? { ignored: false, unignored: false };
+      const { ignored: yes, unignored: no } = rulesIn(above)?.test(`${parts.slice(parts.length - 1 - up).join('/')}${end}`) ?? { ignored: false, unignored: false };
       if (no) break;
       out = yes;
     }
-    known.set(dir, out);
+    known.set(dir + end, out);
     return out;
   };
-  return (dir) => dir !== '' && dir !== '.' && !isOutside(dir) && ignored(dir);
+  const inside = (path: string): boolean => path !== '' && path !== '.' && !isOutside(path);
+  return { folder: (dir) => inside(dir) && ignored(dir, '/'), file: (path) => inside(path) && ignored(path, '') };
 }
 
 /** One walk of the repo. Linked directories are not followed, and neither are folders that `skip` rules out. */

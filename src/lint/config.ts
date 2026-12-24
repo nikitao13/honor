@@ -94,7 +94,7 @@ export function loadRc(fs: ReadOnlyFs, root: string, toolIds: string[], layouts:
     if (typeof entry.rule !== 'string' || !Object.hasOwn(RULES, entry.rule)) throw new RcError(`unknown rule ${JSON.stringify(entry.rule ?? null)}${where}`);
     if (typeof entry.reason !== 'string' || entry.reason.trim() === '') throw new RcError(`a reason is missing${where}`);
     if (entry.path !== undefined && (typeof entry.path !== 'string' || entry.path === '')) throw new RcError(`path must be text${where}`);
-    if (entry.path !== undefined && globTest(entry.path as string) === null) throw new RcError(`path is too complex${where}`);
+    if (entry.path !== undefined && samePath(entry.path as string) === null) throw new RcError(`path is too complex${where}`);
   });
   return { tools: tools as string[] | null, ignore: ignore as Ignore[], layout: layoutOf(value, layouts) };
 }
@@ -102,7 +102,7 @@ export function loadRc(fs: ReadOnlyFs, root: string, toolIds: string[], layouts:
 /** Leaves out ignored findings, and says which entries no longer match anything. */
 export function applyIgnores(diagnostics: Diagnostic[], ignore: Ignore[]): { kept: Diagnostic[]; ignored: number; unused: string[] } {
   const used = new Set<Ignore>();
-  const tests = ignore.map((entry) => ({ entry, matches: entry.path === undefined ? () => true : samePath(entry.path) }));
+  const tests = ignore.map((entry) => ({ entry, matches: entry.path === undefined ? () => true : (samePath(entry.path) ?? (() => false)) }));
   const kept = diagnostics.filter((d) => {
     const hits = tests.filter(({ entry, matches }) => entry.rule === d.rule && matches(d.path));
     for (const { entry } of hits) used.add(entry);
@@ -113,8 +113,16 @@ export function applyIgnores(diagnostics: Diagnostic[], ignore: Ignore[]): { kep
   return { kept, ignored: diagnostics.length - kept.length, unused };
 }
 
-/** A path with brackets, as some frameworks use, still matches itself. */
-function samePath(wanted: string): (path: string) => boolean {
-  const glob = globTest(wanted);
-  return (path) => path === wanted || glob?.(path) === true;
+const BRACKETS = '()[]';
+/** Puts characters that mean nothing in a pattern in place of brackets. */
+const plainBrackets = (text: string): string => text.replace(/[()[\]]/g, (c) => String.fromCharCode(0xe000 + BRACKETS.indexOf(c)));
+
+/**
+ * Some frameworks have folders such as `(shop)` and `[id]`, so brackets match themselves as well as what they mean in a
+ * pattern. Null when the pattern is too complex.
+ */
+function samePath(wanted: string): ((path: string) => boolean) | null {
+  const [glob, plain] = [globTest(wanted), globTest(plainBrackets(wanted))];
+  if (!glob && !plain) return null;
+  return (path) => glob?.(path) === true || plain?.(plainBrackets(path)) === true;
 }

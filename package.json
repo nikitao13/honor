@@ -37,13 +37,14 @@
     "node": ">=22"
   },
   "scripts": {
-    "prepare": "node scripts/setup-hooks.mjs",
+    "prepare": "node scripts/setup-hooks.mjs && node scripts/prepare-build.mjs",
     "check:titles": "node scripts/commit-titles.mjs",
     "typecheck": "tsc --noEmit",
     "build": "node scripts/build.mjs",
     "test": "vitest run",
     "bench": "node scripts/bench.mjs",
     "check:package": "node scripts/check-package.mjs",
+    "check:hook": "node scripts/check-hook.mjs",
     "conformance:claude": "node conformance/claude.ts",
     "conformance:codex": "node conformance/codex.ts",
     "conformance:cursor": "node conformance/cursor.ts",
