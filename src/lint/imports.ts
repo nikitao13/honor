@@ -1,6 +1,6 @@
 import { byCodeUnit, join, parent } from '../core/paths.ts';
 import type { ContextUnit } from '../core/types.ts';
-import { factsOf, inRepo, onDisk, type Ref, refsIn } from './read.ts';
+import { factsOf, inRepo, onDisk, type Ref, refsIn, slotOf } from './read.ts';
 import type { Finding, Repo, Run } from './types.ts';
 
 const DOCUMENT = /\.(?:md|mdx|mdc|markdown|txt|rst|adoc|asciidoc)$/i;
@@ -69,8 +69,12 @@ function forImport(repo: Repo, run: Run, unit: ContextUnit, refs: (absolute: str
 
 function notExpanded(repo: Repo, run: Run, unit: ContextUnit, refs: (absolute: string) => Ref[]): Finding[] {
   if (unit.status === 'DROPPED' || unit.reason.code === 'remote-url') return [];
+  // A file that the tool reads only for another tool is that tool's business, unless this tool is the one asked about.
+  if (repo.specs.length > 1 && slotOf(run.spec, unit)?.foreign) return [];
+  // A tool that loads the file on its own loses nothing when the reference stays text.
+  const loads = new Set(run.result.units.filter((u) => u.status === 'LOADED' || u.status === 'TRUNCATED').map((u) => onDisk(repo, run, u.path)));
   return refs(onDisk(repo, run, unit.path))
-    .filter((ref) => inRepo(repo, ref.to) && repo.env.fs.stat(ref.to) === 'file')
+    .filter((ref) => inRepo(repo, ref.to) && repo.env.fs.stat(ref.to) === 'file' && !loads.has(ref.to))
     .map((ref) => ({
       rule: 'HN205', tool: run.spec.id, path: unit.path, line: ref.line, key: `${unit.path}:${ref.line}:${ref.written}`, launchDir: '.', facts: [],
       message: `${ref.written} stays literal text`, next: 'repeat what matters in this file',

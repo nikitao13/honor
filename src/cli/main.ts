@@ -35,7 +35,6 @@ class Failure extends Error {
 }
 const usage = (message: string): Failure => new Failure(EXIT.usage, message);
 
-const PLANNED_TOOLS = ['cursor'];
 const COMMANDS = ['compile', 'why', 'check', 'budget'];
 
 /** Flags that only one command understands. */
@@ -173,7 +172,7 @@ function chooseTools(list: string): ToolSpec[] {
   for (const id of ids) {
     if (specs.some((s) => s.id === id)) continue;
     const available = specs.map((s) => s.id).join(', ');
-    throw usage(PLANNED_TOOLS.includes(id) ? `${id} is not supported yet; available: ${available}` : `unknown tool ${id}; available: ${available}`);
+    throw usage(`unknown tool ${id}; available: ${available}`);
   }
   return specs.filter((s) => ids.has(s.id));
 }

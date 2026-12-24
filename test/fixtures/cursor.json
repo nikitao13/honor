@@ -1,0 +1,97 @@
+{
+  "rule switches": {
+    "files": {
+      ".cursor/rules/always.mdc": "---\nalwaysApply: true\n---\nALWAYS\n",
+      ".cursor/rules/globbed.mdc": "---\nglobs: \"src/**\"\nalwaysApply: false\n---\nGLOB\n",
+      ".cursor/rules/described.mdc": "---\ndescription: Use for tests\nalwaysApply: false\n---\nDESC\n",
+      ".cursor/rules/manual.mdc": "---\nalwaysApply: false\n---\nMANUAL\n",
+      ".cursor/rules/plain.mdc": "PLAIN\n",
+      "AGENTS.md": "A\n"
+    },
+    "offline": true,
+    "expect": [
+      "LOADED .cursor/rules/always.mdc on-walk",
+      "LOADED AGENTS.md on-walk",
+      "CONDITIONAL .cursor/rules/described.mdc agent-decides",
+      "CONDITIONAL .cursor/rules/globbed.mdc needs-target",
+      "CONDITIONAL .cursor/rules/manual.mdc manual-only",
+      "CONDITIONAL .cursor/rules/plain.mdc manual-only"
+    ]
+  },
+  "globs match the target": {
+    "files": {
+      ".cursor/rules/g.mdc": "---\nglobs: src/**/*.ts\n---\nG\n",
+      "src/a.ts": "x\n"
+    },
+    "target": "src/a.ts",
+    "offline": true,
+    "expect": [
+      "LOADED .cursor/rules/g.mdc glob-match"
+    ]
+  },
+  "alwaysApply beats globs": {
+    "files": {
+      ".cursor/rules/g.mdc": "---\nglobs: src/**\nalwaysApply: true\n---\nG\n"
+    },
+    "offline": true,
+    "expect": [
+      "LOADED .cursor/rules/g.mdc on-walk"
+    ]
+  },
+  "rule that Claude Code scopes with paths": {
+    "files": {
+      ".cursor/rules/p.mdc": "---\npaths: src/**\n---\nP\n"
+    },
+    "offline": true,
+    "expect": [
+      "CONDITIONAL .cursor/rules/p.mdc manual-only"
+    ]
+  },
+  "plain md in the rules folder": {
+    "files": {
+      ".cursor/rules/a.md": "A\n",
+      ".cursor/rules/b.mdc": "---\nalwaysApply: true\n---\nB\n"
+    },
+    "offline": true,
+    "expect": [
+      "LOADED .cursor/rules/b.mdc on-walk"
+    ]
+  },
+  "nested AGENTS.md and rules": {
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "pkg/AGENTS.md": "PKG\n",
+      "pkg/.cursor/rules/r.mdc": "---\nalwaysApply: true\n---\nR\n"
+    },
+    "cwd": "pkg",
+    "offline": true,
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED pkg/.cursor/rules/r.mdc on-walk",
+      "LOADED pkg/AGENTS.md on-walk"
+    ]
+  },
+  "nested files wait for a read below the launch directory": {
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "pkg/AGENTS.md": "PKG\n",
+      "pkg/.cursor/rules/r.mdc": "---\nalwaysApply: true\n---\nR\n"
+    },
+    "target": "pkg/a.ts",
+    "offline": true,
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED pkg/.cursor/rules/r.mdc on-read",
+      "LOADED pkg/AGENTS.md on-read"
+    ]
+  },
+  "blank AGENTS.md": {
+    "files": {
+      "AGENTS.md": "  \n\n"
+    },
+    "offline": true,
+    "expect": [
+      "DROPPED AGENTS.md blank"
+    ]
+  }
+}

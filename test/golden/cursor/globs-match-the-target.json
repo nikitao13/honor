@@ -1,0 +1,82 @@
+{
+  "tool": {
+    "id": "cursor",
+    "name": "Cursor",
+    "verifiedVersion": "not run"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": "src/a.ts",
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "rules:.cursor/rules/g.mdc",
+      "path": ".cursor/rules/g.mdc",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 0,
+      "reason": {
+        "code": "glob-match",
+        "kind": "loaded",
+        "params": {
+          "patterns": "src/**/*.ts"
+        },
+        "facts": [
+          "globs"
+        ]
+      },
+      "file": {
+        "bytes": 29,
+        "estTokens": 8
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 27,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 27,
+          "end": 29,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "onRead": {
+      "bytes": 2,
+      "estTokens": 1
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "user rules and team rules, which are set in the app or a dashboard",
+    "a legacy .cursorrules file, which the rules page does not mention",
+    "plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads",
+    "the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model"
+  ],
+  "assumptions": [
+    "A-CU-2"
+  ]
+}

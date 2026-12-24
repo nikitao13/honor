@@ -28,6 +28,8 @@ export function explain(unit: ContextUnit, tool: string): string | null {
     case 'on-read': return unit.status === 'LOADED' ? 'loads when the target is read' : `loads when ${tool} reads a file in ${params.dir}/`;
     case 'glob-match': return `loads when the target is read: it matches ${params.patterns}`;
     case 'needs-target': return `loads when ${tool} reads a file matching ${params.patterns}`;
+    case 'agent-decides': return `the model chooses whether to read it from its description; ${tool} never adds it by itself`;
+    case 'manual-only': return `${tool} adds it only when someone @-mentions it; it has no globs and is not always applied`;
     case 'needs-approval': return `${cameFrom}; it is outside the launch folder, so ${tool} asks first`;
     case 'cut-on-read': {
       const cut = unit.truncation!;
@@ -45,6 +47,7 @@ export function explain(unit: ContextUnit, tool: string): string | null {
     case 'disabled': return params.env ? `by design: turned off by $${params.env}` : `by design: this is turned off in your ${tool} config`;
     case 'other-file-present': return `by design: ${tool} skips this because ${params.winner} exists`;
     case 'glob-no-match': return `by design: the target does not match ${params.patterns}`;
+    case 'gitignored': return `by design: .gitignore lists it, so ${tool} skips it`;
     case 'excluded': return `by design: excluded in your ${tool} config`;
     case 'already-loaded': return `by design: the same file as ${params.winner}`;
     case 'main-checkout': return 'by design: belongs to the main checkout, and this is a worktree inside it';

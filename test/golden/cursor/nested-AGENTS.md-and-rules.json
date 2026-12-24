@@ -1,0 +1,148 @@
+{
+  "tool": {
+    "id": "cursor",
+    "name": "Cursor",
+    "verifiedVersion": "not run"
+  },
+  "scenario": {
+    "launchDir": "pkg",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "agents-md:AGENTS.md",
+      "path": "AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 5,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:pkg/.cursor/rules/r.mdc",
+      "path": "pkg/.cursor/rules/r.mdc",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 28,
+        "estTokens": 7
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 26,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 26,
+          "end": 28,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "agents-md:pkg/AGENTS.md",
+      "path": "pkg/AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 2,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 4,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 11,
+      "estTokens": 4
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "user rules and team rules, which are set in the app or a dashboard",
+    "a legacy .cursorrules file, which the rules page does not mention",
+    "plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads",
+    "the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model"
+  ],
+  "assumptions": [
+    "A-CU-4"
+  ]
+}

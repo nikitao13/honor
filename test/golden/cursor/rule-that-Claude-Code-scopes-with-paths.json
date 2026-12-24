@@ -1,0 +1,78 @@
+{
+  "tool": {
+    "id": "cursor",
+    "name": "Cursor",
+    "verifiedVersion": "not run"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "rules:.cursor/rules/p.mdc",
+      "path": ".cursor/rules/p.mdc",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "manual-only",
+        "kind": "conditional",
+        "params": {},
+        "facts": [
+          "rule-gate"
+        ]
+      },
+      "file": {
+        "bytes": 24,
+        "estTokens": 6
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 22,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 22,
+          "end": 24,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 24,
+      "estTokens": 6
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "user rules and team rules, which are set in the app or a dashboard",
+    "a legacy .cursorrules file, which the rules page does not mention",
+    "plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads",
+    "the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model"
+  ],
+  "assumptions": []
+}

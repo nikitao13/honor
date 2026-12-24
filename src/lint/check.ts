@@ -1,3 +1,4 @@
+import { spelled } from '../core/spelling.ts';
 import { cachedFs } from '../core/cached-fs.ts';
 import { compile, emptyTrace } from '../core/compile.ts';
 import { type FileIndex, indexFiles, share } from '../core/file-index.ts';
@@ -48,7 +49,7 @@ export function check(given: Environment, specs: ToolSpec[], options: { root: st
   const reported = new Set(runs.flatMap((r) => r.trace.config.map((c) => c.note)));
   const files = new Set(runs.flatMap((run) => run.result.units
     .filter((u) => u.reason.code !== 'missing' && u.reason.code !== 'remote-url')
-    .map((u) => onDisk(repo, run, u.path))));
+    .map((u) => spelled(env.fs, onDisk(repo, run, u.path)))));
   return {
     launchDirs: [only ?? '.', ...others],
     diagnostics: diagnose(findings, specs.map((s) => s.id)),

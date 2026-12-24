@@ -56,6 +56,22 @@ describe('compile text', () => {
                        cut at line 442 of 590: 32,768 B cap, 28,900 B already used
         not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
 
+      CURSOR                                            always 34,100 B  ~8,525 tok
+        ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
+        ● LOADED       project  services/billing/AGENTS.md         5,200 B   ~1,300
+        not checked: user rules and team rules, which are set in the app or a dashboard
+        not checked: a legacy .cursorrules file, which the rules page does not mention
+        not checked: plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads
+        not checked: the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model
+
+      GROK BUILD CLI                                    always 34,100 B  ~8,525 tok
+        ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
+        ● LOADED       project  services/billing/AGENTS.md         5,200 B   ~1,300
+        not checked: rules in .cursor/rules that load when the model reads a file: .mdc files, subfolders and globs; they depend on a setting and honor does not model them (https://github.com/xai-org/grok-build/blob/559751fdcec02d413e4c57c8832ab275e4f44980/crates/codegen/xai-grok-tools/src/implementations/cursor_rules_on_read.rs)
+        not checked: switches that turn a vendor off (https://github.com/xai-org/grok-build/blob/559751fdcec02d413e4c57c8832ab275e4f44980/crates/codegen/xai-grok-config/src/compat.rs), settings pushed from the server, and [paths] extra_rule_dirs in the config
+        not checked: projects the program does not trust yet, whose files it drops, and a home folder that is itself a git repo
+        not checked: the global ignore file named in git config as core.excludesFile; honor reads ~/.gitignore only
+
       OPENCODE                                          always 34,100 B  ~8,525 tok
         ● LOADED       project  services/billing/AGENTS.md         5,200 B   ~1,300
         ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
@@ -167,7 +183,6 @@ describe('exit codes', () => {
     [64, ['check', '--diff', 'claude,codex'], 'honor compile'],
     [64, ['budget', 'invoice.py'], 'no target'],
     [64, ['compile', 'a', 'b'], 'one target'],
-    [64, ['compile', '--tool', 'cursor'], 'not supported yet'],
     [64, ['compile', '--tool', 'vim'], 'vim'],
     [64, ['compile', '--scope', 'mine'], 'mine'],
     [64, ['compile', '--color', 'red'], 'red'],
