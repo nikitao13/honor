@@ -1,0 +1,110 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "claude-md:CLAUDE.md",
+      "path": "CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 124,
+        "estTokens": 31
+      },
+      "loaded": {
+        "bytes": 93,
+        "estTokens": 24
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 2,
+          "fate": "stripped"
+        },
+        {
+          "start": 2,
+          "end": 9,
+          "startLine": 3,
+          "endLine": 4,
+          "fate": "loaded"
+        },
+        {
+          "start": 9,
+          "end": 24,
+          "startLine": 5,
+          "endLine": 6,
+          "fate": "stripped"
+        },
+        {
+          "start": 24,
+          "end": 72,
+          "startLine": 7,
+          "endLine": 12,
+          "fate": "loaded"
+        },
+        {
+          "start": 72,
+          "end": 82,
+          "startLine": 13,
+          "endLine": 13,
+          "fate": "stripped"
+        },
+        {
+          "start": 82,
+          "end": 120,
+          "startLine": 13,
+          "endLine": 19,
+          "fate": "loaded"
+        },
+        {
+          "start": 120,
+          "end": 124,
+          "startLine": 19,
+          "endLine": 20,
+          "fate": "stripped"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 93,
+      "estTokens": 24
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": []
+}

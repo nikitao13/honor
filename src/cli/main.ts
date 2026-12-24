@@ -25,7 +25,7 @@ class Failure extends Error {
 }
 const usage = (message: string): Failure => new Failure(EXIT.usage, message);
 
-const PLANNED_TOOLS = ['claude', 'cursor', 'opencode', 'pi'];
+const PLANNED_TOOLS = ['cursor', 'opencode'];
 const PLANNED_COMMANDS = ['check', 'why', 'budget'];
 
 const HELP = `honor shows which agent instructions each coding tool really loads.

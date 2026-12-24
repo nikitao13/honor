@@ -1,0 +1,75 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "claude-md:CLAUDE.md",
+      "path": "CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 240000,
+        "estTokens": 60000
+      },
+      "loaded": {
+        "bytes": 239999,
+        "estTokens": 60000
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 239999,
+          "startLine": 1,
+          "endLine": 22828,
+          "fate": "loaded"
+        },
+        {
+          "start": 239999,
+          "end": 240000,
+          "startLine": 22828,
+          "endLine": 22828,
+          "fate": "stripped"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 239999,
+      "estTokens": 60000
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": []
+}

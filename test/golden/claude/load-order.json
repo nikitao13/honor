@@ -1,0 +1,414 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": "pkg",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "user:~/.claude/CLAUDE.md",
+      "path": "~/.claude/CLAUDE.md",
+      "outsideRepo": true,
+      "scope": "user",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "user-file",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "user-file"
+        ]
+      },
+      "file": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 4,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "user-rules:~/.claude/rules/u.md",
+      "path": "~/.claude/rules/u.md",
+      "outsideRepo": true,
+      "scope": "user",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "user-file",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "claude-md:CLAUDE.md",
+      "path": "CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 2,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 4,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "dot-claude-md:.claude/CLAUDE.md",
+      "path": ".claude/CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 3,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 3,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/a.md",
+      "path": ".claude/rules/a.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 4,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/b.md",
+      "path": ".claude/rules/b.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 5,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "local:CLAUDE.local.md",
+      "path": "CLAUDE.local.md",
+      "outsideRepo": false,
+      "scope": "local",
+      "status": "LOADED",
+      "when": "start",
+      "order": 6,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 5,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "claude-md:pkg/CLAUDE.md",
+      "path": "pkg/CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 7,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 3,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "local:pkg/CLAUDE.local.md",
+      "path": "pkg/CLAUDE.local.md",
+      "outsideRepo": false,
+      "scope": "local",
+      "status": "LOADED",
+      "when": "start",
+      "order": 8,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/cond.md",
+      "path": ".claude/rules/cond.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "needs-target",
+        "kind": "conditional",
+        "params": {
+          "patterns": "src"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 29,
+        "estTokens": 8
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 29,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "unloaded"
+        }
+      ]
+    },
+    {
+      "id": "agents-md:AGENTS.md",
+      "path": "AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "other-file-present",
+        "kind": "by-design",
+        "params": {
+          "winner": "CLAUDE.md"
+        },
+        "facts": [
+          "agents-fallback"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 39,
+      "estTokens": 12
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 29,
+      "estTokens": 8
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": [
+    "A-CC-1"
+  ]
+}

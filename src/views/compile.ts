@@ -10,11 +10,22 @@ const INDENT = ' '.repeat(17);
 /** Null when the status already says everything. */
 function explain(unit: ContextUnit, tool: string): string | null {
   const { code, params } = unit.reason;
+  const from = unit.importedFrom;
+  const cameFrom = from && `imported by ${from.path}, line ${from.line}`;
   const cap = () => `${bytes(Number(params.max))} cap, ${bytes(Number(params.usedBefore))} already used`;
   switch (code) {
     case 'user-file':
     case 'on-walk':
-      return null;
+      return cameFrom ?? null;
+    case 'imported': return `${cameFrom}${unit.status === 'CONDITIONAL' ? ', and loads only when that file does' : ''}`;
+    case 'on-read': return unit.status === 'LOADED' ? 'loads when the target is read' : `loads when ${tool} reads a file in ${params.dir}/`;
+    case 'glob-match': return `loads when the target is read: it matches ${params.patterns}`;
+    case 'needs-target': return `loads when ${tool} reads a file matching ${params.patterns}`;
+    case 'needs-approval': return `${cameFrom}; it is outside the launch folder, so ${tool} asks first`;
+    case 'cut-on-read': {
+      const cut = unit.truncation!;
+      return `cut near line ${count(cut.cutLine)} of ${count(cut.totalLines)}: ${tool} keeps at most ${count(cut.max)} characters of a file loaded this way`;
+    }
     case 'cut': {
       const cut = unit.truncation!;
       return `cut at line ${count(cut.cutLine)} of ${count(cut.totalLines)}: ${cap()}${cut.splitsCharacter ? '; splits a character' : ''}`;
@@ -24,7 +35,16 @@ function explain(unit: ContextUnit, tool: string): string | null {
     case 'blank': return 'by design: the file is blank';
     case 'not-on-launch-path': return `by design: not on the launch path; try --cwd ${params.launchDir}`;
     case 'untrusted': return `by design: your ${tool} config marks this project as untrusted`;
-    case 'disabled': return `by design: project files are turned off in your ${tool} config`;
+    case 'disabled': return `by design: this is turned off in your ${tool} config`;
+    case 'other-file-present': return `by design: ${tool} skips this because ${params.winner} exists`;
+    case 'glob-no-match': return `by design: the target does not match ${params.patterns}`;
+    case 'excluded': return `by design: excluded in your ${tool} config`;
+    case 'already-loaded': return `by design: the same file as ${params.winner}`;
+    case 'main-checkout': return 'by design: belongs to the main checkout, and this is a worktree inside it';
+    case 'file-type': return `by design: ${cameFrom}, but ${tool} does not import .${params.ending} files`;
+    case 'missing': return `lost: ${cameFrom}, but it does not exist`;
+    case 'too-deep': return `lost: ${cameFrom}, more than ${params.max} imports deep`;
+    case 'oversize': return `lost: larger than ${bytes(Number(params.max))}, so ${tool} skips it`;
     case 'blank-shadow': return `lost: hidden by ${params.winner}, which is blank`;
     case 'over-budget': return `lost: ${cap()}`;
     case 'unreadable': return 'lost: the file cannot be read';
@@ -49,7 +69,7 @@ export function compileText(results: { spec: ToolSpec; result: CompiledContext }
     const rows = result.units.map((unit) => {
       const status = `${SYMBOLS[unit.status][style.ascii ? 1 : 0]} ${unit.status.padEnd(12)}`;
       const shown = unit.order === null ? unit.file : unit.loaded;
-      const size = unit.status === 'TRUNCATED' ? `${count(shown.bytes)} of ${bytes(unit.file.bytes)}` : bytes(shown.bytes);
+      const size = unit.reason.code === 'missing' ? '-' : unit.status === 'TRUNCATED' ? `${count(shown.bytes)} of ${bytes(unit.file.bytes)}` : bytes(shown.bytes);
       const estimate = unit.status === 'DROPPED' ? '-' : tokens(shown.estTokens);
       return { unit, status, path: clean(unit.path), size, estimate };
     });
@@ -59,13 +79,14 @@ export function compileText(results: { spec: ToolSpec; result: CompiledContext }
     const estimateWidth = width((r) => r.estimate, 7);
 
     const name = result.tool.name.toUpperCase();
-    const { always } = result.totals;
-    const total = `always ${bytes(always.bytes)}  ${tokens(always.estTokens)} tok`;
+    const { always, onRead } = result.totals;
+    const reading = onRead.bytes > 0 ? `, target adds ${bytes(onRead.bytes)}` : '';
+    const total = `always ${bytes(always.bytes)}  ${tokens(always.estTokens)} tok${reading}`;
     const rowWidth = 2 + 14 + 1 + 9 + pathWidth + 2 + sizeWidth + 2 + estimateWidth;
     lines.push('', paint(style, 'bold', name) + ' '.repeat(Math.max(2, rowWidth - name.length - total.length)) + total);
 
     if (rows.length === 0) {
-      lines.push(`  nothing found; looks for ${spec.slots.flatMap((s) => s.names).join(', ')}`);
+      lines.push(`  nothing found; looks for ${spec.slots.flatMap((s) => (s.folder ? [`${s.folder.path}/*${s.folder.ending}`] : s.names)).join(', ')}`);
     }
     for (const { unit, status, path, size, estimate } of rows) {
       lines.push(
@@ -73,6 +94,14 @@ export function compileText(results: { spec: ToolSpec; result: CompiledContext }
       );
       const why = explain(unit, result.tool.name);
       if (why) lines.push(INDENT + paint(style, 'dim', clean(why)));
+      if (unit.caveat) {
+        const { chars, min, max } = unit.caveat.params;
+        lines.push(INDENT + paint(style, 'dim', `may be cut: it has ${count(chars!)} characters, and the limit is ${count(min!)} to ${count(max!)} depending on the model`));
+      }
+    }
+    for (const id of result.assumptions) {
+      const fact = Object.values(spec.facts).find((f) => f.assumption === id)!;
+      lines.push(`  assumed (${id}): ${clean(fact.claim)}`);
     }
     for (const note of result.notes) lines.push(`  note: ${clean(note)}`);
     for (const what of result.notInspectable) lines.push(`  not checked: ${clean(what)}`);

@@ -16,6 +16,7 @@
       "outsideRepo": true,
       "scope": "user",
       "status": "LOADED",
+      "when": "start",
       "order": 0,
       "reason": {
         "code": "user-file",
@@ -56,6 +57,7 @@
       "outsideRepo": false,
       "scope": "project",
       "status": "LOADED",
+      "when": "start",
       "order": 1,
       "reason": {
         "code": "on-walk",
@@ -96,6 +98,10 @@
     "always": {
       "bytes": 72767,
       "estTokens": 18192
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
     },
     "conditional": {
       "bytes": 0,

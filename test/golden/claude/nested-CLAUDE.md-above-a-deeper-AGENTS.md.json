@@ -1,0 +1,106 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": "pkg/deep/x.txt",
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "claude-md:pkg/CLAUDE.md",
+      "path": "pkg/CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 0,
+      "reason": {
+        "code": "on-read",
+        "kind": "loaded",
+        "params": {
+          "dir": "pkg"
+        },
+        "facts": [
+          "on-read"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "agents-md:pkg/deep/AGENTS.md",
+      "path": "pkg/deep/AGENTS.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 1,
+      "reason": {
+        "code": "on-read",
+        "kind": "loaded",
+        "params": {
+          "dir": "pkg/deep"
+        },
+        "facts": [
+          "on-read"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "onRead": {
+      "bytes": 4,
+      "estTokens": 2
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": []
+}

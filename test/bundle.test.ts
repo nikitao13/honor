@@ -26,7 +26,7 @@ test('the shipped file runs', () => {
     writeFileSync(file, code);
     const { CODEX_HOME: _, CI: __, ...env } = process.env;
     const run = (...args: string[]) => spawnSync(process.execPath, [file, ...args], { cwd: repo, encoding: 'utf8', env: { ...env, HOME: home, USERPROFILE: home } });
-    const good = run('compile', '--json');
+    const good = run('compile', '--tool', 'codex', '--json');
     expect(good.stderr).toBe('');
     expect(good.status).toBe(0);
     expect(JSON.parse(good.stdout).contexts[0].units.map((u: { path: string }) => u.path)).toEqual(['~/.codex/AGENTS.md', 'AGENTS.md']);

@@ -1,0 +1,83 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": "pkg/x.txt",
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "claude-md:pkg/CLAUDE.md",
+      "path": "pkg/CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 0,
+      "reason": {
+        "code": "on-read",
+        "kind": "loaded",
+        "params": {
+          "dir": "pkg"
+        },
+        "facts": [
+          "on-read"
+        ]
+      },
+      "file": {
+        "bytes": 60000,
+        "estTokens": 15000
+      },
+      "loaded": {
+        "bytes": 60000,
+        "estTokens": 15000
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 60000,
+          "startLine": 1,
+          "endLine": 6111,
+          "fate": "loaded"
+        }
+      ],
+      "caveat": {
+        "code": "may-be-cut",
+        "params": {
+          "chars": 60000,
+          "min": 40000,
+          "max": 200000
+        },
+        "facts": [
+          "on-read-cut"
+        ]
+      }
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "onRead": {
+      "bytes": 60000,
+      "estTokens": 15000
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": [
+    "A-CC-4"
+  ]
+}

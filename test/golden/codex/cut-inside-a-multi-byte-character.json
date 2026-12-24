@@ -16,6 +16,7 @@
       "outsideRepo": false,
       "scope": "project",
       "status": "LOADED",
+      "when": "start",
       "order": 0,
       "reason": {
         "code": "on-walk",
@@ -49,6 +50,7 @@
       "outsideRepo": false,
       "scope": "project",
       "status": "TRUNCATED",
+      "when": "start",
       "order": 1,
       "reason": {
         "code": "cut",
@@ -110,6 +112,10 @@
     "always": {
       "bytes": 32768,
       "estTokens": 8192
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
     },
     "conditional": {
       "bytes": 0,

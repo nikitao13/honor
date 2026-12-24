@@ -16,6 +16,7 @@
       "outsideRepo": true,
       "scope": "user",
       "status": "LOADED",
+      "when": "start",
       "order": 0,
       "reason": {
         "code": "user-file",
@@ -56,6 +57,7 @@
       "outsideRepo": false,
       "scope": "project",
       "status": "LOADED",
+      "when": "start",
       "order": 1,
       "reason": {
         "code": "on-walk",
@@ -89,6 +91,7 @@
       "outsideRepo": false,
       "scope": "project",
       "status": "LOADED",
+      "when": "start",
       "order": 2,
       "reason": {
         "code": "on-walk",
@@ -122,6 +125,7 @@
       "outsideRepo": false,
       "scope": "project",
       "status": "LOADED",
+      "when": "start",
       "order": 3,
       "reason": {
         "code": "on-walk",
@@ -155,6 +159,7 @@
       "outsideRepo": false,
       "scope": "nested",
       "status": "CONDITIONAL",
+      "when": null,
       "order": null,
       "reason": {
         "code": "needs-launch-dir",
@@ -197,6 +202,10 @@
     "always": {
       "bytes": 15,
       "estTokens": 6
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
     },
     "conditional": {
       "bytes": 2,

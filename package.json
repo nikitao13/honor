@@ -17,14 +17,22 @@
     "typecheck": "tsc --noEmit",
     "build": "node scripts/build.mjs",
     "test": "vitest run",
-    "conformance": "node conformance/codex.ts"
+    "conformance:claude": "node conformance/claude.ts",
+    "conformance:codex": "node conformance/codex.ts",
+    "conformance:pi": "node conformance/pi.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/picomatch": "^4.0.3",
     "esbuild": "^0.28.2",
     "fast-check": "^5.0.1",
+    "ignore": "^7.0.18",
+    "jsonc-parser": "^3.3.1",
+    "marked": "^18.4.4",
+    "picomatch": "^4.0.7",
     "smol-toml": "^1.9.1",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   }
 }

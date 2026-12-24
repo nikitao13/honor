@@ -1,0 +1,147 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "dot-claude-md:.claude/CLAUDE.md",
+      "path": ".claude/CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 4194304,
+        "estTokens": 1048576
+      },
+      "loaded": {
+        "bytes": 4194303,
+        "estTokens": 1048576
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 4194303,
+          "startLine": 1,
+          "endLine": 358784,
+          "fate": "loaded"
+        },
+        {
+          "start": 4194303,
+          "end": 4194304,
+          "startLine": 358784,
+          "endLine": 358784,
+          "fate": "stripped"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/a.md",
+      "path": ".claude/rules/a.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 1,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 1,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 1,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "claude-md:CLAUDE.md",
+      "path": "CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "oversize",
+        "kind": "loss",
+        "params": {
+          "max": 4194304
+        },
+        "facts": [
+          "oversize"
+        ]
+      },
+      "file": {
+        "bytes": 4194305,
+        "estTokens": 1048577
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 4194305,
+          "startLine": 1,
+          "endLine": 358785,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 4194304,
+      "estTokens": 1048577
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": [
+    "A-CC-1"
+  ]
+}

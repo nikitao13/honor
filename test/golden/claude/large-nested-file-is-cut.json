@@ -1,0 +1,90 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": "pkg/x.txt",
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "claude-md:pkg/CLAUDE.md",
+      "path": "pkg/CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "TRUNCATED",
+      "when": "on-read",
+      "order": 0,
+      "reason": {
+        "code": "cut-on-read",
+        "kind": "loss",
+        "params": {
+          "max": 200000
+        },
+        "facts": [
+          "on-read-cut"
+        ]
+      },
+      "file": {
+        "bytes": 240000,
+        "estTokens": 60000
+      },
+      "loaded": {
+        "bytes": 199995,
+        "estTokens": 49999
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 199995,
+          "startLine": 1,
+          "endLine": 19191,
+          "fate": "loaded"
+        },
+        {
+          "start": 199995,
+          "end": 240000,
+          "startLine": 19192,
+          "endLine": 22828,
+          "fate": "cut"
+        }
+      ],
+      "truncation": {
+        "limitId": "on-read",
+        "unit": "chars",
+        "max": 200000,
+        "usedBefore": 0,
+        "keptBytes": 199995,
+        "lostBytes": 40005,
+        "cutLine": 19192,
+        "totalLines": 22828,
+        "splitsCharacter": false
+      }
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "onRead": {
+      "bytes": 199995,
+      "estTokens": 49999
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": [
+    "A-CC-4"
+  ]
+}

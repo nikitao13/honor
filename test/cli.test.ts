@@ -44,12 +44,22 @@ describe('compile text', () => {
     expect(out).toMatchInlineSnapshot(`
       "repo   started at: services/billing   target: services/billing/invoice.py   scope: all
 
+      CLAUDE CODE                                       always 34,098 B  ~8,525 tok
+        ● LOADED       project  AGENTS.md                         28,899 B   ~7,225
+        ● LOADED       project  services/billing/AGENTS.md         5,199 B   ~1,300
+        not checked: auto memory, files from --add-dir, and instructions set by an organisation
+
       CODEX                                                   always 32,774 B  ~8,194 tok
         ● LOADED       user     ~/.codex/AGENTS.md                           6 B       ~2
         ● LOADED       project  AGENTS.md                               28,900 B   ~7,225
         ▲ TRUNCATED    project  services/billing/AGENTS.md      3,868 of 5,200 B     ~967
                        cut at line 442 of 590: 32,768 B cap, 28,900 B already used
         not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
+
+      PI                                                always 34,100 B  ~8,525 tok
+        ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
+        ● LOADED       project  services/billing/AGENTS.md         5,200 B   ~1,300
+        not checked: .pi/SYSTEM.md and .pi/APPEND_SYSTEM.md, which load only once Pi trusts the project
 
       ~tok = bytes / 4, an estimate. Bytes are exact.
       "
@@ -144,7 +154,7 @@ describe('exit codes', () => {
     [64, ['check'], 'not available yet'],
     [64, ['compile', '--diff', 'a,b'], '--diff'],
     [64, ['compile', 'a', 'b'], 'one target'],
-    [64, ['compile', '--tool', 'claude'], 'not supported yet'],
+    [64, ['compile', '--tool', 'opencode'], 'not supported yet'],
     [64, ['compile', '--tool', 'vim'], 'vim'],
     [64, ['compile', '--scope', 'mine'], 'mine'],
     [64, ['compile', '--color', 'red'], 'red'],

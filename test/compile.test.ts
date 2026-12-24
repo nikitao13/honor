@@ -3,27 +3,47 @@ import { describe, expect, test } from 'vitest';
 import { compile } from '../src/core/compile.ts';
 import type { CompiledContext, Platform } from '../src/core/types.ts';
 import { codex } from '../src/specs/codex.ts';
-import { type Case, cases, inMemory } from './harness.ts';
+import { specs } from '../src/specs/index.ts';
+import { type Case, cases, casesFor, inMemory } from './harness.ts';
 
-const run = (c: Case, platform?: Platform): CompiledContext => {
+const run = (c: Case, platform?: Platform, spec = codex): CompiledContext => {
   const { env, scenario } = inMemory(c, platform);
-  return compile(env, codex, scenario);
+  return compile(env, spec, scenario);
 };
 const summary = (r: CompiledContext): string[] =>
   r.units.map((u) => `${u.status} ${u.path} ${u.reason.code} ${u.loaded.bytes}`);
 const named = (name: string): Case => cases.find(([n]) => n === name)![1];
 
-describe('codex fixtures', () => {
-  test.each(cases)('%s', async (name, c) => {
-    const result = run(c);
-    expect(summary(result)).toEqual(c.expect);
-    await expect(JSON.stringify(result, null, 2) + '\n').toMatchFileSnapshot(`golden/codex/${name.replaceAll(' ', '-')}.json`);
+test.each(specs.flatMap((s) => casesFor[s.id]!.map(([name, c]) => [s.id, name, s, c] as const)))('%s segments cover each file: %s', (_, __, spec, c) => {
+  for (const unit of run(c, 'linux', spec).units) {
+    let at = 0;
+    for (const segment of unit.segments) {
+      expect(segment.start).toBe(at);
+      expect(segment.end).toBeGreaterThan(at);
+      at = segment.end;
+    }
+    expect(at).toBe(unit.file.bytes);
+  }
+});
+
+test('every tool with fixtures has a spec', () => {
+  expect(specs.map((s) => s.id).sort()).toEqual(Object.keys(casesFor).sort());
+});
+
+describe.each(specs.map((s) => [s.id, s] as const))('%s fixtures', (id, spec) => {
+  test.each(casesFor[id]!)('%s', async (name, c) => {
+    const result = run(c, 'linux', spec);
+    // An expectation may leave out the byte count; the golden file always has it.
+    const actual = summary(result).map((line, i) => (/ \d+$/.test(c.expect[i] ?? '') ? line : line.replace(/ \d+$/, '')));
+    expect(actual).toEqual(c.expect);
+    const file = name.replace(/[^\w.]+/g, '-');
+    await expect(JSON.stringify(result, null, 2) + '\n').toMatchFileSnapshot(`golden/${id}/${file}.json`);
   });
 
-  test.each(cases)('same result on every platform: %s', (_, c) => {
-    const linux = JSON.stringify(run(c, 'linux'));
-    expect(JSON.stringify(run(c, 'win32'))).toBe(linux);
-    expect(JSON.stringify(run(c, 'darwin'))).toBe(linux);
+  test.each(casesFor[id]!)('same result on every platform: %s', (_, c) => {
+    const linux = JSON.stringify(run(c, 'linux', spec));
+    expect(JSON.stringify(run(c, 'win32', spec))).toBe(linux);
+    expect(JSON.stringify(run(c, 'darwin', spec))).toBe(linux);
   });
 });
 
@@ -106,7 +126,7 @@ describe('details', () => {
 
   test('totals add up', () => {
     const { totals } = run(named('three-level walk loads root first'));
-    expect(totals).toEqual({ always: { bytes: 15, estTokens: 6 }, conditional: { bytes: 2, estTokens: 1 } });
+    expect(totals).toEqual({ always: { bytes: 15, estTokens: 6 }, onRead: { bytes: 0, estTokens: 0 }, conditional: { bytes: 2, estTokens: 1 } });
   });
 
   test('never emits an absolute path', () => {
