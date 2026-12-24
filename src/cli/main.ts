@@ -3,8 +3,10 @@ import pkg from '../../package.json' with { type: 'json' };
 import { compile } from '../core/compile.ts';
 import { ancestors, basename, isOutside, join, parent, relative } from '../core/paths.ts';
 import type { Environment, Scenario, ToolSpec } from '../core/types.ts';
+import { why } from '../core/why.ts';
 import { specs } from '../specs/index.ts';
 import { compileText } from '../views/compile.ts';
+import { whyJson, whyText } from '../views/why.ts';
 
 export interface Io extends Environment {
   cwd: string;
@@ -14,7 +16,7 @@ export interface Io extends Environment {
   err(text: string): void;
 }
 
-const EXIT = { ok: 0, usage: 64, noInput: 66, internal: 70 } as const;
+const EXIT = { ok: 0, noMatch: 3, usage: 64, noInput: 66, internal: 70 } as const;
 
 class Failure extends Error {
   readonly code: number;
@@ -26,12 +28,13 @@ class Failure extends Error {
 const usage = (message: string): Failure => new Failure(EXIT.usage, message);
 
 const PLANNED_TOOLS = ['cursor', 'opencode'];
-const PLANNED_COMMANDS = ['check', 'why', 'budget'];
+const PLANNED_COMMANDS = ['check', 'budget'];
 
 const HELP = `honor shows which agent instructions each coding tool really loads.
 
 Usage
-  honor compile [target] [options]
+  honor compile [target] [options]      list what each tool loads, and why the rest is left out
+  honor why <text> [target] [options]   find a rule and see which tools get it
 
   target             a file or folder being worked on
 
@@ -46,13 +49,14 @@ Options
   --ascii            use plain ASCII symbols
   --version, --help
 
-Exit codes: 0 ok, 64 bad arguments, 66 path not found, 70 internal error
+Exit codes: 0 ok, 3 why found no match, 64 bad arguments, 66 path not found, 70 internal error
 `;
 
 export function main(argv: string[], io: Io): number {
   try {
-    io.out(run(argv, io));
-    return EXIT.ok;
+    const { text, code } = run(argv, io);
+    io.out(text);
+    return code;
   } catch (error) {
     const code = error instanceof Failure ? error.code : EXIT.internal;
     const message = error instanceof Error ? error.message : String(error);
@@ -62,32 +66,38 @@ export function main(argv: string[], io: Io): number {
   }
 }
 
+const ok = (text: string) => ({ text, code: EXIT.ok });
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
-function run(argv: string[], io: Io): string {
+function run(argv: string[], io: Io): { text: string; code: number } {
   const { values, positionals } = parse(argv);
-  if (values.version) return `${pkg.version}\n`;
-  if (values.help) return HELP;
+  if (values.version) return ok(`${pkg.version}\n`);
+  if (values.help) return ok(HELP);
 
-  const [command, target, ...rest] = positionals;
+  const [command, ...given] = positionals;
   if (command === undefined) throw usage('no command given; try honor compile, or honor --help');
-  if (PLANNED_COMMANDS.includes(command)) throw usage(`${command} is not available yet; this version has compile`);
-  if (command !== 'compile') throw usage(`unknown command ${command}; try honor --help`);
-  if (rest.length > 0) throw usage('compile takes at most one target');
+  if (PLANNED_COMMANDS.includes(command)) throw usage(`${command} is not available yet; this version has compile and why`);
+  if (command !== 'compile' && command !== 'why') throw usage(`unknown command ${command}; try honor --help`);
+  const query = command === 'why' ? (given.shift() ?? '') : null;
+  if (query !== null && (query.trim() === '' || /[\r\n]/.test(query))) throw usage('why needs the text to look for, on one line');
+  const [target, ...rest] = given;
+  if (rest.length > 0) throw usage(`${command} takes at most one target${query === null ? '' : '; put quotes around the text to look for'}`);
 
   const colour = oneOf('--color', values.color ?? 'auto', ['auto', 'always', 'never']);
   const tools = chooseTools(values.tool ?? 'all');
   const scenario = findScenario(io, { ...values, target });
   const results = tools.map((spec) => ({ spec, result: compile(io, spec, scenario) }));
 
-  if (values.json) {
-    return json({ schema: 1, honor: pkg.version, command, exitCode: EXIT.ok, contexts: results.map((r) => r.result) });
-  }
   const auto = io.tty && !io.env.NO_COLOR && io.env.TERM !== 'dumb';
-  return compileText(results, basename(scenario.root) || scenario.root, {
-    ascii: values.ascii ?? false,
-    colour: colour === 'always' || (colour === 'auto' && auto),
-  });
+  const style = { ascii: values.ascii ?? false, colour: colour === 'always' || (colour === 'auto' && auto) };
+  const repoName = basename(scenario.root) || scenario.root;
+  const print = (code: number, fields: object): string => json({ schema: 1, honor: pkg.version, command, exitCode: code, ...fields });
+  if (query === null) {
+    return ok(values.json ? print(EXIT.ok, { contexts: results.map((r) => r.result) }) : compileText(results, repoName, style));
+  }
+  const found = why(io, scenario, results, query);
+  const code = found.matches.length > 0 ? EXIT.ok : EXIT.noMatch;
+  return { code, text: values.json ? print(code, whyJson(found, results)) : whyText(found, query, results, repoName, style) };
 }
 
 function parse(argv: string[]) {

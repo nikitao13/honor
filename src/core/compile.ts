@@ -265,7 +265,9 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
     if (how.status === 'CONDITIONAL') {
       const reason: Reason = { code: how.code, kind: 'conditional', params: how.params, facts: how.facts };
       const caveat = how.when === 'on-read' ? mayBeCut(file) : undefined;
-      conditional.push(unit(slot, file, how.scope, 'CONDITIONAL', null, reason, { ...(importedFrom && { importedFrom }), ...(caveat && { caveat }) }));
+      // Text that would be removed can never load, so it is marked already.
+      const segments = loadedSegments(bytes!, cleaned.removedBytes).map((s): Segment => (s.fate === 'loaded' ? { ...s, fate: 'unloaded' } : s));
+      conditional.push(unit(slot, file, how.scope, 'CONDITIONAL', null, reason, { segments, ...(importedFrom && { importedFrom }), ...(caveat && { caveat }) }));
       return true;
     }
     const reason: Reason = { code: how.code, kind: 'loaded', params: how.params, facts: how.facts };
@@ -649,6 +651,14 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
     notInspectable: spec.notInspectable,
     assumptions: [...new Set(assumptions)].sort(byCodeUnit),
   };
+}
+
+/** Where a path in a result is on disk. */
+export function absolutePath(env: Environment, spec: ToolSpec, scenario: Scenario, path: string): string {
+  const { configDir, configLabel } = findConfigDir(env, spec, scenario);
+  if (configDir && path.startsWith(`${configLabel}/`)) return join(configDir, path.slice(configLabel.length + 1));
+  if (env.home && scenario.scope === 'all' && path.startsWith('~/')) return join(env.home, path.slice(2));
+  return join(scenario.root, path);
 }
 
 function findConfigDir(env: Environment, spec: ToolSpec, scenario: Scenario): { configDir: string | null; configLabel: string } {
