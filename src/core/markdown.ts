@@ -55,14 +55,18 @@ export interface ImportRef {
 const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Where a token's text stands in the source. The lexer removes indentation after line breaks, so the text of a token can
- * differ from the source, and an exact search would skip to a later copy of it.
+ * Where a token's text stands in the source. The lexer changes white space, so the text of a token can differ from the
+ * source, and an exact search would skip to a later copy of it.
  */
 function locate(raw: string, source: string, from: number): { index: number; length: number } {
   const exact = source.indexOf(raw, from);
-  if (!raw.includes('\n')) return { index: exact, length: raw.length };
-  // Indentation can follow a line break inside the text, but one at its end belongs to the next token.
-  const loose = new RegExp(escape(raw).replace(/\n(?=[^])/g, '\n[ \\t]*'), 'g');
+  if (/^[ \t\n]*$/.test(raw)) return { index: exact, length: raw.length };
+  // The lexer also turns a tab into spaces and drops indentation, so any run of white space may stand for another.
+  // White space at the ends belongs to the neighbouring tokens, so it must not stretch: a tab may stand for spaces at the
+  // start only, and the end stays as written.
+  const [, lead = '', body = '', tail = ''] = /^([ \t\n]*)([^]*?)([ \t\n]*)$/.exec(raw) ?? [];
+  const start = lead === '' ? '' : `${lead.includes('\n') ? '(?:[ \\t]*\\n)+' : ''}[ \\t]*`;
+  const loose = new RegExp(`${start}${escape(body).replace(/[ \t\n]+/g, '[ \\t\\n]*')}${escape(tail)}`, 'g');
   loose.lastIndex = from;
   const match = loose.exec(source);
   return match ? { index: match.index, length: match[0].length } : { index: exact, length: raw.length };
