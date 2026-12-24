@@ -1083,7 +1083,7 @@
       "DROPPED i.PNG file-type"
     ]
   },
-  "rule order is disk order": {
+  "rules folder with several files": {
     "files": {
       "CLAUDE.md": "ROOT",
       ".claude/rules/h.md": "Rh",
