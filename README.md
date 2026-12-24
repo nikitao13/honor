@@ -21,7 +21,7 @@ acme-api   4 tools   scope: repo
 
 It is offline and read-only: no model, no network, no writes. The same files always give the same output. It needs Node 22 or later and has no runtime dependencies.
 
-> **Not published yet.** The `npx honor-ctx` commands below work once the package is on npm. Until then, build it with `npm ci && npm run build` and run `node dist/honor.mjs`.
+Run it without installing: `npx honor-ctx@0.1 check`. To work from source, use `npm ci && npm run build` and run `node dist/honor.mjs`.
 
 ## Commands
 
