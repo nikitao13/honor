@@ -1,0 +1,92 @@
+{
+  "tool": {
+    "id": "cursor",
+    "name": "Cursor",
+    "verifiedVersion": "3.36.4"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "agents-md:AGENTS.md",
+      "path": "AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "TRUNCATED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "cut",
+        "kind": "loss",
+        "params": {
+          "max": 102400,
+          "usedBefore": 0
+        },
+        "facts": [
+          "file-cap"
+        ]
+      },
+      "file": {
+        "bytes": 110000,
+        "estTokens": 27500
+      },
+      "loaded": {
+        "bytes": 102400,
+        "estTokens": 25600
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 102400,
+          "startLine": 1,
+          "endLine": 10319,
+          "fate": "loaded"
+        },
+        {
+          "start": 102400,
+          "end": 110000,
+          "startLine": 10319,
+          "endLine": 11010,
+          "fate": "cut"
+        }
+      ],
+      "truncation": {
+        "limitId": "per-file",
+        "unit": "bytes",
+        "max": 102400,
+        "usedBefore": 0,
+        "keptBytes": 102400,
+        "lostBytes": 7600,
+        "cutLine": 10319,
+        "totalLines": 11010,
+        "splitsCharacter": false
+      }
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 102400,
+      "estTokens": 25600
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "user rules and team rules, which are set in the app or a dashboard",
+    "the setting that leaves out CLAUDE.md files (\"Include Third-Party Plugins, Skills, and Other Configs\"), and files that .cursorignore lists",
+    "plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads",
+    "the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model"
+  ],
+  "assumptions": []
+}

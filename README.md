@@ -2,7 +2,7 @@
 
 Shows which agent instructions each coding tool really loads, and fails CI when some are silently lost.
 
-`AGENTS.md` and `CLAUDE.md` look simple, but every tool finds, orders, cuts and skips them differently, usually without a message. `honor` works out what happens for Claude Code, Codex, Grok Build (the app, formerly Cursor, and the terminal program), OpenCode and Pi. The Grok Build app is the exception: it was read from documentation and never run, so `honor` can only warn about it.
+`AGENTS.md` and `CLAUDE.md` look simple, but every tool finds, orders, cuts and skips them differently, usually without a message. `honor` works out what happens for Claude Code, Codex, Grok Build (the app, formerly Cursor), OpenCode and Pi.
 
 ```
 $ honor
@@ -23,16 +23,20 @@ When nothing is wrong, it says so and shows what each tool loads:
 
 ```
 $ honor --scope all
-✔ No problems, but the tools load different files.
+✔ No problems  ·  2 files do not load in every tool
 
-                        Claude  Codex  Grok app  Grok CLI  OpenCode  Pi
-  AGENTS.md               ●       ●       ●         ●         ●      ●
-  ~/.claude/CLAUDE.md     ●       -       -         ●         ●      -
-  ~/.codex/AGENTS.md      -       ●       -         -         -      -
+                        Claude   Codex   Grok   OpenCode   Pi
+  ───────────────────────────────────────────────────────────
+  Project
+  AGENTS.md               ●        ●      ●        ●       ●
 
-  Tokens, about            113    415        98       113       113  98
+  Personal
+  ~/.claude/CLAUDE.md     ●        ○      ○        ●       ○
+  ~/.codex/AGENTS.md      ○        ●      ○        ○       ○
+  ───────────────────────────────────────────────────────────
+  Tokens                 113      415     98      113      98
 
-  ● loads   - does not load
+  ● loads   ○ misses
 ...
 ```
 
@@ -60,6 +64,24 @@ Once it is released, `npx honor-ctx@0.1` runs it without installing. It is a com
 | `honor --budget` | Shows how much each tool always loads |
 
 `target` is a file being worked on, for rules that depend on it. `--cwd <dir>` is the folder the agent is started in; it matters because Codex and Pi never load files below it. `honor --help` lists every option.
+
+### Layouts
+
+`--layout` chooses how `honor` shows what each tool loads:
+
+| Layout | What it shows |
+|---|---|
+| `table` (default) | A row for each file and a column for each tool. A terminal too narrow for it gets `list` |
+| `list` | Files under the tools that load them |
+| `tools` | A row for each tool, with a bar for how much it loads and the names of what it loads and misses |
+
+To keep your choice, put it in `.honorrc.json` in your home folder:
+
+```json
+{ "layout": "tools" }
+```
+
+A repo can set `layout` in its own `.honorrc.json` too. The flag wins over your file, and your file over the repo's. When there is no difference between the tools, every layout shows one list of files. `+3 copies` after a name means that three other files have the same text.
 
 ## CI
 
@@ -114,7 +136,6 @@ Files that are skipped by design, such as an `AGENTS.md` replaced by `AGENTS.ove
 | HN304 bad-glob | warning | A pattern can never match, such as `./src/**` |
 | HN305 rule-never-applies | warning, info | A Cursor rule loads only when someone mentions it; info if the model decides from its description |
 | HN306 globs-ignored | info | A Cursor rule has `globs`, but `alwaysApply: true` overrides them |
-| HN307 scoping-ignored | warning | A rule in `.grok/rules` has a key such as `globs`, which Grok Build CLI removes without using |
 | HN401 blank-shadow | error | A blank file hides a real one |
 | HN402 separate-files | info, warning | `CLAUDE.md` and `AGENTS.md` differ; a warning if they look like copies |
 | HN403 broken-symlink | error | An instruction file links to nothing |
@@ -126,11 +147,12 @@ Files that are skipped by design, such as an `AGENTS.md` replaced by `AGENTS.ove
 
 ## `.honorrc.json`
 
-Optional, at the repo root, read only by the check:
+Optional, at the repo root, read only by the check. The one in your home folder can hold only a [layout](#layouts), so that a check finds the same on every machine.
 
 ```json
 {
   "tools": ["claude", "codex"],
+  "layout": "table",
   "ignore": [
     { "rule": "HN301", "path": ".claude/rules/gen.md", "reason": "matches build output" }
   ]
@@ -145,16 +167,13 @@ Optional, at the repo root, read only by the check:
 |---|---|
 | Claude Code | 2.1.357 |
 | Codex | 0.180.0 |
-| Grok Build app, formerly Cursor (`--tool cursor`) | not run; read from documentation (see below) |
-| Grok Build CLI (`--tool grok`) | 1.0.45, built from the public source |
+| Grok Build app, formerly Cursor (`--tool cursor`) | 3.36.4, its shipped loader (see below) |
 | OpenCode | 2.6.7 |
 | Pi | 1.11.0 |
 
-Claude Code, Codex and OpenCode were compared with the real programs, and Pi with its shipped loader, on Windows. `honor` does not detect which version you have. A daily workflow, [tool-drift](.github/workflows/tool-drift.yml), runs the same comparison on the newest release of each tool and fails when a result changes. Some sources cannot be seen from disk, such as settings pushed by an organisation; `honor --list` lists them for each tool.
+Claude Code, Codex and OpenCode were compared with the real programs, and Grok Build and Pi with the loader they ship, on Windows. `honor` does not detect which version you have. A daily workflow, [tool-drift](.github/workflows/tool-drift.yml), runs the same comparison on the newest release of each tool except Grok Build and fails when a result changes. Some sources cannot be seen from disk, such as settings pushed by an organisation; `honor --list` lists them for each tool.
 
-Cursor was renamed Grok Build on 2026-11-30, and the name now covers two programs that read instruction files differently. `--tool cursor` is the app. It was not run: `honor` follows its rules page on docs.grok.com, where cursor.com/docs/rules redirects. Facts the page states are marked `docs`, the rest `assumed` (see [ASSUMPTIONS.md](ASSUMPTIONS.md)), so `honor` reports app findings as warnings at most. `npm run conformance:cursor` skips every fixture until someone can capture what the app really loads.
-
-`--tool grok` is the open-source terminal program (`grok`). It was compared with `grok inspect --json` from a build of the public source (xai-org/grok-build), in a scratch folder with an empty home folder, no sign-in and no network. It loads every instruction file it finds in each folder from the git root down, plus the `.md` files in `.grok/rules`, `.claude/rules` and `.cursor/rules` with their frontmatter removed, so a `globs:` line there does not scope the rule; `honor` warns about it (HN307) for rules in `.grok/rules`, and stays quiet about the two folders it reads from Claude Code and Cursor. Run `npm run conformance:grok` with `grok` on your PATH. The daily drift workflow does not cover it yet, because `grok` is not published to npm.
+Cursor was renamed Grok Build on 2026-11-30, and the name now covers two programs that read instruction files differently. `--tool cursor` is the app; the terminal program (`grok`) is not covered. The app builds its prompts on a server, so what can be checked is which files it collects: `npm run conformance:cursor` runs the loader from an installed app on every fixture. What that does not show comes from the rules page on docs.grok.com (marked `docs`) or is `assumed` (see [ASSUMPTIONS.md](ASSUMPTIONS.md)). The results are for the default settings, where the app also reads `CLAUDE.md` files.
 
 Sizes are exact. Token counts are bytes ÷ 4, an estimate, and never affect the result.
 

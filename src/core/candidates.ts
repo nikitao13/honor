@@ -83,7 +83,7 @@ export function findCandidates({ env, spec, config, home, unusedDir, within, dis
   };
 
   /** Every file with the slot's ending below its folder, in path order. */
-  const filesIn = (folder: string, ending: string, { flat = false, caseless = false } = {}): { files: string[]; absent: string[] } => {
+  const filesIn = (folder: string, ending: string): { files: string[]; absent: string[] } => {
     const files: string[] = [];
     const absent: string[] = [];
     const visited = new Set<string>();
@@ -94,12 +94,12 @@ export function findCandidates({ env, spec, config, home, unusedDir, within, dis
       for (const { name } of list(dir).sort((a, b) => byCodeUnit(a.name, b.name))) {
         const path = join(dir, name);
         const kind = fs.stat(path);
-        const endsRight = (caseless ? name.toLowerCase().endsWith(ending.toLowerCase()) : name.endsWith(ending));
+        const endsRight = name.endsWith(ending);
         if (kind === 'dir') {
-          if (!flat) visit(path);
+          visit(path);
         } else if (kind === 'file' && endsRight) files.push(path);
         // A link to nothing. Without an ending it was probably meant to be a folder.
-        else if (kind === null && (endsRight || (!flat && !name.includes('.')))) absent.push(path);
+        else if (kind === null && (endsRight || !name.includes('.'))) absent.push(path);
       }
     };
     const kind = fs.stat(folder);
@@ -129,7 +129,7 @@ export function findCandidates({ env, spec, config, home, unusedDir, within, dis
     if (base === null) return [];
     const folder = join(base, path.replace(/^~\//, ''));
     if (within(unusedDir, folder)) return [];
-    const { files, absent } = filesIn(folder, ending, slot.folder);
+    const { files, absent } = filesIn(folder, ending);
     if (slot.folder.diskOrder && files.length > 1) {
       notes.push(`Files in ${display(folder)} load in the order the disk lists them, which honor cannot see. They are shown sorted by name, and the real order may differ.`);
     }

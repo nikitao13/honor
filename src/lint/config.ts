@@ -6,39 +6,62 @@ import { type Diagnostic, RULES } from './types.ts';
 export const RC = '.honorrc.json';
 
 export interface Ignore { rule: string; path?: string; reason: string }
-export interface Rc { tools: string[] | null; ignore: Ignore[] }
+export interface Rc { tools: string[] | null; ignore: Ignore[]; layout: string | null }
 
 /** The settings file is wrong. Running with half of it would hide findings, so nothing runs. */
 export class RcError extends Error {
-  constructor(problem: string) {
-    super(`${RC}: ${problem}`);
+  constructor(problem: string, file = RC) {
+    super(`${file}: ${problem}`);
   }
 }
 
 const isTable = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function onlyKeys(table: Record<string, unknown>, allowed: string[], where: string): void {
+function onlyKeys(table: Record<string, unknown>, allowed: string[], where: string, file?: string): void {
   const unknown = Object.keys(table).find((key) => !allowed.includes(key));
-  if (unknown !== undefined) throw new RcError(`unknown key ${JSON.stringify(unknown)}${where}; allowed: ${allowed.join(', ')}`);
+  if (unknown !== undefined) throw new RcError(`unknown key ${JSON.stringify(unknown)}${where}; allowed: ${allowed.join(', ')}`, file);
 }
 
-export function loadRc(fs: ReadOnlyFs, root: string, toolIds: string[]): Rc {
-  const path = join(root, RC);
-  if (fs.stat(path) === null) return { tools: null, ignore: [] };
+/** What a settings file holds, or null when there is none. */
+function readRc(fs: ReadOnlyFs, dir: string, file?: string): Record<string, unknown> | null {
+  const path = join(dir, RC);
+  if (fs.stat(path) === null) return null;
   let text: string;
   try {
     text = new TextDecoder().decode(fs.readFile(path));
   } catch {
-    throw new RcError('cannot be read');
+    throw new RcError('cannot be read', file);
   }
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch {
-    throw new RcError('is not valid JSON');
+    throw new RcError('is not valid JSON', file);
   }
-  if (!isTable(value)) throw new RcError('must be a JSON object');
-  onlyKeys(value, ['tools', 'ignore'], '');
+  if (!isTable(value)) throw new RcError('must be a JSON object', file);
+  return value;
+}
+
+function layoutOf({ layout = null }: Record<string, unknown>, layouts: readonly string[], file?: string): string | null {
+  if (layout !== null && !layouts.includes(layout as string)) {
+    throw new RcError(`unknown layout ${JSON.stringify(layout)}; available: ${layouts.join(', ')}`, file);
+  }
+  return layout as string | null;
+}
+
+/** The user's own settings. They can only change how results look, so that a check finds the same on every machine. */
+export function loadOwnLayout(fs: ReadOnlyFs, home: string, layouts: readonly string[]): string | null {
+  const file = `~/${RC}`;
+  const value = readRc(fs, home, file);
+  if (value === null) return null;
+  onlyKeys(value, ['layout'], '', file);
+  return layoutOf(value, layouts, file);
+}
+
+export function loadRc(fs: ReadOnlyFs, root: string, toolIds: string[], layouts: readonly string[]): Rc {
+  const value = readRc(fs, root);
+  if (value === null) return { tools: null, ignore: [], layout: null };
+  onlyKeys(value, ['tools', 'ignore', 'layout'], '');
 
   const { tools = null, ignore = [] } = value;
   if (tools !== null) {
@@ -55,7 +78,7 @@ export function loadRc(fs: ReadOnlyFs, root: string, toolIds: string[]): Rc {
     if (typeof entry.reason !== 'string' || entry.reason.trim() === '') throw new RcError(`a reason is missing${where}`);
     if (entry.path !== undefined && (typeof entry.path !== 'string' || entry.path === '')) throw new RcError(`path must be text${where}`);
   });
-  return { tools: tools as string[] | null, ignore: ignore as Ignore[] };
+  return { tools: tools as string[] | null, ignore: ignore as Ignore[], layout: layoutOf(value, layouts) };
 }
 
 /** Leaves out ignored findings, and says which entries no longer match anything. */

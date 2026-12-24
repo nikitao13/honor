@@ -30,7 +30,15 @@ function forUnit(run: Run, unit: ContextUnit): Finding[] {
   const base = { tool: spec.id, path: unit.path, launchDir, facts: factsOf(spec, facts) };
 
   if (code === 'cut' || code === 'over-budget') {
-    const limit = spec.limits.find((l) => inLimit(l)(unit))!;
+    const limit = spec.limits.find((l) => inLimit(l)(unit));
+    if (!limit) {
+      const { cutLine, lostBytes } = unit.truncation!;
+      return [{
+        ...base, rule: 'HN101', line: cutLine, loss: true, message: `${bytes(lostBytes)} lost`,
+        detail: `${spec.name} keeps ${bytes(Number(params.max))} of each file`,
+        next: `trim ${unit.path} by ${bytes(lostBytes)}, or split it into files in deeper folders`,
+      }];
+    }
     const chain = run.trace.spent.filter((s) => s.limit === limit.id);
     // Files before this one may have lost something too, so all of them count in full, not only what they used.
     const upTo = chain.slice(0, chain.findIndex((s) => s.path === unit.path) + 1);

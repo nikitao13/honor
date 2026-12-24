@@ -89,7 +89,7 @@ function brokenLinks(repo: Repo): Finding[] {
 function changedByPersonalFiles(repo: Repo): Finding[] {
   if (repo.scope === 'repo') return [];
   return repo.runs.flatMap(({ spec, scenario, launchDir, result }): Finding[] => {
-    const lost = result.units.filter((u) => u.reason.kind === 'by-design' && u.reason.code !== 'already-loaded' && !u.outsideRepo);
+    const lost = result.units.filter((u) => u.reason.kind === 'by-design' && u.reason.code !== 'already-loaded' && u.reason.code !== 'same-text' && !u.outsideRepo);
     if (lost.length === 0) return [];
     const alone = compile(repo.env, spec, { ...scenario, scope: 'repo' }, undefined, repo.shared);
     const loads = new Set(alone.units.filter((u) => u.status === 'LOADED' || u.status === 'TRUNCATED').map((u) => u.path));

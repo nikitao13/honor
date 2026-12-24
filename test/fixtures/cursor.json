@@ -5,17 +5,14 @@
       ".cursor/rules/globbed.mdc": "---\nglobs: \"src/**\"\nalwaysApply: false\n---\nGLOB\n",
       ".cursor/rules/described.mdc": "---\ndescription: Use for tests\nalwaysApply: false\n---\nDESC\n",
       ".cursor/rules/manual.mdc": "---\nalwaysApply: false\n---\nMANUAL\n",
-      ".cursor/rules/plain.mdc": "PLAIN\n",
       "AGENTS.md": "A\n"
     },
-    "offline": true,
     "expect": [
       "LOADED .cursor/rules/always.mdc on-walk",
       "LOADED AGENTS.md on-walk",
       "CONDITIONAL .cursor/rules/described.mdc agent-decides",
       "CONDITIONAL .cursor/rules/globbed.mdc needs-target",
-      "CONDITIONAL .cursor/rules/manual.mdc manual-only",
-      "CONDITIONAL .cursor/rules/plain.mdc manual-only"
+      "CONDITIONAL .cursor/rules/manual.mdc manual-only"
     ]
   },
   "globs match the target": {
@@ -24,7 +21,6 @@
       "src/a.ts": "x\n"
     },
     "target": "src/a.ts",
-    "offline": true,
     "expect": [
       "LOADED .cursor/rules/g.mdc glob-match"
     ]
@@ -33,7 +29,6 @@
     "files": {
       ".cursor/rules/g.mdc": "---\nglobs: src/**\nalwaysApply: true\n---\nG\n"
     },
-    "offline": true,
     "expect": [
       "LOADED .cursor/rules/g.mdc on-walk"
     ]
@@ -42,7 +37,6 @@
     "files": {
       ".cursor/rules/p.mdc": "---\npaths: src/**\n---\nP\n"
     },
-    "offline": true,
     "expect": [
       "CONDITIONAL .cursor/rules/p.mdc manual-only"
     ]
@@ -52,7 +46,6 @@
       ".cursor/rules/a.md": "A\n",
       ".cursor/rules/b.mdc": "---\nalwaysApply: true\n---\nB\n"
     },
-    "offline": true,
     "expect": [
       "LOADED .cursor/rules/b.mdc on-walk"
     ]
@@ -64,7 +57,6 @@
       "pkg/.cursor/rules/r.mdc": "---\nalwaysApply: true\n---\nR\n"
     },
     "cwd": "pkg",
-    "offline": true,
     "expect": [
       "LOADED AGENTS.md on-walk",
       "LOADED pkg/.cursor/rules/r.mdc on-walk",
@@ -78,7 +70,6 @@
       "pkg/.cursor/rules/r.mdc": "---\nalwaysApply: true\n---\nR\n"
     },
     "target": "pkg/a.ts",
-    "offline": true,
     "expect": [
       "LOADED AGENTS.md on-walk",
       "LOADED pkg/.cursor/rules/r.mdc on-read",
@@ -89,9 +80,146 @@
     "files": {
       "AGENTS.md": "  \n\n"
     },
-    "offline": true,
     "expect": [
       "DROPPED AGENTS.md blank"
+    ]
+  },
+  "CLAUDE.md and CLAUDE.local.md load beside AGENTS.md": {
+    "files": {
+      "AGENTS.md": "A\n",
+      "CLAUDE.md": "C\n@docs/a.md\n",
+      "CLAUDE.local.md": "L\n",
+      "docs/a.md": "D\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED CLAUDE.md on-walk",
+      "LOADED CLAUDE.local.md on-walk"
+    ]
+  },
+  "walk goes past the git root": {
+    "under": true,
+    "home": {
+      "AGENTS.md": "ABOVE\n",
+      ".cursor/rules/h.mdc": "---\nalwaysApply: true\n---\nH\n"
+    },
+    "files": {
+      "AGENTS.md": "ROOT\n"
+    },
+    "expect": [
+      "LOADED ~/.cursor/rules/h.mdc on-walk",
+      "LOADED ~/AGENTS.md on-walk",
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  ".cursorrules counts at the repo root only": {
+    "files": {
+      ".cursorrules": "OLD\n",
+      "AGENTS.md": "A\n",
+      "pkg/.cursorrules": "NO\n",
+      "pkg/AGENTS.md": "P\n"
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED .cursorrules on-walk",
+      "LOADED AGENTS.md on-walk",
+      "LOADED pkg/AGENTS.md on-walk"
+    ]
+  },
+  "a file over 100 KB is cut": {
+    "files": {
+      "AGENTS.md": {
+        "fill": 110000
+      }
+    },
+    "expect": [
+      "TRUNCATED AGENTS.md cut"
+    ]
+  },
+  "a nested file over 100 KB is cut": {
+    "files": {
+      "pkg/CLAUDE.md": {
+        "fill": 110000
+      }
+    },
+    "target": "pkg/a.ts",
+    "expect": [
+      "TRUNCATED pkg/CLAUDE.md cut"
+    ]
+  },
+  "a file of exactly 100 KB is whole": {
+    "files": {
+      "AGENTS.md": {
+        "fill": 102400
+      }
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "the same text loads once": {
+    "files": {
+      "AGENTS.md": "A\n",
+      "CLAUDE.md": "\nA\n\n",
+      "pkg/CLAUDE.md": "A\n",
+      "pkg/AGENTS.md": "P\n"
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED pkg/AGENTS.md on-walk",
+      "DROPPED CLAUDE.md same-text",
+      "DROPPED pkg/CLAUDE.md same-text"
+    ]
+  },
+  "the same text in folders beside each other loads twice": {
+    "files": {
+      "a/AGENTS.md": "A\n",
+      "b/AGENTS.md": "A\n"
+    },
+    "expect": [
+      "CONDITIONAL a/AGENTS.md on-read",
+      "CONDITIONAL b/AGENTS.md on-read"
+    ]
+  },
+  "a link to a file that loads is the same file": {
+    "files": {
+      "AGENTS.md": "A\n",
+      "CLAUDE.md": {
+        "link": "AGENTS.md"
+      }
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "DROPPED CLAUDE.md already-loaded"
+    ]
+  },
+  "a link to nothing is skipped": {
+    "files": {
+      "AGENTS.md": {
+        "link": "none.md"
+      },
+      "CLAUDE.md": "C\n"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk"
+    ]
+  },
+  "frontmatter stays in AGENTS.md": {
+    "files": {
+      "AGENTS.md": "---\na: b\n---\nA\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "rule without frontmatter": {
+    "files": {
+      ".cursor/rules/plain.mdc": "PLAIN\n"
+    },
+    "offline": true,
+    "expect": [
+      "CONDITIONAL .cursor/rules/plain.mdc manual-only"
     ]
   }
 }

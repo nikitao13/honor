@@ -10,7 +10,6 @@ import { placeListed } from './listed.ts';
 import { ancestors, basename, byCodeUnit, isOutside, join, parent, relative } from './paths.ts';
 import { startPlacing } from './placing.ts';
 import { spelled } from './spelling.ts';
-import { decode } from './text.ts';
 import { findCheckout } from './trust.ts';
 import type { CompiledContext, ContextUnit, Environment, FactId, Limit, ReasonCode, Scenario, Scope, Size, Slot, ToolSpec, Trace } from './types.ts';
 import type { Arrival, Found, Params, Picked, Waiting, Work } from './work.ts';
@@ -83,26 +82,9 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     return picomatch(patterns, { dot: true, windows: false });
   }
 
-  const gitignored = gitignoreTest();
-  /** Only what the repo's root .gitignore and the global one in the home folder say; nested .gitignore files do not count. */
-  function gitignoreTest(): (path: string) => boolean {
-    const root = config.markerRoot;
-    if (!spec.gitignore || root === null) return () => false;
-    const rules = ignore();
-    for (const file of [join(root, '.gitignore'), ...(home ? [join(home, '.gitignore')] : [])]) {
-      try {
-        rules.add(decode(fs.readFile(file)).replace(/^\ufeff/, ''));
-      } catch { /* no such file */ }
-    }
-    return (path) => {
-      const inside = relative(root, path);
-      return !isOutside(inside) && inside !== '' && rules.ignores(inside);
-    };
-  }
-
   // ---- Files present at the start ----
 
-  const placing = startPlacing(work, excluded, gitignored);
+  const placing = startPlacing(work, excluded);
   const { loaded, conditional, dropped, reported, placed, drop, dropOthers, place } = placing;
   const byPattern: Waiting[] = [];
   const { placeImports, placeWithImports, placeWaiting } = followImports(work, candidates, placing, byPattern);
@@ -192,6 +174,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
 
   /** Calls `use` for each file that is not ruled out by a setting or by another file. */
   const consider = (slot: Slot, dir: string, scope: Scope, others: string[], use: (file: Found) => void): void => {
+    if (slot.rootOnly && dir !== root) return;
     const off = offReason(slot);
     const other = off ? null : blocker(slot, others);
     for (const picked of choose(slot, dir)) {
@@ -300,7 +283,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
 
   /** Only directories that hold a candidate. Links to directories are not followed. */
   function directoriesBelow(top: string): string[] {
-    const firsts = slots.flatMap((slot) => (slot.folder ? [slot.folder.path] : namesOf(slot))).map((path) => path.split('/')[0]!.toLowerCase());
+    const firsts = slots.filter((slot) => !slot.rootOnly).flatMap((slot) => (slot.folder ? [slot.folder.path] : namesOf(slot))).map((path) => path.split('/')[0]!.toLowerCase());
     const wanted = new Set(firsts);
     const skipped = new Set((below.mode === 'on-read' ? (below.ignore ?? []) : []).map((path) => join(top, path)));
     if (shared) {

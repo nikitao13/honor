@@ -29,8 +29,8 @@ describe('exit codes', () => {
     ['warning', 0, warned, []],
     ['warning, strict', 2, warned, ['--strict']],
     ['warning that is no loss', 0, warned, ['--fail-on-dropped']],
-    ['loss that is only a warning', 0, weakLoss, []],
-    ['loss that is only a warning, counted', 1, weakLoss, ['--fail-on-dropped']],
+    ['loss that is only a warning', 0, weakLoss, ['--tool', 'claude']],
+    ['loss that is only a warning, counted', 1, weakLoss, ['--tool', 'claude', '--fail-on-dropped']],
     ['empty repo', 0, {}, ['--strict']],
   ] as [string, number, Case['files'], string[]][])('%s: %i', (_, code, files, argv) => {
     expect(run(files, argv).code).toBe(code);
@@ -158,6 +158,6 @@ test('on a disk that ignores case, a file has one name in every tool', () => {
   const show = (...argv: string[]) => run({}, ['--json', '--scope', 'repo', ...argv], { fs: ignoringCase(fs) }).out;
   const { matches } = JSON.parse(show('--find', 'tabs'));
   expect(matches.map((m: { path: string }) => m.path)).toEqual(['AGENTS.md']);
-  expect(JSON.parse(show('--diff', 'grok,codex')).loadedByBoth).toBe(1);
+  expect(JSON.parse(show('--diff', 'opencode,codex')).loadedByBoth).toBe(1);
   expect(show()).not.toMatch(/Agents\.md|agents\.md|"docs\/readme\.md"/);
 });
