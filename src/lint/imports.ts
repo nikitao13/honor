@@ -1,7 +1,20 @@
-import { byCodeUnit, relative } from '../core/paths.ts';
+import { byCodeUnit, join, parent } from '../core/paths.ts';
 import type { ContextUnit } from '../core/types.ts';
 import { factsOf, inRepo, onDisk, type Ref, refsIn } from './read.ts';
 import type { Finding, Repo, Run } from './types.ts';
+
+const DOCUMENT = /\.(?:md|mdx|mdc|markdown|txt|rst|adoc|asciidoc)$/i;
+
+/**
+ * Whether `@name` is surely a path. Package names (`@scope/pkg.js`), aliases (`@/components/Button.tsx`) and
+ * handles (`@john.go`) look like imports of code files, so those need a first folder that exists.
+ */
+function surelyPath(repo: Repo, from: string, written: string): boolean {
+  const path = written.replace(/^@/, '');
+  if (/^(?:\.\.?|~)\//.test(path) || DOCUMENT.test(path)) return true;
+  const slash = path.indexOf('/');
+  return slash > 0 && repo.env.fs.stat(join(parent(from)!, path.slice(0, slash))) === 'dir';
+}
 
 /** HN201 to HN205: imports that are lost, wait, go in circles or are not understood. */
 export function imports(repo: Repo): Finding[] {
@@ -23,7 +36,9 @@ function forImport(repo: Repo, run: Run, unit: ContextUnit, refs: (absolute: str
   if (!unit.importedFrom || !['missing', 'too-deep', 'needs-approval'].includes(code)) return [];
   const { path, line } = unit.importedFrom;
   const target = onDisk(repo, run, unit.path);
-  const written = refs(onDisk(repo, run, path)).find((r) => r.line === line && r.to === target)?.written ?? unit.path;
+  const from = onDisk(repo, run, path);
+  const written = refs(from).find((r) => r.line === line && r.to === target)?.written ?? unit.path;
+  const unsure = !surelyPath(repo, from, written) && { severity: 'info', next: 'fix the path, or put it in backticks if it is not an import' } as const;
   const base = { tool: spec.id, path, line, key: `${path}:${line}:${unit.path}`, launchDir, facts: factsOf(spec, unit.reason.facts) };
 
   // Another machine may have the file or not. In repo scope the answer must be the same on both.
@@ -32,9 +47,11 @@ function forImport(repo: Repo, run: Run, unit: ContextUnit, refs: (absolute: str
       ...base, rule: 'HN204', severity: 'warning',
       message: `${written} is outside the repo: it waits for approval, and other machines may not have it`,
       next: 'move the file into the repo',
+      ...unsure,
     }];
   }
   if (code === 'missing') {
+    if (unsure) return [{ ...base, ...unsure, rule: 'HN201', message: `${written} does not exist, so nothing loads if it is meant as an import` }];
     return [{ ...base, rule: 'HN201', loss: true, message: `${written} does not exist, and it is skipped silently`, next: 'create the file or remove the import' }];
   }
   if (code === 'too-deep') {
@@ -94,6 +111,3 @@ function cycles(repo: Repo): Finding[] {
     return out;
   });
 }
-
-/** The same relative path however deep the tool was started. */
-export const belowLaunch = (launchDir: string, path: string): string => (launchDir !== '.' && path.startsWith(`${launchDir}/`) ? relative(launchDir, path) : path);

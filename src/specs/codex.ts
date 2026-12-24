@@ -42,6 +42,11 @@ export const codex: ToolSpec = {
       evidence: 'source',
       ref: `${SOURCE}/config/src/loader/mod.rs`,
     },
+    'broken-link': {
+      claim: 'A link to a file that does not exist is skipped without a message, and the next candidate is tried.',
+      evidence: 'observed',
+      ref: 'links to nothing are skipped',
+    },
   },
   configDir: { env: 'CODEX_HOME', default: '~/.codex', desktopApp: 'the ChatGPT desktop app' },
   user: [
@@ -64,6 +69,7 @@ export const codex: ToolSpec = {
   ],
   belowLaunchDir: { mode: 'never', fact: 'no-nested' },
   sameFile: 'path',
+  brokenLinkFact: 'broken-link',
   limits: [
     {
       id: 'project-docs',

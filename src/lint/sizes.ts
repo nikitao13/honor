@@ -10,8 +10,6 @@ const inLimit = (limit: Limit) => (unit: ContextUnit): boolean => limit.slots.so
 const largest = (units: ContextUnit[]): ContextUnit | undefined =>
   units.reduce<ContextUnit | undefined>((a, b) => (a && a.loaded.bytes >= b.loaded.bytes ? a : b), undefined);
 
-const folder = (path: string): string => path.slice(0, path.lastIndexOf('/') + 1);
-
 /** Loaded files that share a budget, in the order they spend it. */
 const spenders = (run: Run, limit: Limit): ContextUnit[] => run.result.units.filter((u) => u.order !== null && inLimit(limit)(u));
 
@@ -33,19 +31,20 @@ function forUnit(run: Run, unit: ContextUnit): Finding[] {
 
   if (code === 'cut' || code === 'over-budget') {
     const limit = spec.limits.find((l) => inLimit(l)(unit))!;
-    const earlier = spenders(run, limit).filter((u) => u.path !== unit.path && (unit.order === null || u.order! < unit.order));
+    const chain = run.trace.spent.filter((s) => s.limit === limit.id);
+    // Files before this one may have lost something too, so all of them count in full, not only what they used.
+    const upTo = chain.slice(0, chain.findIndex((s) => s.path === unit.path) + 1);
+    const earlier = upTo.slice(0, -1).filter((s) => s.kept > 0);
     const lost = unit.truncation?.lostBytes ?? unit.file.bytes;
     const from = earlier.length === 1 ? earlier[0]!.path : `${earlier.length} other files`;
-    // Files above this one may already be over, so all of them count, not only what this one loses.
-    const above = run.result.units.filter((u) => u.reason.code === 'over-budget' && inLimit(limit)(u) && folder(u.path).length < folder(unit.path).length);
-    const over = [...earlier, ...above, unit].reduce((n, u) => n + u.file.bytes, 0) - Number(params.max);
-    const trim = [largest(earlier), unit].find((u) => u && u.file.bytes > over);
+    const over = upTo.reduce((n, s) => n + s.bytes, 0) - Number(params.max);
+    const trim = upTo.slice(0, -1).filter((s) => s.bytes > over).sort((a, b) => b.bytes - a.bytes)[0] ?? upTo.find((s) => s.path === unit.path && s.bytes > over);
     return [{
       ...base,
       rule: code === 'cut' ? 'HN101' : 'HN102',
       line: unit.truncation?.cutLine ?? null,
       loss: true,
-      message: code === 'cut' ? `${bytes(lost)} lost` : `the whole file is lost, ${bytes(lost)},`,
+      message: code === 'cut' ? `${bytes(lost)} lost` : `the whole file, ${bytes(lost)}, is lost`,
       detail: `${bytes(Number(params.max))} cap${earlier.length > 0 ? `, ${bytes(Number(params.usedBefore))} used by ${from}` : ''}`,
       next: `${trim ? `trim ${trim.path} by ${bytes(over)}` : `trim the files that share the cap by ${bytes(over)}`}, or raise ${settingOf(limit)}`,
     }];
@@ -69,7 +68,7 @@ function forUnit(run: Run, unit: ContextUnit): Finding[] {
       message: always
         ? `cut when ${spec.name} reads a file nearby: at most ${count(max)} characters are kept`
         : `${count(chars)} characters: may be cut when ${spec.name} reads a file nearby, at ${count(min)} to ${count(max)} depending on the model`,
-      next: `keep it under ${count(min || 40_000)} characters`,
+      next: `keep it under ${count(min || spec.onReadLimit!.min)} characters`,
     }];
   }
   return [];

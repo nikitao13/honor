@@ -1,4 +1,5 @@
 import { absolutePath } from '../core/compile.ts';
+import { frontmatterEnd } from '../core/frontmatter.ts';
 import { findImports } from '../core/markdown.ts';
 import { isOutside, join, parent, relative } from '../core/paths.ts';
 import { decode } from '../core/text.ts';
@@ -26,11 +27,16 @@ export const slotOf = (spec: ToolSpec, unit: ContextUnit): Slot | undefined =>
 
 export interface Ref { written: string; line: number; to: string }
 
-/** Every `@path` in a file, with the file it points at. */
+/** Every `@path` in the body of a file, with the file it points at. */
 export function refsIn(repo: Repo, absolute: string): Ref[] {
   const text = textAt(repo, absolute);
   if (text === null) return [];
-  return findImports(text)
-    .filter((ref) => !ref.path.startsWith('~/') && !ref.path.includes('\\'))
-    .map((ref) => ({ written: `@${ref.path}`, line: text.slice(0, ref.offset).split('\n').length, to: join(parent(absolute)!, ref.path) }));
+  const body = frontmatterEnd(text);
+  const home = repo.scope === 'all' ? repo.env.home : null;
+  return findImports(text.slice(body)).flatMap(({ path, offset }): Ref[] => {
+    const inHome = path.startsWith('~/');
+    if (path.includes('\\') || (inHome && home === null)) return [];
+    const to = inHome ? join(home!, path.slice(2)) : join(parent(absolute)!, path);
+    return [{ written: `@${path}`, line: text.slice(0, body + offset).split('\n').length, to }];
+  });
 }

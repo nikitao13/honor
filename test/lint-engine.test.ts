@@ -18,6 +18,24 @@ test('only facts that were checked may support an error', () => {
   expect(diagnose([finding({ rule: 'HN103', facts: [assumed] })], order)[0]).not.toHaveProperty('cappedBy');
 });
 
+test('a finding without evidence is never an error', () => {
+  expect(diagnose([finding({ facts: [] })], order)[0]).toMatchObject({ severity: 'warning', cappedBy: 'no evidence' });
+  expect(diagnose([finding({ rule: 'HN501', facts: [] })], order)[0]).not.toHaveProperty('cappedBy');
+});
+
+test('tools with other numbers or other advice get their own finding', () => {
+  for (const other of [{ message: 'all lost' }, { next: 'split' }, { detail: '5 B cap' }]) {
+    const out = diagnose([finding(), finding({ tool: 'b', ...other })], order);
+    expect(out.map((d) => d.tools).sort()).toEqual([['a'], ['b']]);
+  }
+});
+
+test('why a finding is only a warning does not depend on the order', () => {
+  const both = [finding({ facts: [docs] }), finding({ tool: 'b', facts: [assumed] })];
+  expect(diagnose(both, order)).toEqual(diagnose(both.toReversed(), order));
+  expect(diagnose(both, order)[0]).toMatchObject({ severity: 'warning', cappedBy: 'A-X-1' });
+});
+
 test('the same finding in two tools and two places is one finding', () => {
   const out = diagnose([finding({ tool: 'b', launchDir: 'p' }), finding({ launchDir: 'q' })], order);
   expect(out).toHaveLength(1);
@@ -26,7 +44,7 @@ test('the same finding in two tools and two places is one finding', () => {
 
 test('the most serious copy counts', () => {
   const out = diagnose([finding({ facts: [assumed] }), finding({ tool: 'b' })], order);
-  expect(out[0]).toMatchObject({ severity: 'error' });
+  expect(out[0]).toMatchObject({ severity: 'error', assumptions: [] });
   expect(out[0]).not.toHaveProperty('cappedBy');
 });
 

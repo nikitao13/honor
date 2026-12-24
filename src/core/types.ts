@@ -157,6 +157,8 @@ export interface ToolSpec {
   /** Whether links to one file count as the same file. */
   sameFile: 'path' | 'real-path';
   sameFileFact?: FactId;
+  /** What happens to an instruction file that is a link to nothing. */
+  brokenLinkFact: FactId;
   limits: Limit[];
   /** Files above this size are skipped whole. */
   maxFileBytes?: { max: number; fact: FactId };
@@ -258,6 +260,12 @@ export interface Trace {
   imports: { from: string; to: string; line: number }[];
   /** Config that was ignored. `note` is the same text as in `CompiledContext.notes`. */
   config: { path: string; problem: string; note: string }[];
+  /** Files in the order they use up a shared budget. `kept` is 0 when nothing was left for the file. */
+  spent: { limit: string; path: string; bytes: number; kept: number }[];
+  /** Absolute paths that were tried, found empty, and would have loaded. */
+  absent: string[];
+  /** Entries of `listedFiles`: every pattern, and each plain path that leads nowhere. */
+  listed: { entry: string; config: string; fromUser: boolean; path: string | null; found: boolean; facts: FactId[] }[];
 }
 
 export interface CompiledContext {

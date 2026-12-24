@@ -754,5 +754,35 @@
       "DROPPED .claude/rules/braces-other.md glob-no-match",
       "DROPPED .claude/rules/open.md glob-no-match"
     ]
+  },
+  "frontmatter that YAML rejects, with CRLF": {
+    "target": "src/a.ts",
+    "files": {
+      "src/a.ts": "x",
+      ".claude/rules/braces.md": "---\r\npaths: {src,lib}/*.ts\r\n---\r\nBRACES\r\n",
+      ".claude/rules/braces-other.md": "---\r\npaths: {docs,lib}/*.ts\r\n---\r\nBRACESOTHER\r\n",
+      ".claude/rules/mixed.md": "---\r\nnote: {a}b\r\npaths: \"docs/*.ts\"\r\n---\r\nMIXED\r\n"
+    },
+    "expect": [
+      "LOADED .claude/rules/braces.md glob-match",
+      "DROPPED .claude/rules/braces-other.md glob-no-match",
+      "DROPPED .claude/rules/mixed.md glob-no-match"
+    ]
+  },
+  "links to nothing are skipped": {
+    "files": {
+      "CLAUDE.md": {
+        "link": "none.md"
+      },
+      "AGENTS.md": "A\n",
+      ".claude/rules/gone.md": {
+        "link": "none.md"
+      },
+      ".claude/rules/r.md": "R\n"
+    },
+    "expect": [
+      "LOADED .claude/rules/r.md on-walk",
+      "LOADED AGENTS.md on-walk"
+    ]
   }
 }

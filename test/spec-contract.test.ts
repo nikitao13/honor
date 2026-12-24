@@ -5,7 +5,7 @@ import { specs } from '../src/specs/index.ts';
 test.each(specs.map((s) => [s.id, s] as const))('%s: every behaviour cites evidence', (_, spec) => {
   const used = new Set<string>();
   JSON.stringify(spec, (key, value) => {
-    if (key === 'fact' || key === 'caseFact' || key === 'sameFileFact') used.add(value);
+    if (key === 'fact' || key === 'caseFact' || key === 'sameFileFact' || key === 'brokenLinkFact') used.add(value);
     if (key === 'facts' && value.load) Object.values(value as Record<string, string>).forEach((id) => used.add(id));
     return value;
   });
