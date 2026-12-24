@@ -1,6 +1,5 @@
 import ignore from 'ignore';
 import { patternEntries, readFrontmatter } from '../core/frontmatter.ts';
-import { belowLaunch } from './imports.ts';
 import { factsOf, onDisk, slotOf, textAt } from './read.ts';
 import type { Finding, Repo, Run } from './types.ts';
 
@@ -10,15 +9,8 @@ const NEVER = /^(?:\.\.?(?:\/|$)|[A-Za-z]:)/;
 /** HN301 to HN304: rules that load at the wrong time because of their frontmatter, and listed files that do not exist. */
 export function patterns(repo: Repo): Finding[] {
   const done = new Set<string>();
-  return repo.runs.flatMap((run) => run.result.units.flatMap((unit): Finding[] => {
-    const { spec, launchDir } = run;
-    if (unit.reason.code === 'missing' && !unit.importedFrom) {
-      return [{
-        rule: 'HN301', tool: spec.id, path: unit.path, line: null, key: belowLaunch(launchDir, unit.path), launchDir: '.', loss: true,
-        facts: factsOf(spec, unit.reason.facts), message: `listed in the ${spec.name} config, but it does not exist`,
-        next: 'create the file or remove the entry',
-      }];
-    }
+  const inRules = repo.runs.flatMap((run) => run.result.units.flatMap((unit): Finding[] => {
+    const { spec } = run;
     const slot = slotOf(spec, unit);
     if (!slot?.patterns || !slot.folder || unit.status === 'DROPPED' || unit.outsideRepo || unit.scope === 'user') return [];
     const inside = `/${unit.path}`.lastIndexOf(`/${slot.folder.path}/`);
@@ -26,6 +18,24 @@ export function patterns(repo: Repo): Finding[] {
     done.add(`${spec.id}\n${unit.path}`);
     return inRule(repo, run, unit.path, inside === 0 ? '' : unit.path.slice(0, inside - 1));
   }));
+  return [...listed(repo), ...inRules];
+}
+
+/** Files and patterns listed in config that lead nowhere. */
+function listed(repo: Repo): Finding[] {
+  const all = repo.runs.flatMap(({ spec, launchDir, trace }) => trace.listed.map((item) => (
+    { ...item, spec, launchDir, key: JSON.stringify([spec.id, item.config, item.entry]) })));
+  // A pattern that finds something from any folder does its job.
+  const alive = new Set(all.filter((item) => item.found).map((item) => item.key));
+  return all.flatMap(({ entry, config, fromUser, path, facts, spec, launchDir, key }): Finding[] => {
+    const about = { rule: 'HN301', tool: spec.id, line: null, key, launchDir, facts: factsOf(spec, facts) } as const;
+    if (path !== null) {
+      return [{ ...about, path, loss: true, message: `listed in the ${spec.name} config, but it does not exist`, next: 'create the file or remove the entry' }];
+    }
+    // Personal config serves many repos, so its patterns need not match in this one.
+    if (alive.has(key) || fromUser) return [];
+    return [{ ...about, path: config, message: `${entry} matches no files`, next: 'fix the pattern or delete it' }];
+  });
 }
 
 function inRule(repo: Repo, run: Run, path: string, base: string): Finding[] {
@@ -55,6 +65,7 @@ function inRule(repo: Repo, run: Run, path: string, base: string): Finding[] {
   }
 
   const files = repo.index.files.filter((f) => base === '' || f.startsWith(`${base}/`)).map((f) => (base === '' ? f : f.slice(base.length + 1)));
+  const lower = files.map((f) => f.toLowerCase());
   return patternEntries(fields[key]).flatMap(({ raw, expanded }): Finding[] => {
     const at = { ...about, line: lineOf(raw), key: `${path}:${raw}` };
     if (expanded.length > 0 && expanded.every((p) => NEVER.test(p))) {
@@ -62,6 +73,22 @@ function inRule(repo: Repo, run: Run, path: string, base: string): Finding[] {
     }
     if (expanded.length === 0 || /^[!#]/.test(raw)) return [];
     const matcher = ignore({ ignorecase: true }).add(expanded);
-    return files.some((f) => matcher.ignores(f)) ? [] : [{ ...at, rule: 'HN301', message: `${raw} matches no files`, next: 'fix the pattern or delete it' }];
+    const mayMatch = expanded.map(quickTest);
+    return files.some((f, i) => mayMatch.some((test) => test(lower[i]!)) && matcher.ignores(f)) ? [] : [{ ...at, rule: 'HN301', message: `${raw} matches no files`, next: 'fix the pattern or delete it' }];
   });
+}
+
+/**
+ * A cheap test on lower-case paths that is never false for a file the pattern matches. Matching properly is slow, and a
+ * pattern that matches nothing is compared with every file.
+ */
+export function quickTest(pattern: string): (path: string) => boolean {
+  const parts = pattern.toLowerCase().replace(/\/$/, '').split('/');
+  // With a slash at the start or in the middle, a pattern starts at the top folder. Otherwise it matches at any depth.
+  const fixed = parts.length > 1;
+  if (parts[0] === '') parts.shift();
+  const special = parts.findIndex((part) => /[*?[\]\\!#\s]/.test(part));
+  const literal = (special < 0 ? parts : parts.slice(0, special)).join('/');
+  if (literal === '') return () => true;
+  return fixed ? (path) => path === literal || path.startsWith(`${literal}/`) : (path) => `/${path}/`.includes(`/${literal}/`);
 }

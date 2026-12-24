@@ -325,5 +325,29 @@
     "expect": [
       "LOADED AGENTS.md on-walk"
     ]
+  },
+  "links to nothing are skipped": {
+    "files": {
+      "AGENTS.md": {
+        "link": "none.md"
+      },
+      "CLAUDE.md": "C\n"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk"
+    ]
+  },
+  "instructions glob reaches dependencies": {
+    "files": {
+      "opencode.json": "{\"instructions\":[\"**/*.md\"]}",
+      "a.md": "A\n",
+      "node_modules/p/x.md": "X\n",
+      ".git/notes.md": "N\n"
+    },
+    "expect": [
+      "LOADED .git/notes.md config-listed",
+      "LOADED a.md config-listed",
+      "LOADED node_modules/p/x.md config-listed"
+    ]
   }
 }

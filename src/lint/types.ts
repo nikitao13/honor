@@ -1,5 +1,5 @@
 import type { CompiledContext, Environment, Fact, Scenario, ToolSpec, Trace } from '../core/types.ts';
-import type { FileIndex } from '../core/file-index.ts';
+import type { FileIndex, Shared } from '../core/file-index.ts';
 
 export type Severity = 'error' | 'warning' | 'info';
 
@@ -37,11 +37,11 @@ export interface Finding {
   tool: string | null;
   path: string;
   line: number | null;
-  /** Findings of one rule with the same key are one finding. Default: path and line. */
+  /** Findings of one rule with the same key and the same text are one finding. Default: path and line. */
   key?: string;
   /** Relative to the root; '.' when it does not depend on where the tool is started. */
   launchDir: string;
-  /** What the finding rests on. */
+  /** What the finding rests on. Without any, it cannot be an error. */
   facts: Fact[];
   /** Default: the severity of the rule. */
   severity?: Severity;
@@ -57,7 +57,7 @@ export interface Diagnostic {
   rule: RuleId;
   name: string;
   severity: Severity;
-  /** Why an error became a warning: an assumption id, or 'docs'. */
+  /** Why an error became a warning: an assumption id, 'docs', or 'no evidence'. */
   cappedBy?: string;
   assumptions: string[];
   loss: boolean;
@@ -79,7 +79,10 @@ export interface Repo {
   root: string;
   scope: Scenario['scope'];
   specs: ToolSpec[];
+  /** Without folders that a tool leaves out. */
   index: FileIndex;
+  /** For more calls of `compile`. */
+  shared: Shared;
   runs: Run[];
 }
 

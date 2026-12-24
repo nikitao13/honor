@@ -181,5 +181,16 @@
     "expect": [
       "LOADED $PI_CODING_AGENT_DIR/AGENTS.md user-file 4"
     ]
+  },
+  "links to nothing are skipped": {
+    "files": {
+      "AGENTS.md": {
+        "link": "none.md"
+      },
+      "CLAUDE.md": "C\n"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk"
+    ]
   }
 }

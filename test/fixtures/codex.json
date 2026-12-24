@@ -471,5 +471,16 @@
       "LOADED AGENTS.md on-walk 5",
       "LOADED a/AGENTS.md on-walk 2"
     ]
+  },
+  "links to nothing are skipped": {
+    "files": {
+      "AGENTS.override.md": {
+        "link": "none.md"
+      },
+      "AGENTS.md": "A\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk"
+    ]
   }
 }

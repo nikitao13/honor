@@ -1,6 +1,5 @@
 import { join } from '../core/paths.ts';
 import { compile } from '../core/compile.ts';
-import type { ToolSpec } from '../core/types.ts';
 import { siblings } from '../specs/index.ts';
 import { explain } from '../views/compile.ts';
 import { factsOf, refsIn, textAt } from './read.ts';
@@ -70,18 +69,20 @@ function sharedLines(a: string[], b: string[]): number {
   return (2 * shared) / (a.length + b.length);
 }
 
+/** Only links that a tool would have loaded something from, given its settings and the files beside them. */
 function brokenLinks(repo: Repo): Finding[] {
-  const looksFor = (spec: ToolSpec, path: string): string | undefined =>
-    spec.slots.filter((slot) => repo.scope === 'all' || slot.scope !== 'local').find((slot) => (slot.folder
-      ? `/${path}`.includes(`/${slot.folder.path}/`) && path.endsWith(slot.folder.ending)
-      : slot.names.some((name) => `/${path}`.endsWith(`/${name}`))))?.fact;
-  return repo.index.brokenLinks.flatMap((path) => repo.specs.flatMap((spec): Finding[] => {
-    const fact = looksFor(spec, path);
-    return fact === undefined ? [] : [{
-      rule: 'HN403', tool: spec.id, path, line: null, launchDir: '.', facts: [], loss: true,
+  if (repo.index.brokenLinks.length === 0) return [];
+  return repo.specs.flatMap((spec) => {
+    const absent = [...new Set(repo.runs.filter((run) => run.spec === spec).flatMap((run) => run.trace.absent))];
+    const wanted = repo.index.brokenLinks.filter((link) => {
+      const path = join(repo.root, link);
+      return absent.some((tried) => tried === path || tried.startsWith(`${path}/`));
+    });
+    return wanted.map((path): Finding => ({
+      rule: 'HN403', tool: spec.id, path, line: null, launchDir: '.', facts: factsOf(spec, [spec.brokenLinkFact]), loss: true,
       message: 'this link points at nothing, so no instructions load from it', next: 'fix the link or delete it',
-    }];
-  }));
+    }));
+  });
 }
 
 /** Compares with what the repo alone would load, so every way of changing it is found. */
@@ -90,7 +91,7 @@ function changedByPersonalFiles(repo: Repo): Finding[] {
   return repo.runs.flatMap(({ spec, scenario, launchDir, result }): Finding[] => {
     const lost = result.units.filter((u) => u.reason.kind === 'by-design' && u.reason.code !== 'already-loaded' && !u.outsideRepo);
     if (lost.length === 0) return [];
-    const alone = compile(repo.env, spec, { ...scenario, scope: 'repo' });
+    const alone = compile(repo.env, spec, { ...scenario, scope: 'repo' }, undefined, repo.shared);
     const loads = new Set(alone.units.filter((u) => u.status === 'LOADED' || u.status === 'TRUNCATED').map((u) => u.path));
     return lost.filter((unit) => loads.has(unit.path)).map((unit) => ({
       rule: 'HN404', tool: spec.id, path: unit.path, line: null, key: `${spec.id}:${unit.path}`, launchDir, facts: factsOf(spec, unit.reason.facts),

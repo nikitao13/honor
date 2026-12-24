@@ -75,12 +75,12 @@ Files that are skipped by design, such as an `AGENTS.md` replaced by `AGENTS.ove
 | HN102 over-budget | error | A size limit loses a whole file |
 | HN103 near-cap | warning | Files use more than 85% of a shared limit |
 | HN104 may-be-cut | warning | A file that loads on demand may be too long for some models |
-| HN201 broken-import | error | An imported file does not exist |
+| HN201 broken-import | error, info | An imported file does not exist; info if `@name` may be a package, an alias or a handle |
 | HN202 import-too-deep | error | An import is past the depth limit |
 | HN203 import-cycle | info | Files import each other |
-| HN204 import-needs-approval | info, warning | An import waits for approval; a warning if it leaves the repo |
+| HN204 import-needs-approval | info, warning | An import waits for approval; a warning if it surely leaves the repo |
 | HN205 import-not-expanded | info | `@file` in a file read by a tool without imports |
-| HN301 dead-glob | warning | A pattern matches no files, or a file listed in config does not exist |
+| HN301 dead-glob | warning | A pattern in a rule or in config matches no files, or a file listed in config does not exist |
 | HN302 bad-frontmatter | warning | Frontmatter cannot be parsed |
 | HN303 unknown-key | warning | A key from another tool, such as `globs`, does not limit the rule |
 | HN304 bad-glob | warning | A pattern can never match, such as `./src/**` |

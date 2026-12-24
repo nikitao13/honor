@@ -60,6 +60,11 @@ describe('narrow terminals', () => {
   test('json is never wrapped', () => {
     expect(run(['check', '--json'], { tty: true, columns: 60 }).out).toBe(run(['check', '--json']).out);
   });
+  test('colour does not change the indent', () => {
+    const line = `  assumed: ${'word '.repeat(20).trim()}`;
+    expect(plain(wrap(`\u001b[2m${line}\u001b[0m`, 60))).toBe(wrap(line, 60));
+    expect(wrap(line, 60)).toContain('\n      word');
+  });
   test('colour does not count as width', () => {
     const line = '\u001b[31m' + 'word '.repeat(12).trim() + '\u001b[0m';
     expect(wrap(line, 60)).toBe(line);

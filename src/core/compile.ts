@@ -1,7 +1,7 @@
 import ignore from 'ignore';
 import picomatch from 'picomatch';
 import { envFlag, loadConfig } from './config.ts';
-import { SKIP_DIRS } from './file-index.ts';
+import { type Shared, SKIP_DIRS } from './file-index.ts';
 import { frontmatterValue, patternsFrom } from './frontmatter.ts';
 import { findImports } from './markdown.ts';
 import { ancestors, basename, byCodeUnit, isOutside, join, parent, relative } from './paths.ts';
@@ -36,7 +36,12 @@ interface Found {
   /** Null when the file does not depend on what is being read. */
   patterns: string[] | null;
 }
-interface Picked { winner: Found | null; others: { file: Found; code: ReasonCode; params?: Params; fact?: FactId }[] }
+interface Picked {
+  winner: Found | null;
+  others: { file: Found; code: ReasonCode; params?: Params; fact?: FactId }[];
+  /** Paths with nothing there that would have come before the winner. */
+  absent: string[];
+}
 
 /** How and why a file reaches the model in this scenario. */
 interface Arrival {
@@ -55,7 +60,10 @@ const sizeOf = (bytes: number): Size => ({ bytes, estTokens: Math.ceil(bytes / 4
 const sum = (sizes: Size[]): Size =>
   sizes.reduce((a, b) => ({ bytes: a.bytes + b.bytes, estTokens: a.estTokens + b.estTokens }), { bytes: 0, estTokens: 0 });
 
-export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, trace?: Trace): CompiledContext {
+export const emptyTrace = (): Trace => ({ imports: [], config: [], spent: [], absent: [], listed: [] });
+
+/** `shared` changes how long it takes, not the result. */
+export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, trace?: Trace, shared?: Shared): CompiledContext {
   const { fs } = env;
   const { root, launchDir, target } = scenario;
   const all = scenario.scope === 'all';
@@ -161,13 +169,16 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   // ---- Choosing between candidates ----
 
   const pick = (slot: Slot, names: string[], dir: string): Picked => {
-    const picked: Picked = { winner: null, others: [] };
+    const picked: Picked = { winner: null, others: [], absent: [] };
     const seen = new Map<string, string>();
     const disabledFlag = envFlag(env.env, slot.disableNamesByEnv?.vars);
     const disabledNames = disabledFlag ? new Set(slot.disableNamesByEnv!.names) : null;
     for (const name of names) {
       const path = name.startsWith('~/') ? (home ? join(home, name.slice(2)) : null) : join(dir, name);
-      if (path === null || fs.stat(path) !== 'file') continue;
+      if (path === null) continue;
+      const kind = fs.stat(path);
+      if (kind === null && !picked.winner && !disabledNames?.has(name)) picked.absent.push(path);
+      if (kind !== 'file') continue;
       // On a disk that ignores case, two spellings find the same file.
       const same = seen.get(path.toLowerCase());
       if (same !== undefined && same === realPath(path)) continue;
@@ -191,8 +202,9 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   };
 
   /** Every file with the slot's ending below its folder, in path order. */
-  const filesIn = (folder: string, ending: string): string[] => {
-    const out: string[] = [];
+  const filesIn = (folder: string, ending: string): { files: string[]; absent: string[] } => {
+    const files: string[] = [];
+    const absent: string[] = [];
     const visited = new Set<string>();
     const visit = (dir: string): void => {
       const real = realPath(dir);
@@ -202,17 +214,22 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
         const path = join(dir, name);
         const kind = fs.stat(path);
         if (kind === 'dir') visit(path);
-        else if (kind === 'file' && name.endsWith(ending)) out.push(path);
+        else if (kind === 'file' && name.endsWith(ending)) files.push(path);
+        // A link to nothing. Without an ending it was probably meant to be a folder.
+        else if (kind === null && (name.endsWith(ending) || !name.includes('.'))) absent.push(path);
       }
     };
-    if (fs.stat(folder) === 'dir') visit(folder);
-    return out;
+    const kind = fs.stat(folder);
+    if (kind === 'dir') visit(folder);
+    else if (kind === null) absent.push(folder);
+    return { files, absent };
   };
 
-  const list = (dir: string): ReturnType<typeof fs.readdir> => {
+  const list = (dir: string, unlisted?: string[]): ReturnType<typeof fs.readdir> => {
     try {
       return fs.readdir(dir);
     } catch {
+      unlisted?.push(dir);
       notes.push(`${display(dir) || '.'} could not be listed, so files below it were not checked.`);
       return [];
     }
@@ -226,7 +243,8 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     if (!slot.folder) return [pick(slot, namesOf.get(slot)!, dir)];
     const { path, ending } = slot.folder;
     const folder = join(dir, path);
-    return filesIn(folder, ending).map((file) => pick(slot, [relative(folder, file)], folder));
+    const { files, absent } = filesIn(folder, ending);
+    return [...files.map((file) => pick(slot, [relative(folder, file)], folder)), { winner: null, others: [], absent }];
   };
 
   // ---- What the settings turn off ----
@@ -490,25 +508,26 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
         if (picked.winner && inMainCheckout(slot, dir, picked.winner)) drop(slot, picked.winner, scope, 'main-checkout', {}, [slot.mainCheckout!.fact]);
         else if (picked.winner) use(picked.winner);
         dropOthers(slot, picked, scope);
+        trace?.absent.push(...picked.absent.filter((path) => !excluded(path)));
       }
     }
   };
 
-  const shared = new Map<Limit, { slot: Slot; file: Found }[]>();
+  const sharing = new Map<Limit, { slot: Slot; file: Found }[]>();
   const keepsNearest = spec.walk.keepsDuplicate === 'nearest';
   const userCount = loaded.length;
   for (const dir of keepsNearest ? walk.toReversed() : walk) {
     for (const slot of slots) {
       const limit = limitOf(slot);
       consider(slot, dir, scopeOf(slot), walk, (file) => {
-        if (limit) shared.set(limit, [...(shared.get(limit) ?? []), { slot, file }]);
+        if (limit) sharing.set(limit, [...(sharing.get(limit) ?? []), { slot, file }]);
         else if (!file.bytes) drop(slot, file, scopeOf(slot), 'unreadable');
         else start(slot, file, scopeOf(slot), 'on-walk', dir);
       });
     }
   }
   if (keepsNearest) loaded.push(...loaded.splice(userCount).reverse());
-  for (const [limit, files] of shared) spend(limit, files);
+  for (const [limit, files] of sharing) spend(limit, files);
 
   // ---- Files listed in config ----
 
@@ -531,10 +550,18 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
       const globPart = parts.slice(split).join('/');
       const searchRoot = staticPrefix ? join(baseDir, staticPrefix) : baseDir;
       if (fs.stat(searchRoot) !== 'dir') return [];
+      const key = `${searchRoot}\n${globPart}`;
+      const known = shared?.globs.get(key);
+      if (known) {
+        known.unlisted.forEach((dir) => list(dir)); // adds the notes
+        return [...known.files];
+      }
       const matcher = picomatch(globPart, { dot: true, windows: false });
       const out: string[] = [];
+      const unlisted: string[] = [];
+      // Dependencies and .git are searched too, because the tools do.
       const visit = (dir: string): void => {
-        for (const entry of list(dir).sort((a, b) => byCodeUnit(a.name, b.name))) {
+        for (const entry of list(dir, unlisted).sort((a, b) => byCodeUnit(a.name, b.name))) {
           const full = join(dir, entry.name);
           if (entry.kind === 'dir') {
             visit(full);
@@ -544,6 +571,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
         }
       };
       visit(searchRoot);
+      shared?.globs.set(key, { files: [...out], unlisted });
       return out;
     };
 
@@ -553,10 +581,11 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
       return matchGlob(rootMatch, pattern.slice(rootMatch.length));
     };
 
-    const missing = (path: string): void => {
+    const missing = (path: string, from: Pick<Trace['listed'][number], 'entry' | 'config' | 'fromUser'>): void => {
       if (!all && !within(root, path)) return;
       if (placed.has(identity(path)) || reported.has(path)) return;
       const scope: Scope = !within(root, path) && ((home && within(home, path)) || (configDir && within(configDir, path))) ? 'user' : 'project';
+      trace?.listed.push({ ...from, path: display(path), found: false, facts: [listed.facts.missing] });
       drop(listedSlot, { path, bytes: null, cleaned: NOTHING, blank: false, oversize: false, patterns: null }, scope, 'missing', {}, [listed.facts.missing]);
     };
 
@@ -585,11 +614,13 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
       }
       const isAbs = /^(?:\/\/[^/]+\/[^/]+|[A-Za-z]:\/|\/)/.test(expanded);
       const isGlob = picomatch.scan(expanded).isGlob;
+      const { label, fromUser: byUser } = config.sourceOf(listed.setting, rawEntry);
+      const from = { entry: rawEntry, config: label, fromUser: byUser };
       let matches: string[] = [];
       if (isAbs) {
         if (!all && !isGlob && !within(root, expanded)) continue;
         matches = matchAbsolute(expanded).filter((p) => all || within(root, p));
-        if (matches.length === 0 && !isGlob) missing(expanded);
+        if (matches.length === 0 && !isGlob) missing(expanded, from);
       } else if (projectEnabled) {
         const seen = new Set<string>();
         for (const dir of globUpDirs) {
@@ -598,11 +629,14 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
           }
         }
         matches = [...seen];
-        if (matches.length === 0 && !isGlob) missing(join(launchDir, expanded));
+        if (matches.length === 0 && !isGlob) missing(join(launchDir, expanded), from);
       } else if (listed.fallbackToConfigDir && configDir) {
         matches = matchGlob(configDir, expanded);
-        if (matches.length === 0 && !isGlob) missing(join(configDir, expanded));
+        if (matches.length === 0 && !isGlob) missing(join(configDir, expanded), from);
       }
+      // In repo scope, matches outside the repo were left out, so nothing can be said about patterns that lead there.
+      const leavesRepo = !all && (isAbs ? !within(root, join(expanded.replace(/[^/]*[*?[{(!+@].*$/, ''), '.')) : expanded.split('/').includes('..'));
+      if (isGlob && !leavesRepo) trace?.listed.push({ ...from, path: null, found: matches.length > 0, facts: [listed.facts.glob] });
       for (const rawPath of matches.sort(byCodeUnit)) {
         const path = listed.resolveRealPath ? realPath(rawPath) : rawPath;
         if (!all && !within(root, path)) continue;
@@ -647,12 +681,15 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
         const code = file.bytes ? 'sibling-unreadable' : 'unreadable';
         drop(slot, file, scope, code, file.bytes ? { cause: display(broken.file.path) } : {}, [slot.readErrorDropsAll.fact]);
       } else if (left === 0 || (file.bytes && isBlank(file.bytes.subarray(0, left)))) {
+        trace?.spent.push({ limit: limit.id, path: display(file.path), bytes: file.bytes?.length ?? 0, kept: 0 });
         drop(slot, file, scope, 'over-budget', { max: budget.max, usedBefore }, [limit.fact]);
       } else if (!file.bytes) {
         drop(slot, file, scope, 'unreadable');
       } else {
         const { bytes } = file;
-        budget.used += Math.min(left, bytes.length);
+        const kept = Math.min(left, bytes.length);
+        budget.used += kept;
+        trace?.spent.push({ limit: limit.id, path: display(file.path), bytes: bytes.length, kept });
         if (bytes.length <= left) {
           start(slot, file, scope, 'on-walk', parent(file.path)!);
           continue;
@@ -744,6 +781,13 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     const firsts = slots.flatMap((slot) => (slot.folder ? [slot.folder.path] : namesOf.get(slot)!)).map((path) => path.split('/')[0]!.toLowerCase());
     const wanted = new Set(firsts);
     const skipped = new Set((below.mode === 'on-read' ? (below.ignore ?? []) : []).map((path) => join(top, path)));
+    if (shared) {
+      const { index } = shared;
+      const inside = (dir: string): boolean => within(top, dir) && !ancestors(dir).some((up) => skipped.has(up));
+      const absolute = (dirs: string[]): string[] => dirs.map((dir) => join(root, dir)).filter(inside);
+      for (const dir of absolute(index.unlisted)) list(dir); // adds the note
+      return [...new Set(absolute([...wanted].flatMap((name) => index.holders.get(name) ?? [])))].filter((dir) => dir !== top);
+    }
     const out: string[] = [];
     const pending = [top];
     for (let dir = pending.pop(); dir !== undefined; dir = pending.pop()) {
