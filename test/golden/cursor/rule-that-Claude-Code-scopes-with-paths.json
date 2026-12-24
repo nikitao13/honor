@@ -71,9 +71,8 @@
   "notInspectable": [
     "user rules and team rules, which are set in the app or a dashboard",
     "a legacy .cursorrules file, which the rules page does not mention",
-    "plain .md files in .cursor/rules, which the rules page says are ignored in one of its two interfaces and read in the other"
+    "plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads",
+    "the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model"
   ],
-  "assumptions": [
-    "A-CU-4"
-  ]
+  "assumptions": []
 }
