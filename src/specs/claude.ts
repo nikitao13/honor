@@ -40,9 +40,9 @@ export const claude: ToolSpec = {
       ref: 'load order',
     },
     'rule-order': {
-      claim: 'Files in a rules folder load in the order the disk lists them, so the order between them is not predictable. honor shows them alphabetically and says so.',
+      claim: 'Files in a rules folder load in the order the disk lists them, so the order between them is not predictable. honor shows them sorted by name and says so.',
       evidence: 'observed',
-      ref: 'rule order is disk order',
+      ref: 'rule order follows the disk listing',
     },
     'agents-mode': { claim: 'The instructionFiles setting chooses which project files load.', evidence: 'observed', ref: 'mode: both files' },
     'agents-fallback': {
