@@ -136,9 +136,12 @@ export interface ToolSpec {
   name: string;
   verified: { version: string; date: string };
   facts: Record<FactId, Fact>;
-  /** `desktopApp`: an app that runs the same tool but may not see a variable set in a terminal. */
-  /** `env`: the variable that moves the folder, for tools that have one. */
-  configDir: { env?: string; xdgSubdir?: string; default: string; desktopApp?: string };
+  /**
+   * `env`: the variable that moves the folder, for tools that have one.
+   * `desktopApp`: an app that runs the same tool but may not see a variable set in a terminal.
+   * `unusedDefault`: when the folder is moved, the walk skips everything in the default one.
+   */
+  configDir: { env?: string; xdgSubdir?: string; default: string; desktopApp?: string; unusedDefault?: { skip: 'all'; fact: FactId } };
   user: Slot[];
   walk: {
     /** Without a marker only the launch directory is searched. */

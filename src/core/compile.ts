@@ -83,7 +83,9 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   const { notes } = config; // shared: reading a setting later can add a note
   if (all && !configDir) notes.push(`No home directory is known, so user files for ${spec.name} were not checked.`);
   const { env: variable, default: usual, desktopApp } = spec.configDir;
-  if (desktopApp && variable && configDir && env.env[variable] && !(home && configDir === join(home, usual.replace(/^~\//, '')))) {
+  const usualDir = home && join(home, usual.replace(/^~\//, ''));
+  const unusedDir = spec.configDir.unusedDefault && configDir !== usualDir ? usualDir : null;
+  if (desktopApp && variable && configDir && env.env[variable] && configDir !== usualDir) {
     notes.push(`$${variable} is set here, so honor looked for user files there. If only your terminal sets it, ${desktopApp} may use ${usual} instead.`);
   }
 
@@ -191,7 +193,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     const disabledNames = disabledFlag ? new Set(slot.disableNamesByEnv!.names) : null;
     for (const name of names) {
       const path = name.startsWith('~/') ? (home ? join(home, name.slice(2)) : null) : join(dir, name);
-      if (path === null) continue;
+      if (path === null || within(unusedDir, path)) continue;
       const kind = fs.stat(path);
       if (kind === null && !picked.winner && !disabledNames?.has(name)) picked.absent.push(path);
       if (kind !== 'file') continue;
@@ -263,6 +265,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     const base = path.startsWith('~/') ? home : dir;
     if (base === null) return [];
     const folder = join(base, path.replace(/^~\//, ''));
+    if (within(unusedDir, folder)) return [];
     const { files, absent } = filesIn(folder, ending, slot.folder);
     if (slot.folder.diskOrder && files.length > 1) {
       notes.push(`Files in ${display(folder)} load in the order the disk lists them, which honor cannot see. They are shown sorted by name, and the real order may differ.`);
@@ -491,6 +494,8 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     }
   };
 
+  /** The walk can pass these too, but they do not count as project files there. */
+  const userFiles = new Set<string>();
   if (configDir) {
     for (const slot of spec.user) {
       for (const picked of choose(slot, configDir)) {
@@ -498,7 +503,10 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
           dropAll(slot, picked, 'user', 'disabled', {}, spec.mode!.fact);
           continue;
         }
-        if (picked.winner) start(slot, picked.winner, 'user', 'user-file', configDir);
+        if (picked.winner) {
+          userFiles.add(picked.winner.path);
+          start(slot, picked.winner, 'user', 'user-file', configDir);
+        }
         dropOthers(slot, picked, 'user');
       }
     }
@@ -529,7 +537,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   const hasContent = (slot: Slot, dir: string): Found | null => {
     if (offReason(slot)) return null;
     const usable = (file: Found | null): file is Found =>
-      file !== null && file.bytes !== null && !file.blank && !excluded(file.path) && !inMainCheckout(slot, dir, file);
+      file !== null && file.bytes !== null && !file.blank && !userFiles.has(file.path) && !excluded(file.path) && !inMainCheckout(slot, dir, file);
     return choose(slot, dir).map((p) => p.winner).find(usable) ?? null;
   };
   /** The file that keeps a fallback slot from loading in any of these directories. */

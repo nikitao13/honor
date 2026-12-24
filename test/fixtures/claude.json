@@ -573,6 +573,102 @@
       "LOADED CLAUDE.md on-walk"
     ]
   },
+  "AGENTS.md alone in a repo under home": {
+    "under": true,
+    "home": {
+      ".claude/CLAUDE.md": "USER"
+    },
+    "files": {
+      "AGENTS.md": "A"
+    },
+    "expect": [
+      "LOADED ~/.claude/CLAUDE.md user-file",
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "CLAUDE.md in home switches AGENTS.md off": {
+    "under": true,
+    "home": {
+      "CLAUDE.md": "HOME",
+      ".claude/CLAUDE.md": "USER"
+    },
+    "files": {
+      "AGENTS.md": "A"
+    },
+    "expect": [
+      "LOADED ~/.claude/CLAUDE.md user-file",
+      "LOADED ~/CLAUDE.md on-walk",
+      "DROPPED AGENTS.md other-file-present"
+    ]
+  },
+  "custom config folder and a repo under home": {
+    "under": true,
+    "env": {
+      "CLAUDE_CONFIG_DIR": "{{home:cfg}}"
+    },
+    "home": {
+      "cfg/CLAUDE.md": "CFG",
+      ".claude/CLAUDE.md": "DOT",
+      ".claude/rules/h.md": "HR",
+      ".claude/AGENTS.md": "DA"
+    },
+    "files": {
+      "AGENTS.md": "A"
+    },
+    "expect": [
+      "LOADED $CLAUDE_CONFIG_DIR/CLAUDE.md user-file",
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "AGENTS.md in home and in its .claude folder": {
+    "under": true,
+    "home": {
+      ".claude/CLAUDE.md": "USER",
+      "AGENTS.md": "HA",
+      ".claude/AGENTS.md": "DA"
+    },
+    "files": {
+      "AGENTS.md": "A"
+    },
+    "expect": [
+      "LOADED ~/.claude/CLAUDE.md user-file",
+      "LOADED ~/AGENTS.md on-walk",
+      "LOADED ~/.claude/AGENTS.md on-walk",
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "config folder is the .claude of the repo": {
+    "env": {
+      "CLAUDE_CONFIG_DIR": "{{repo:.claude}}"
+    },
+    "files": {
+      ".claude/CLAUDE.md": "DOT",
+      ".claude/rules/r.md": "R",
+      "AGENTS.md": "A"
+    },
+    "expect": [
+      "LOADED $CLAUDE_CONFIG_DIR/CLAUDE.md user-file",
+      "LOADED $CLAUDE_CONFIG_DIR/rules/r.md user-file",
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "nested AGENTS.md in a repo under home": {
+    "under": true,
+    "target": "pkg/x.ts",
+    "home": {
+      ".claude/CLAUDE.md": "USER"
+    },
+    "files": {
+      "AGENTS.md": "A",
+      "pkg/AGENTS.md": "P",
+      "pkg/x.ts": "x"
+    },
+    "expect": [
+      "LOADED ~/.claude/CLAUDE.md user-file",
+      "LOADED AGENTS.md on-walk",
+      "LOADED pkg/AGENTS.md on-read"
+    ]
+  },
   "walk goes past the git root": {
     "git": "none",
     "cwd": "repo",
