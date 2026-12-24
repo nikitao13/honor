@@ -20,6 +20,7 @@ export const RULES = {
   HN304: { name: 'bad-glob', severity: 'warning' },
   HN305: { name: 'rule-never-applies', severity: 'warning' },
   HN306: { name: 'globs-ignored', severity: 'info' },
+  HN307: { name: 'scoping-ignored', severity: 'warning' },
   HN401: { name: 'blank-shadow', severity: 'error' },
   HN402: { name: 'separate-files', severity: 'info' },
   HN403: { name: 'broken-symlink', severity: 'error' },

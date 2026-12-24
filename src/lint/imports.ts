@@ -69,8 +69,10 @@ function forImport(repo: Repo, run: Run, unit: ContextUnit, refs: (absolute: str
 
 function notExpanded(repo: Repo, run: Run, unit: ContextUnit, refs: (absolute: string) => Ref[]): Finding[] {
   if (unit.status === 'DROPPED' || unit.reason.code === 'remote-url') return [];
+  // A tool that loads the file on its own loses nothing when the reference stays text.
+  const loads = new Set(run.result.units.filter((u) => u.status !== 'DROPPED').map((u) => onDisk(repo, run, u.path)));
   return refs(onDisk(repo, run, unit.path))
-    .filter((ref) => inRepo(repo, ref.to) && repo.env.fs.stat(ref.to) === 'file')
+    .filter((ref) => inRepo(repo, ref.to) && repo.env.fs.stat(ref.to) === 'file' && !loads.has(ref.to))
     .map((ref) => ({
       rule: 'HN205', tool: run.spec.id, path: unit.path, line: ref.line, key: `${unit.path}:${ref.line}:${ref.written}`, launchDir: '.', facts: [],
       message: `${ref.written} stays literal text`, next: 'repeat what matters in this file',

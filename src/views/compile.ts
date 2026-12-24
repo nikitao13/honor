@@ -47,6 +47,7 @@ export function explain(unit: ContextUnit, tool: string): string | null {
     case 'disabled': return params.env ? `by design: turned off by $${params.env}` : `by design: this is turned off in your ${tool} config`;
     case 'other-file-present': return `by design: ${tool} skips this because ${params.winner} exists`;
     case 'glob-no-match': return `by design: the target does not match ${params.patterns}`;
+    case 'gitignored': return `by design: .gitignore lists it, so ${tool} skips it`;
     case 'excluded': return `by design: excluded in your ${tool} config`;
     case 'already-loaded': return `by design: the same file as ${params.winner}`;
     case 'main-checkout': return 'by design: belongs to the main checkout, and this is a worktree inside it';
