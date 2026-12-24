@@ -21,20 +21,50 @@ test('the bytes kept are the text the model sees', () => {
 const wild = fc.array(fc.oneof(piece, fc.constantFrom('\t', '\r', 'me', ' ', '\n\t@a.md', '\r@b.md', ' @a.md', 'x@a.md ', '1. ', '|', '\\', '  \n', '\t\t', '\n\t', '    @a.md', '<b>', '</b>', '---', '===\n', '[l](u)', '&amp;')), { maxLength: 60 }).map((parts) => parts.join(''));
 
 // More that the lexer reads in its own way: emphasis, links, escapes, email links, entities and later `@` signs.
-const hard = fc.array(fc.oneof(wild, fc.constantFrom('@', '_', '*@a.md*', '_@b.md_', '@_x_', '<a@b.c>', '<@a.md>', '\\@a.md', '\\\\@a.md', '[@a.md](x)', '@a\\ b.md', '@a.md#h', '@./x', '@~/x', '@@a.md', '@_x_x@a.md', '\\<@a.md', '<<@a.md', '<@', '~~', '[x]: @a.md\n', '> @a.md\n', '1. @a.md\n', '\t- @a.md\n', '"@a.md"')), { maxLength: 40 }).map((parts) => parts.join(''));
+const hard = fc.array(fc.oneof(wild, fc.constantFrom('@', '_', '*@a.md*', '_@b.md_', '@_x_', '<a@b.c>', '<@a.md>', '\\@a.md', '\\\\@a.md', '[@a.md](x)', '@a\\ b.md', '@a.md#h', '@./x', '@~/x', '@@a.md', '@_x_x@a.md', '\\<@a.md', '<<@a.md', '<@', '&#64;a.md', '&#x40;b.md', '&#X40;d', '`&#64;a.md`', '<!-- &#64;a.md -->', '&#64;&#64;a.md', '~~', '[x]: @a.md\n', '> @a.md\n', '1. @a.md\n', '\t- @a.md\n', '"@a.md"')), { maxLength: 40 }).map((parts) => parts.join(''));
 
 test('an import is reported where it is written', () => {
   fc.assert(fc.property(fc.oneof(wild, hard), (text) => {
     const found = findImports(text);
     for (const { path, offset } of found) {
-      expect(text[offset]).toBe('@');
+      // At the `@`, or at the entity that stands for it.
+      expect(text[offset] === '@' || /^&#[xX0-9]/.test(text.slice(offset))).toBe(true);
       // The name that follows the `@` is the name that was reported, unless the text escapes part of it.
-      if (!text.includes('\\')) expect(text.startsWith(`@${path.slice(0, 3)}`, offset)).toBe(true);
+      if (!text.includes('\\') && !text.includes('&#')) expect(text.startsWith(`@${path.slice(0, 3)}`, offset)).toBe(true);
     }
     // They come in the order written, each from its own `@`.
     const at = found.map((f) => f.offset);
-    expect(at).toEqual([...new Set(at)].sort((a, b) => a - b));
+    expect(at).toEqual([...at].sort((a, b) => a - b));
   }), { numRuns: 3000 });
+});
+
+test('an @ written as an entity keeps the places of the other references and is put at the entity', () => {
+  const where = (text: string) => findImports(text).map((i) => [i.path, i.offset]);
+  expect(where('&#64;a.md @b.md @c.md')).toEqual([['a.md', 0], ['b.md', 10], ['c.md', 16]]);
+  // Not inside the code, the comment or the fence that come before it.
+  expect(where('`@a.md` &#64;a.md')).toEqual([['a.md', 8]]);
+  expect(where('<!-- @a.md -->\n\n&#64;a.md')).toEqual([['a.md', 16]]);
+  expect(where('```\n@a.md\n```\n&#64;a.md')).toEqual([['a.md', 14]]);
+  // Two references with one name are two places.
+  expect(where('@a.md &#64;a.md')).toEqual([['a.md', 0], ['a.md', 6]]);
+  expect(where('&#64;a\n@b')).toEqual([['a', 0], ['b', 7]]);
+  expect(where('&#x40;a.md @b.md')).toEqual([['a.md', 0], ['b.md', 11]]);
+  // An entity inside the name, and one that no reference starts at.
+  expect(where('@a&#64;b.md `&#64;c.md`')).toEqual([['a@b.md', 0]]);
+  expect(where('&commat;a.md @b.md')).toEqual([['b.md', 13]]);
+});
+
+test('a backslash right before a comment does not leave a space on the name', () => {
+  expect(findImports('@a.md\\<!-- c -->').map((i) => i.path)).toEqual(['a.md']);
+});
+
+test('many references are found quickly, and entities among them do not slow it', () => {
+  const text = Array.from({ length: 20_000 }, (_, i) => `see @doc${i}.md and more words\n`).join('').replace('@doc7.md', '&#64;doc7.md');
+  const start = performance.now();
+  const found = findImports(text);
+  expect(found.length).toBe(20_000);
+  expect(found[7]).toEqual({ path: 'doc7.md', offset: text.indexOf('&#64;doc7.md') });
+  expect(performance.now() - start).toBeLessThan(3000);
 });
 
 test('the case that failed once on Windows: an import after a comment and a tab-indented line', () => {

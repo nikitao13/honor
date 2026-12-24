@@ -59,7 +59,7 @@ export interface ImportRef {
 const DIGITS = ['#', '$', '%', "'", '+', '/', '=', '?', '^', '{', '|', '}', '-', '.'];
 
 const REFERENCE = /(?:^|(\s))@((?:[^\s\\]|\\ )+)/g;
-const tidy = (written: string): string => written.replace(/#.*$/s, '').replaceAll('\\ ', ' ').replace(/[.,;:!?)]+$/, '');
+const tidy = (written: string): string => written.replace(/#.*$/s, '').replaceAll('\\ ', ' ').replace(/[.,;:!?)]+$/, '').trimEnd();
 const importable = (path: string): boolean => {
   const explicit = path.startsWith('./') || path.startsWith('~/') || (path.startsWith('/') && path !== '/');
   return explicit || /^[a-zA-Z0-9._-]/.test(path);
@@ -127,34 +127,69 @@ export function findImports(text: string): ImportRef[] {
   marked += text.slice(from);
 
   const value = new Map(DIGITS.map((d, i) => [d, i]));
-  const found: ImportRef[] = [];
   const digits = `[${DIGITS.map((d) => `\\${d}`).join('')}]{${width}}`;
   const tagged = new RegExp(`(?:^|(\\s))(${digits})@((?:[^\\s\\\\]|\\\\ )+)`, 'g');
+  /** Where each tagged reference began; what it names comes from the plain reading. */
+  const tagged_at: number[] = [];
   walk(lex(marked), (run) => {
-    for (const match of run.matchAll(tagged)) {
-      // A later `@` in the path carries its own tag (unless it follows a `<`), which is not part of the name.
-      const pieces = match[3]!.split('@');
-      const path = tidy(pieces.map((piece, i) => (i < pieces.length - 1 && value.has(piece.at(-1)!) ? piece.slice(0, Math.max(0, piece.length - width)) : piece)).join('@'));
-      if (!importable(path)) continue;
+    const reading = new RegExp(tagged);
+    for (let match = reading.exec(run); match; match = reading.exec(run)) {
       let number = 0;
       for (const char of match[2]!) number = number * DIGITS.length + value.get(char)!;
-      found.push({ path, offset: at[number] ?? -1 });
+      if (number >= at.length) {
+        // Characters of the document that look like a tag, in front of an `@` that was written as an entity. Look on from here.
+        reading.lastIndex = match.index + 1;
+        continue;
+      }
+      tagged_at.push(at[number]!);
     }
   });
-  if (found.length === refs.length && found.every((f, i) => f.path === refs[i] && f.offset >= 0)) return found;
-  return approximate(text, refs);
+  const spots = tagged_at.map((offset) => ({ offset, names: nameAfter(text, offset + 1) }));
+  // Both readings must find the same references: each place has to be followed by the name the plain reading found.
+  if (spots.length === refs.length && spots.every((spot, i) => spot.offset >= 0 && named(spot.names, refs[i]!))) {
+    return refs.map((path, i) => ({ path, offset: spots[i]!.offset }));
+  }
+  return align(text, refs, spots);
 }
 
+/** `&#64;` and `&#x40;`, which the lexer decodes to `@` and which therefore carry no tag. */
+const ENTITY = /&#(?:0*64|[xX]0*40);/g;
+
 /**
- * For the rare text where tagging changed the reading, such as an `@` written as an entity: each reference is put at
- * the next `@` that is followed by what it names, after the one before it.
+ * The name written after a reference, as far as the text goes, with an entity read as `@` and left alone (the lexer
+ * decodes it in text but not in an HTML block). The lexer may end the name sooner.
  */
-function approximate(text: string, refs: string[]): ImportRef[] {
+const nameAfter = (text: string, from: number): string[] => {
+  const name = /(?:[^\s\\]|\\ )+/y;
+  name.lastIndex = from;
+  const written = name.exec(text);
+  return written ? [tidy(written[0].replace(ENTITY, '@')), tidy(written[0])] : [];
+};
+
+/** Whether a reference with this name could be the one written there. Where a comment sat in the name, the end may differ. */
+const named = (names: string[], path: string): boolean => {
+  const start = path.replace(/[.,;:!?)]+$/, '');
+  return names.some((n) => n.startsWith(start));
+};
+
+/**
+ * For the rare text where the tagged reading found other references than the plain one, such as an `@` written as an
+ * entity. The references the tagged reading found keep their places, and the others go to an entity that is followed by
+ * their name. They are matched in order, and a reference with no place takes the one before it. Nothing is searched for
+ * in the text beyond that, so code and comments cannot be picked by mistake.
+ */
+function align(text: string, refs: string[], found: { offset: number; names: string[] }[]): ImportRef[] {
+  const spots = found.filter((f) => f.offset >= 0);
+  for (const entity of text.matchAll(ENTITY)) spots.push({ offset: entity.index, names: nameAfter(text, entity.index + entity[0].length) });
+  spots.sort((a, b) => a.offset - b.offset);
+  let next = 0;
   let behind = 0;
   return refs.map((path) => {
-    const hit = text.indexOf(`@${path.slice(0, 1)}`, behind);
-    const offset = hit >= 0 ? hit : text.indexOf('@', behind);
-    if (offset >= 0) behind = offset + 1;
-    return { path, offset: offset >= 0 ? offset : Math.max(0, text.lastIndexOf('@')) };
+    let at = next;
+    while (at < spots.length && !named(spots[at]!.names, path)) at++;
+    if (at === spots.length) return { path, offset: behind };
+    next = at + 1;
+    behind = spots[at]!.offset;
+    return { path, offset: behind };
   });
 }
