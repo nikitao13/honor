@@ -9,30 +9,64 @@ export interface Fact {
   assumption?: string;
 }
 
+export type SettingValue = number | string | string[];
+
 /** A value the user can change in a tool config file. */
-export interface Setting<T> {
-  config: string;
+export interface Setting<T extends SettingValue> {
+  /** Top-level key, or the path to a nested one. */
+  config: string | string[];
   default: T;
   /** Ignore values that come from files inside the project. */
   userOnly?: true;
+  /** Combine lists from every config file instead of taking the last one. */
+  union?: true;
+}
+
+/** Text removed before a file reaches the model. */
+export interface Cleaning {
+  bom?: true;
+  frontmatter?: true;
+  /** Block-level HTML comments. Comments inside a paragraph or code stay. */
+  htmlComments?: true;
+  /** Whitespace at both ends. 'at-start': only in files present when the session starts. */
+  trim?: 'always' | 'at-start';
 }
 
 export interface Slot {
   id: string;
-  /** Candidate file names, best first. */
+  /** Default: 'user' for user slots, 'project' otherwise. Local files are skipped in repo scope. */
+  scope?: 'local';
+  /** Candidate paths relative to the directory, best first. The first usable one wins. */
   names: string[];
+  /** Instead of `names`: every file with this ending below a folder, in path order. */
+  folder?: { path: string; ending: string };
   /** Config key holding more names, tried after `names`. */
   extraNames?: Setting<string[]>;
-  pick: 'first';
-  /** What makes a candidate win. With 'exists', a blank file still beats its siblings. */
-  accept: 'exists' | 'non-blank';
-  /** Surrounding whitespace is removed before loading. */
-  trim?: true;
+  /** What makes a candidate win. With 'exists', a blank or unreadable file still beats its siblings. */
+  accept: 'exists' | 'readable' | 'non-blank';
+  /** A blank winner is still sent to the model, as an empty entry. */
+  loadsBlank?: true;
+  clean?: Cleaning;
   /** One unreadable file loses every file in this slot. */
   readErrorDropsAll?: { fact: FactId };
+  /**
+   * Frontmatter key with patterns. A file that has it loads only when a matching file is read.
+   * What it imports does not wait.
+   */
+  patterns?: { key: string; base: 'slot-folder' | 'launch-dir'; fact: FactId; caseFact: FactId };
+  imports?: true;
+  /** What each value of `ToolSpec.mode` does to this slot. Default: 'on'. */
+  modes?: Record<string, 'on' | 'off' | 'fallback'>;
+  /** For 'fallback': the slot loads only if none of these has content on the walk. */
+  fallbackFor?: { slots: string[]; fact: FactId };
+  /** In a worktree nested inside its main checkout: which of the main checkout's files to leave out. */
+  mainCheckout?: { skip: 'all' | 'same-name'; fact: FactId };
+  /** Of the files that load on read, these come after all others. */
+  lastOnRead?: true;
   fact: FactId;
 }
 
+/** One budget shared by all files in the slots. */
 export interface Limit {
   id: string;
   slots: string[];
@@ -46,10 +80,15 @@ export interface Limit {
 export type Platform = 'win32' | 'darwin' | 'linux';
 
 export interface ConfigFile {
+  format: 'toml' | 'json';
   /** Relative to `at`, or absolute for 'system'. `%NAME%` expands an environment variable. */
   path: string | Record<Platform, string>;
-  at: 'system' | 'config-dir' | 'walk';
-  needsTrust: boolean;
+  /** 'walk': every directory from the project root to the launch directory. */
+  at: 'system' | 'config-dir' | 'walk' | 'launch-dir';
+  /** Applies only when the project is trusted. */
+  needsTrust?: true;
+  /** Private to the user although it is inside the project. Skipped in repo scope. */
+  local?: true;
 }
 
 export interface ToolSpec {
@@ -59,13 +98,42 @@ export interface ToolSpec {
   facts: Record<FactId, Fact>;
   configDir: { env: string; default: string };
   user: Slot[];
-  walk: { markers: Setting<string[]>; ifMissing: 'launch-dir-only'; order: 'root-first'; fact: FactId };
+  walk: {
+    /** Without a marker only the launch directory is searched. */
+    stop: { at: 'marker'; markers: Setting<string[]> } | { at: 'filesystem-root'; inclusive: boolean };
+    order: 'root-first';
+    /** Which copy counts when links lead to the same file twice. Default: the first in load order. */
+    keepsDuplicate?: 'nearest';
+    fact: FactId;
+  };
   slots: Slot[];
-  belowLaunchDir: { mode: 'never'; fact: FactId };
+  belowLaunchDir:
+    | { mode: 'never'; fact: FactId }
+    /** Files load when the agent reads something in or below their directory. */
+    | { mode: 'on-read'; slotOrder?: string[]; ignore?: string[]; fact: FactId };
+  /** Selects between behaviours the tool offers. */
+  mode?: { setting: Setting<string>; fact: FactId };
+  imports?: {
+    maxHops: number;
+    /** Files with another ending are skipped. No ending is allowed. */
+    endings: string[];
+    /** An import that leaves the launch directory waits for approval, except from user files. */
+    outsideNeedsApproval: true;
+    facts: { load: FactId; tooDeep: FactId; missing: FactId; fileType: FactId; approval: FactId };
+  };
+  /** Patterns for absolute paths that must not load. */
+  excludes?: { setting: Setting<string[]>; fact: FactId };
+  /** Whether links to one file count as the same file. */
+  sameFile: 'path' | 'real-path';
+  sameFileFact?: FactId;
   limits: Limit[];
+  /** Files above this size are skipped whole. */
+  maxFileBytes?: { max: number; fact: FactId };
+  /** Files that load on read are cut at a size that depends on the model. */
+  onReadLimit?: { min: number; max: number; fact: FactId };
   /** Lowest precedence first. */
   configFiles: ConfigFile[];
-  trust: { table: string; key: string; trusted: string; untrusted: string; fact: FactId };
+  trust?: { table: string; key: string; trusted: string; untrusted: string; fact: FactId };
   notInspectable: string[];
 }
 
@@ -96,10 +164,11 @@ export type LoadStatus = 'LOADED' | 'CONDITIONAL' | 'DROPPED' | 'TRUNCATED';
 export type Scope = 'user' | 'project' | 'local' | 'nested' | 'import';
 
 export type ReasonCode =
-  | 'user-file' | 'on-walk' | 'cut'
-  | 'needs-launch-dir'
-  | 'overridden' | 'blank' | 'not-on-launch-path' | 'untrusted' | 'disabled'
-  | 'blank-shadow' | 'over-budget' | 'unreadable' | 'sibling-unreadable';
+  | 'user-file' | 'on-walk' | 'on-read' | 'glob-match' | 'imported' | 'cut' | 'cut-on-read'
+  | 'needs-launch-dir' | 'needs-target' | 'needs-approval'
+  | 'overridden' | 'blank' | 'not-on-launch-path' | 'untrusted' | 'disabled' | 'other-file-present' | 'glob-no-match'
+  | 'excluded' | 'already-loaded' | 'main-checkout' | 'file-type'
+  | 'blank-shadow' | 'over-budget' | 'oversize' | 'unreadable' | 'sibling-unreadable' | 'missing' | 'too-deep';
 
 export interface Reason {
   code: ReasonCode;
@@ -122,7 +191,7 @@ export interface Segment {
 
 export interface TruncationInfo {
   limitId: string;
-  unit: 'bytes';
+  unit: 'bytes' | 'chars';
   max: number;
   usedBefore: number;
   keptBytes: number;
@@ -139,12 +208,17 @@ export interface ContextUnit {
   outsideRepo: boolean;
   scope: Scope;
   status: LoadStatus;
+  /** When it reaches the model. Null when it does not in this scenario. */
+  when: 'start' | 'on-read' | null;
   order: number | null;
   reason: Reason;
   file: Size;
   loaded: Size;
   segments: Segment[];
   truncation?: TruncationInfo;
+  importedFrom?: { path: string; line: number; hop: number };
+  /** Something that may still go wrong but depends on facts honor cannot see. */
+  caveat?: { code: 'may-be-cut'; params: Record<string, number>; facts: FactId[] };
 }
 
 export interface CompiledContext {
@@ -152,7 +226,8 @@ export interface CompiledContext {
   scenario: { launchDir: string; target: string | null; scope: 'repo' | 'all' };
   units: ContextUnit[];
   budgets: { id: string; unit: 'bytes'; max: number; used: number }[];
-  totals: { always: Size; conditional: Size };
+  /** `onRead` is what reading the target adds. `conditional` is what other scenarios could add. */
+  totals: { always: Size; onRead: Size; conditional: Size };
   notes: string[];
   notInspectable: string[];
   assumptions: string[];

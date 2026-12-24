@@ -1,0 +1,181 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "rules:.claude/rules/extra.md",
+      "path": ".claude/rules/extra.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 5,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:docs.md",
+      "path": "docs.md",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 4,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": ".claude/rules/s.md",
+        "line": 4,
+        "hop": 1
+      }
+    },
+    {
+      "id": "rules:.claude/rules/r.md",
+      "path": ".claude/rules/r.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "needs-target",
+        "kind": "conditional",
+        "params": {
+          "patterns": "src"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 36,
+        "estTokens": 9
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 36,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "unloaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/s.md",
+      "path": ".claude/rules/s.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "needs-target",
+        "kind": "conditional",
+        "params": {
+          "patterns": "src"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 41,
+        "estTokens": 11
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 41,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 9,
+      "estTokens": 3
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 77,
+      "estTokens": 20
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": [
+    "A-CC-1"
+  ]
+}

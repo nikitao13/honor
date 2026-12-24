@@ -16,6 +16,7 @@
       "outsideRepo": true,
       "scope": "user",
       "status": "LOADED",
+      "when": "start",
       "order": 0,
       "reason": {
         "code": "user-file",
@@ -56,6 +57,7 @@
       "outsideRepo": false,
       "scope": "project",
       "status": "DROPPED",
+      "when": null,
       "order": null,
       "reason": {
         "code": "sibling-unreadable",
@@ -91,6 +93,7 @@
       "outsideRepo": false,
       "scope": "project",
       "status": "DROPPED",
+      "when": null,
       "order": null,
       "reason": {
         "code": "unreadable",
@@ -123,6 +126,10 @@
     "always": {
       "bytes": 6,
       "estTokens": 2
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
     },
     "conditional": {
       "bytes": 0,

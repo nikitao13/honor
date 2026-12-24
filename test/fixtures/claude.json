@@ -1,0 +1,742 @@
+{
+  "load order": {
+    "cwd": "pkg",
+    "home": {
+      ".claude/CLAUDE.md": "USER",
+      ".claude/rules/u.md": "USERRULE"
+    },
+    "files": {
+      "CLAUDE.md": "ROOT",
+      ".claude/CLAUDE.md": "DOT",
+      ".claude/rules/b.md": "RB",
+      ".claude/rules/a.md": "RA",
+      ".claude/rules/cond.md": "---\npaths: \"src/**\"\n---\nCOND\n",
+      "CLAUDE.local.md": "LOCAL",
+      "AGENTS.md": "AGENTS",
+      "pkg/CLAUDE.md": "PKG",
+      "pkg/CLAUDE.local.md": "PKGLOCAL"
+    },
+    "expect": [
+      "LOADED ~/.claude/CLAUDE.md user-file",
+      "LOADED ~/.claude/rules/u.md user-file",
+      "LOADED CLAUDE.md on-walk",
+      "LOADED .claude/CLAUDE.md on-walk",
+      "LOADED .claude/rules/a.md on-walk",
+      "LOADED .claude/rules/b.md on-walk",
+      "LOADED CLAUDE.local.md on-walk",
+      "LOADED pkg/CLAUDE.md on-walk",
+      "LOADED pkg/CLAUDE.local.md on-walk",
+      "CONDITIONAL .claude/rules/cond.md needs-target",
+      "DROPPED AGENTS.md other-file-present"
+    ]
+  },
+  "AGENTS.md alone": {
+    "files": {
+      "AGENTS.md": "A",
+      ".claude/AGENTS.md": "DA",
+      ".claude/rules/a.md": "R",
+      "AGENTS.override.md": "O"
+    },
+    "home": {
+      ".claude/CLAUDE.md": "USER"
+    },
+    "expect": [
+      "LOADED ~/.claude/CLAUDE.md user-file",
+      "LOADED .claude/rules/a.md on-walk",
+      "LOADED AGENTS.md on-walk",
+      "LOADED .claude/AGENTS.md on-walk"
+    ]
+  },
+  "a local file switches AGENTS.md off": {
+    "files": {
+      "AGENTS.md": "A",
+      "CLAUDE.local.md": "L"
+    },
+    "expect": [
+      "LOADED CLAUDE.local.md on-walk",
+      "DROPPED AGENTS.md other-file-present"
+    ]
+  },
+  "a blank CLAUDE.md does not switch AGENTS.md off": {
+    "files": {
+      "AGENTS.md": "A",
+      "CLAUDE.md": "<!-- only a comment -->\n",
+      ".claude/CLAUDE.md": ""
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "DROPPED .claude/CLAUDE.md blank",
+      "DROPPED CLAUDE.md blank"
+    ]
+  },
+  "AGENTS.md at several levels": {
+    "cwd": "pkg",
+    "files": {
+      "AGENTS.md": "A",
+      ".claude/rules/r.md": "R",
+      "pkg/AGENTS.md": "PA",
+      "pkg/.claude/rules/r.md": "PR"
+    },
+    "expect": [
+      "LOADED .claude/rules/r.md on-walk",
+      "LOADED AGENTS.md on-walk",
+      "LOADED pkg/.claude/rules/r.md on-walk",
+      "LOADED pkg/AGENTS.md on-walk"
+    ]
+  },
+  "CLAUDE.md above switches AGENTS.md off": {
+    "cwd": "pkg",
+    "files": {
+      "CLAUDE.md": "C",
+      "pkg/AGENTS.md": "PA"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "DROPPED pkg/AGENTS.md other-file-present"
+    ]
+  },
+  "AGENTS.md imported by CLAUDE.md": {
+    "files": {
+      "AGENTS.md": "A",
+      "CLAUDE.md": "C\n@AGENTS.md\nafter"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "LOADED AGENTS.md imported"
+    ]
+  },
+  "mode: both files": {
+    "cwd": "pkg",
+    "home": {
+      ".claude/settings.json": "{\"pluginConfigs\":{\"cc-plugin-agents-md@builtin\":{\"options\":{\"instructionFiles\":\"claude-md-and-agents-md\"}}}}"
+    },
+    "files": {
+      "CLAUDE.md": "C",
+      "AGENTS.md": "A",
+      "pkg/CLAUDE.md": "PC",
+      "pkg/AGENTS.md": "PA",
+      "pkg/CLAUDE.local.md": "PL"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "LOADED AGENTS.md on-walk",
+      "LOADED pkg/CLAUDE.md on-walk",
+      "LOADED pkg/CLAUDE.local.md on-walk",
+      "LOADED pkg/AGENTS.md on-walk"
+    ]
+  },
+  "mode: CLAUDE.md only": {
+    "home": {
+      ".claude/settings.json": "{\"pluginConfigs\":{\"cc-plugin-agents-md@builtin\":{\"options\":{\"instructionFiles\":\"claude-md\"}}}}"
+    },
+    "files": {
+      "AGENTS.md": "A"
+    },
+    "expect": [
+      "DROPPED AGENTS.md disabled"
+    ]
+  },
+  "mode: managed only": {
+    "home": {
+      ".claude/settings.json": "{\"pluginConfigs\":{\"cc-plugin-agents-md@builtin\":{\"options\":{\"instructionFiles\":\"managed-only\"}}}}",
+      ".claude/CLAUDE.md": "USER",
+      ".claude/rules/u.md": "UR"
+    },
+    "files": {
+      "CLAUDE.md": "C",
+      "CLAUDE.local.md": "L",
+      ".claude/rules/r.md": "R",
+      "AGENTS.md": "A"
+    },
+    "expect": [
+      "DROPPED .claude/rules/r.md disabled",
+      "DROPPED AGENTS.md disabled",
+      "DROPPED CLAUDE.local.md disabled",
+      "DROPPED CLAUDE.md disabled",
+      "DROPPED ~/.claude/CLAUDE.md disabled",
+      "DROPPED ~/.claude/rules/u.md disabled"
+    ]
+  },
+  "mode in the repo is ignored": {
+    "files": {
+      ".claude/settings.json": "{\"pluginConfigs\":{\"cc-plugin-agents-md@builtin\":{\"options\":{\"instructionFiles\":\"claude-md\"}}}}",
+      "AGENTS.md": "A"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "import depth": {
+    "files": {
+      "CLAUDE.md": "ROOT\n@d1.md\n",
+      "d1.md": "DEPTH1\n@d2.md\n",
+      "d2.md": "DEPTH2\n@d3.md\n",
+      "d3.md": "DEPTH3\n@d4.md\n",
+      "d4.md": "DEPTH4\n@d5.md\n",
+      "d5.md": "DEPTH5\n@d6.md\n",
+      "d6.md": "DEPTH6\n@d7.md\n",
+      "d7.md": "DEPTH7\n@d8.md\n"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "LOADED d1.md imported",
+      "LOADED d2.md imported",
+      "LOADED d3.md imported",
+      "LOADED d4.md imported",
+      "DROPPED d5.md too-deep"
+    ]
+  },
+  "import syntax": {
+    "files": {
+      "CLAUDE.md": "ROOT @a.md mid @a.md\n\n`@span.md` and\n\n```\n@fence.md\n```\n\n- list item `@listspan.md`\n- plain @listok.md\n\n(@paren.md) @trail.md. @comma.md, @frag.md#sec\n\n\"@quoted.md\"\n\n@sp\\ ace.md\n\n<!-- @comment.md hidden -->\n\ntext <!-- inline --> x\n\n@noext @bin.exe @missing.md @someone @types/node\n\n**@bold.md** @cyc1.md\n\n# heading @head.md\n\n    @indented.md\n",
+      "a.md": "I a",
+      "span.md": "I span",
+      "fence.md": "I fence",
+      "listspan.md": "I listspan",
+      "listok.md": "I listok",
+      "paren.md": "I paren",
+      "trail.md": "I trail",
+      "comma.md": "I comma",
+      "frag.md": "I frag",
+      "quoted.md": "I quoted",
+      "comment.md": "I comment",
+      "bold.md": "I bold",
+      "head.md": "I head",
+      "indented.md": "I indented",
+      "sp ace.md": "I sp ace",
+      "noext": "NOEXT",
+      "bin.exe": "EXE",
+      "cyc1.md": "CYC1 @cyc2.md",
+      "cyc2.md": "CYC2 @cyc1.md"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "LOADED a.md imported",
+      "LOADED listok.md imported",
+      "LOADED trail.md imported",
+      "LOADED comma.md imported",
+      "LOADED frag.md imported",
+      "LOADED sp ace.md imported",
+      "LOADED noext imported",
+      "LOADED bold.md imported",
+      "LOADED cyc1.md imported",
+      "LOADED cyc2.md imported",
+      "LOADED head.md imported",
+      "DROPPED bin.exe file-type",
+      "DROPPED missing.md missing"
+    ]
+  },
+  "import punctuation": {
+    "files": {
+      "CLAUDE.md": "ROOT\n@a.md; @b.md: @c.md! @d.md? @e.md) @f.md... @g.md** @h.md\" @i.md's\n",
+      "a.md": "P a",
+      "b.md": "P b",
+      "c.md": "P c",
+      "d.md": "P d",
+      "e.md": "P e",
+      "f.md": "P f",
+      "g.md": "P g",
+      "h.md": "P h",
+      "i.md": "P i"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "LOADED a.md imported",
+      "LOADED b.md imported",
+      "LOADED c.md imported",
+      "LOADED d.md imported",
+      "LOADED e.md imported",
+      "LOADED f.md imported"
+    ]
+  },
+  "import outside the launch directory needs approval": {
+    "cwd": "proj",
+    "files": {
+      "proj/CLAUDE.md": "ROOT\n@../outside.md @in.md\n",
+      "outside.md": "OUT @more.md",
+      "more.md": "MORE",
+      "proj/in.md": "IN"
+    },
+    "expect": [
+      "LOADED proj/CLAUDE.md on-walk",
+      "LOADED proj/in.md imported",
+      "CONDITIONAL more.md needs-approval",
+      "CONDITIONAL outside.md needs-approval"
+    ]
+  },
+  "user file may import from anywhere": {
+    "home": {
+      ".claude/CLAUDE.md": "USER @~/notes.md @more.md",
+      "notes.md": "NOTES",
+      ".claude/more.md": "MORE"
+    },
+    "files": {},
+    "expect": [
+      "LOADED ~/.claude/CLAUDE.md user-file",
+      "LOADED ~/notes.md imported",
+      "LOADED ~/.claude/more.md imported"
+    ]
+  },
+  "reading a file loads nested files and matching rules": {
+    "target": "pkg/deep/f.ts",
+    "files": {
+      "CLAUDE.md": "ROOT",
+      ".claude/rules/ts.md": "---\npaths: \"*.ts\"\n---\nR1\n",
+      ".claude/rules/anch.md": "---\npaths: \"/*.ts\"\n---\nR2\n",
+      ".claude/rules/list.md": "---\npaths:\n  - \"pkg/**/*.{ts,tsx}\"\n---\nR3",
+      ".claude/rules/bad.md": "---\npaths: *.ts\n---\nR4\n",
+      ".claude/rules/worse.md": "---\npaths: [a\n  b: : c\n---\nR5",
+      ".claude/rules/cur.md": "---\nglobs: \"*.py\"\nalwaysApply: false\n---\nR6",
+      ".claude/rules/dir.md": "---\npaths: pkg\n---\nR7\n",
+      ".claude/rules/no.md": "---\npaths: \"docs/**\"\n---\nR8\n",
+      "pkg/CLAUDE.md": "NC @imp.md",
+      "pkg/imp.md": "NI",
+      "pkg/CLAUDE.local.md": "NL",
+      "pkg/.claude/CLAUDE.md": "ND",
+      "pkg/.claude/rules/n.md": "NR",
+      "pkg/AGENTS.md": "NA",
+      "pkg/deep/CLAUDE.md": "DEEP",
+      "pkg/deep/f.ts": "export{}",
+      "other/CLAUDE.md": "OTHER"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "LOADED .claude/rules/cur.md on-walk",
+      "LOADED .claude/rules/worse.md on-walk",
+      "LOADED pkg/CLAUDE.md on-read",
+      "LOADED pkg/imp.md imported",
+      "LOADED pkg/.claude/CLAUDE.md on-read",
+      "LOADED pkg/CLAUDE.local.md on-read",
+      "LOADED pkg/.claude/rules/n.md on-read",
+      "LOADED pkg/deep/CLAUDE.md on-read",
+      "LOADED .claude/rules/bad.md glob-match",
+      "LOADED .claude/rules/dir.md glob-match",
+      "LOADED .claude/rules/list.md glob-match",
+      "LOADED .claude/rules/ts.md glob-match",
+      "DROPPED .claude/rules/anch.md glob-no-match",
+      "DROPPED .claude/rules/no.md glob-no-match",
+      "DROPPED pkg/AGENTS.md other-file-present"
+    ]
+  },
+  "without a target nested files are conditional": {
+    "files": {
+      "CLAUDE.md": "ROOT",
+      "pkg/CLAUDE.md": "P @i.md",
+      "pkg/i.md": "I",
+      "pkg/.claude/rules/n.md": "---\npaths: \"*.ts\"\n---\nN\n",
+      "pkg/AGENTS.md": "A"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "CONDITIONAL pkg/.claude/rules/n.md needs-target",
+      "CONDITIONAL pkg/CLAUDE.md on-read",
+      "CONDITIONAL pkg/i.md imported",
+      "DROPPED pkg/AGENTS.md other-file-present"
+    ]
+  },
+  "rule patterns": {
+    "target": "pkg/gen/f.ts",
+    "files": {
+      ".claude/rules/a.md": "---\npaths: \"**/*.ts, !pkg/gen/**\"\n---\nNEG\n",
+      ".claude/rules/b.md": "---\npaths: \"src/[ab.ts, pkg/**\"\n---\nBRACKET\n",
+      ".claude/rules/c.md": "---\npaths: []\n---\nEMPTY\n",
+      ".claude/rules/d.md": "---\npaths: \"PKG/**\"\n---\nCASE\n",
+      ".claude/rules/e.md": "---\npaths: \"./pkg/**\"\n---\nDOT\n",
+      ".claude/rules/f.md": "---\npaths: \"**\"\n---\nSTAR\n",
+      ".claude/rules/g.md": "---\npaths: \"pkg/*\"\n---\nSINGLE\n",
+      ".claude/rules/h.md": "---\npaths: \"gen/**\"\n---\nFLOAT\n",
+      ".claude/rules/sub/z.md": "SUB",
+      ".claude/rules/i.txt": "TXT",
+      "pkg/gen/f.ts": "x"
+    },
+    "expect": [
+      "LOADED .claude/rules/c.md on-walk",
+      "LOADED .claude/rules/f.md on-walk",
+      "LOADED .claude/rules/sub/z.md on-walk",
+      "LOADED .claude/rules/a.md glob-match",
+      "LOADED .claude/rules/b.md glob-match",
+      "LOADED .claude/rules/d.md glob-match",
+      "LOADED .claude/rules/g.md glob-match",
+      "LOADED .claude/rules/h.md glob-match",
+      "DROPPED .claude/rules/e.md glob-no-match"
+    ]
+  },
+  "user rules with patterns": {
+    "target": "src/f.ts",
+    "home": {
+      ".claude/rules/u.md": "---\npaths: \"src/**\"\n---\nU\n",
+      ".claude/rules/v.md": "---\npaths: \"lib/**\"\n---\nV\n"
+    },
+    "files": {
+      ".claude/rules/p.md": "---\npaths: \"src/**\"\n---\nP\n",
+      "src/CLAUDE.md": "S",
+      "src/f.ts": "x"
+    },
+    "expect": [
+      "LOADED ~/.claude/rules/u.md glob-match",
+      "LOADED src/CLAUDE.md on-read",
+      "LOADED .claude/rules/p.md glob-match",
+      "DROPPED ~/.claude/rules/v.md glob-no-match"
+    ]
+  },
+  "import inside a path rule": {
+    "files": {
+      ".claude/rules/r.md": "---\npaths: \"src/**\"\n---\nR @extra.md\n",
+      ".claude/rules/extra.md": "EXTRA",
+      ".claude/rules/s.md": "---\npaths: \"src/**\"\n---\nS @../../docs.md\n",
+      "docs.md": "DOCS"
+    },
+    "expect": [
+      "LOADED .claude/rules/extra.md on-walk",
+      "LOADED docs.md imported",
+      "CONDITIONAL .claude/rules/r.md needs-target",
+      "CONDITIONAL .claude/rules/s.md needs-target"
+    ]
+  },
+  "nested AGENTS.md without any CLAUDE.md": {
+    "target": "pkg/x.txt",
+    "files": {
+      "AGENTS.md": "A",
+      "pkg/AGENTS.md": "PA",
+      "pkg/x.txt": "x"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED pkg/AGENTS.md on-read"
+    ]
+  },
+  "nested CLAUDE.md beside nested AGENTS.md": {
+    "target": "pkg/x.txt",
+    "files": {
+      "AGENTS.md": "A",
+      "pkg/AGENTS.md": "PA",
+      "pkg/CLAUDE.md": "PC",
+      "pkg/x.txt": "x"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED pkg/CLAUDE.md on-read",
+      "DROPPED pkg/AGENTS.md other-file-present"
+    ]
+  },
+  "nested CLAUDE.md above a deeper AGENTS.md": {
+    "target": "pkg/deep/x.txt",
+    "files": {
+      "pkg/CLAUDE.md": "PC",
+      "pkg/deep/AGENTS.md": "DA",
+      "pkg/deep/x.txt": "x"
+    },
+    "expect": [
+      "LOADED pkg/CLAUDE.md on-read",
+      "LOADED pkg/deep/AGENTS.md on-read"
+    ]
+  },
+  "reading outside the launch directory loads nothing": {
+    "cwd": "proj",
+    "target": "sib/x.txt",
+    "files": {
+      "proj/CLAUDE.md": "P",
+      "sib/CLAUDE.md": "S",
+      "sib/x.txt": "x"
+    },
+    "expect": [
+      "LOADED proj/CLAUDE.md on-walk",
+      "DROPPED sib/CLAUDE.md not-on-launch-path"
+    ]
+  },
+  "frontmatter, byte-order mark and CRLF": {
+    "files": {
+      "CLAUDE.md": "\ufeff---\nfoo: x\n---\nBODY\n",
+      ".claude/rules/b.md": "\ufeff---\npaths: \"zzz/**\"\n---\nB\n",
+      ".claude/rules/c.md": "---\r\npaths: \"zzz/**\"\r\n---\r\nC\r\n",
+      "CLAUDE.local.md": "one\r\n\r\n<!-- gone -->\r\n\r\ntwo\r\n"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "LOADED CLAUDE.local.md on-walk",
+      "CONDITIONAL .claude/rules/b.md needs-target",
+      "CONDITIONAL .claude/rules/c.md needs-target"
+    ]
+  },
+  "comments": {
+    "files": {
+      "CLAUDE.md": "\n\nstart\n\n<!-- gone -->\n\nmid <!-- kept --> dle\n\n```\n<!-- fenced -->\n```\n\n<!-- a --> tail\n\n- item\n\n  <!-- in list -->\n\nend  \n\n"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk"
+    ]
+  },
+  "startup files are never cut": {
+    "files": {
+      "CLAUDE.md": {
+        "fill": 240000
+      }
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk"
+    ]
+  },
+  "over 4 MiB is skipped": {
+    "files": {
+      "CLAUDE.md": {
+        "fill": 4194305
+      },
+      ".claude/CLAUDE.md": {
+        "fill": 4194304
+      },
+      ".claude/rules/a.md": "R"
+    },
+    "expect": [
+      "LOADED .claude/CLAUDE.md on-walk",
+      "LOADED .claude/rules/a.md on-walk",
+      "DROPPED CLAUDE.md oversize"
+    ]
+  },
+  "nested file may be cut": {
+    "target": "pkg/x.txt",
+    "files": {
+      "pkg/CLAUDE.md": {
+        "fill": 60000
+      },
+      "pkg/x.txt": "x"
+    },
+    "expect": [
+      "LOADED pkg/CLAUDE.md on-read"
+    ]
+  },
+  "large nested file is cut": {
+    "offline": true,
+    "target": "pkg/x.txt",
+    "files": {
+      "pkg/CLAUDE.md": {
+        "fill": 240000
+      },
+      "pkg/x.txt": "x"
+    },
+    "expect": [
+      "TRUNCATED pkg/CLAUDE.md cut-on-read"
+    ]
+  },
+  "excluded files": {
+    "home": {
+      ".claude/settings.json": "{\"claudeMdExcludes\":[\"**/skip/CLAUDE.md\"]}"
+    },
+    "cwd": "skip/in",
+    "files": {
+      ".claude/settings.json": "{\"claudeMdExcludes\":[\"**/unused-root-setting/**\",\"**/CLAUDE.local.md\"]}",
+      "skip/in/.claude/settings.json": "{\"claudeMdExcludes\":[\"**/rules/x.md\"]}",
+      "CLAUDE.md": "C",
+      "CLAUDE.local.md": "L",
+      "skip/CLAUDE.md": "S",
+      "skip/in/.claude/rules/x.md": "X",
+      "skip/in/CLAUDE.md": "IN"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "LOADED CLAUDE.local.md on-walk",
+      "LOADED skip/in/CLAUDE.md on-walk",
+      "DROPPED skip/CLAUDE.md excluded",
+      "DROPPED skip/in/.claude/rules/x.md excluded"
+    ]
+  },
+  "custom config folder": {
+    "env": {
+      "CLAUDE_CONFIG_DIR": "{{home:cfg}}"
+    },
+    "home": {
+      "cfg/CLAUDE.md": "NEW",
+      ".claude/CLAUDE.md": "OLD",
+      ".claude/rules/h.md": "OLDRULE"
+    },
+    "files": {
+      "CLAUDE.md": "C"
+    },
+    "expect": [
+      "LOADED $CLAUDE_CONFIG_DIR/CLAUDE.md user-file",
+      "LOADED CLAUDE.md on-walk"
+    ]
+  },
+  "repo under home": {
+    "under": true,
+    "home": {
+      "CLAUDE.md": "HOME",
+      ".claude/CLAUDE.md": "USER",
+      ".claude/rules/h.md": "HR"
+    },
+    "files": {
+      "CLAUDE.md": "C"
+    },
+    "expect": [
+      "LOADED ~/.claude/CLAUDE.md user-file",
+      "LOADED ~/.claude/rules/h.md user-file",
+      "LOADED ~/CLAUDE.md on-walk",
+      "LOADED CLAUDE.md on-walk"
+    ]
+  },
+  "walk goes past the git root": {
+    "git": "none",
+    "cwd": "repo",
+    "files": {
+      "CLAUDE.md": "ABOVE",
+      "repo/.git/HEAD": "ref: refs/heads/main\n",
+      "repo/CLAUDE.md": "C"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "LOADED repo/CLAUDE.md on-walk"
+    ]
+  },
+  "nested worktree skips the main checkout": {
+    "git": "none",
+    "cwd": ".claude/worktrees/w1",
+    "files": {
+      ".git/HEAD": "ref: refs/heads/main\n",
+      ".git/worktrees/w1/HEAD": "ref: refs/heads/w1\n",
+      ".git/worktrees/w1/commondir": "../..\n",
+      ".git/worktrees/w1/gitdir": "{{repo:.claude/worktrees/w1/.git}}\n",
+      ".claude/worktrees/w1/.git": "gitdir: {{repo:.git/worktrees/w1}}\n",
+      "CLAUDE.md": "MAIN",
+      "CLAUDE.local.md": "ML",
+      ".claude/rules/r.md": "MR",
+      ".claude/worktrees/w1/CLAUDE.md": "W"
+    },
+    "expect": [
+      "LOADED CLAUDE.local.md on-walk",
+      "LOADED .claude/worktrees/w1/CLAUDE.md on-walk",
+      "DROPPED .claude/rules/r.md main-checkout",
+      "DROPPED CLAUDE.md main-checkout"
+    ]
+  },
+  "linked duplicate loads once": {
+    "files": {
+      "CLAUDE.md": {
+        "link": "AGENTS.md"
+      },
+      "AGENTS.md": "A",
+      ".claude/CLAUDE.md": {
+        "link": "../AGENTS.md"
+      }
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "DROPPED .claude/CLAUDE.md already-loaded",
+      "DROPPED AGENTS.md other-file-present"
+    ]
+  },
+  "repo scope leaves private files out": {
+    "offline": true,
+    "scope": "repo",
+    "home": {
+      ".claude/CLAUDE.md": "USER"
+    },
+    "files": {
+      "CLAUDE.local.md": "L",
+      "AGENTS.md": "A"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "import inside a matching path rule": {
+    "target": "src/f.ts",
+    "files": {
+      ".claude/rules/s.md": "---\npaths: \"src/**\"\n---\nS @../../docs.md\n",
+      "docs.md": "DOCS\n",
+      "src/f.ts": "x",
+      "src/.claude/rules/n.md": "---\npaths: \"*.py\"\n---\nN @n2.txt\n",
+      "src/.claude/rules/n2.txt": "N2\n"
+    },
+    "expect": [
+      "LOADED docs.md imported",
+      "LOADED src/.claude/rules/n2.txt imported",
+      "LOADED .claude/rules/s.md glob-match",
+      "DROPPED src/.claude/rules/n.md glob-no-match"
+    ]
+  },
+  "nested AGENTS.md at two levels": {
+    "target": "pkg/deep/x.txt",
+    "files": {
+      "AGENTS.md": "A\n",
+      "pkg/AGENTS.md": "\n  PA\n\n\n",
+      "pkg/.claude/AGENTS.md": "PDA\n",
+      "pkg/.claude/rules/r.md": "PR\n",
+      "pkg/deep/AGENTS.md": "DA @i.md\n",
+      "pkg/deep/i.md": "I\n",
+      "pkg/deep/x.txt": "x",
+      "pkg/deep/.claude/rules/d.md": "DR\n",
+      ".claude/rules/x.md": "---\npaths: \"*.txt\"\n---\nX\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED pkg/.claude/rules/r.md on-read",
+      "LOADED pkg/deep/.claude/rules/d.md on-read",
+      "LOADED .claude/rules/x.md glob-match",
+      "LOADED pkg/AGENTS.md on-read",
+      "LOADED pkg/.claude/AGENTS.md on-read",
+      "LOADED pkg/deep/AGENTS.md on-read",
+      "LOADED pkg/deep/i.md imported"
+    ]
+  },
+  "CRLF stays without comments": {
+    "files": {
+      "CLAUDE.md": "one\r\n\r\ntwo\r\n",
+      ".claude/CLAUDE.md": "\r\n one <!-- x --> \r\n\r\n<!-- y -->\r\n\r\n\r\ntwo\r\n"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "LOADED .claude/CLAUDE.md on-walk"
+    ]
+  },
+  "several comment blocks": {
+    "files": {
+      "CLAUDE.md": "<!-- a -->\n<!-- b -->\n\ntext\n<!-- c -->\nmore\n\n<!-- d\n\nmulti -->\n\n\n\n## head\n\n<!-- e --> <!-- f -->\n\n<div>\n<!-- g -->\n</div>\n\nend\n"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk"
+    ]
+  },
+  "nested worktree with AGENTS.md only": {
+    "git": "none",
+    "cwd": ".claude/worktrees/w1",
+    "files": {
+      ".git/HEAD": "ref: refs/heads/main\n",
+      ".git/worktrees/w1/HEAD": "ref: refs/heads/w1\n",
+      ".git/worktrees/w1/commondir": "../..\n",
+      ".git/worktrees/w1/gitdir": "{{repo:.claude/worktrees/w1/.git}}\n",
+      ".claude/worktrees/w1/.git": "gitdir: {{repo:.git/worktrees/w1}}\n",
+      "AGENTS.md": "MA\n",
+      ".claude/worktrees/w1/AGENTS.md": "WA\n"
+    },
+    "expect": [
+      "LOADED .claude/worktrees/w1/AGENTS.md on-walk",
+      "DROPPED AGENTS.md main-checkout"
+    ]
+  },
+  "main checkout CLAUDE.md and worktree AGENTS.md": {
+    "git": "none",
+    "cwd": ".claude/worktrees/w1",
+    "files": {
+      ".git/HEAD": "ref: refs/heads/main\n",
+      ".git/worktrees/w1/HEAD": "ref: refs/heads/w1\n",
+      ".git/worktrees/w1/commondir": "../..\n",
+      ".git/worktrees/w1/gitdir": "{{repo:.claude/worktrees/w1/.git}}\n",
+      ".claude/worktrees/w1/.git": "gitdir: {{repo:.git/worktrees/w1}}\n",
+      "CLAUDE.md": "MC\n",
+      ".claude/worktrees/w1/AGENTS.md": "WA\n"
+    },
+    "expect": [
+      "LOADED .claude/worktrees/w1/AGENTS.md on-walk",
+      "DROPPED CLAUDE.md main-checkout"
+    ]
+  },
+  "rule imports a file with its own paths": {
+    "files": {
+      ".claude/rules/a.md": "A @../../x.md\n",
+      "x.md": "---\npaths: \"src/**\"\n---\nX\n"
+    },
+    "expect": [
+      "LOADED .claude/rules/a.md on-walk",
+      "CONDITIONAL x.md needs-target"
+    ]
+  }
+}

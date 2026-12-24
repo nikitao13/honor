@@ -1,5 +1,8 @@
+import { posix } from 'node:path';
 import type { Environment, Platform, ReadOnlyFs, Scenario } from '../src/core/types.ts';
+import claudeCases from './fixtures/claude.json' with { type: 'json' };
 import codexCases from './fixtures/codex.json' with { type: 'json' };
+import piCases from './fixtures/pi.json' with { type: 'json' };
 
 export type Content = string | { fill: number } | { dir: true } | { link: string } | { unreadable: true };
 
@@ -8,6 +11,9 @@ export interface Case {
   files: Record<string, Content>;
   /** Kind of `.git` at the repo root. Default: a directory with a HEAD file. */
   git?: 'dir' | 'empty' | 'file' | 'none';
+  /** Put the repo inside the home directory. */
+  under?: boolean;
+  env?: Record<string, string>;
   cwd?: string;
   target?: string;
   scope?: 'repo' | 'all';
@@ -16,7 +22,11 @@ export interface Case {
   expect: string[];
 }
 
-export const cases = Object.entries(codexCases as unknown as Record<string, Case>);
+const load = (json: unknown): [string, Case][] => Object.entries(json as Record<string, Case>);
+export const casesFor: Record<string, [string, Case][]> = {
+  claude: load(claudeCases), codex: load(codexCases), pi: load(piCases),
+};
+export const cases = casesFor.codex!;
 
 /** `n` bytes of numbered lines ending in a newline. */
 export function fill(n: number): string {
@@ -25,11 +35,17 @@ export function fill(n: number): string {
   return text.slice(0, n - 1).replace(/\n$/, '.') + '\n';
 }
 
-export function textOf(content: Content, repoNative: string): string | null {
-  if (typeof content === 'string') {
-    const sep = repoNative.includes('\\') ? '\\' : '/';
-    return content.replace(/\{\{repo(?::([^}]*))?\}\}/g, (_, sub?: string) => (sub ? repoNative + sep + sub.replaceAll('/', sep) : repoNative));
-  }
+/** Replaces {{repo}}, {{repo:sub/path}} and {{home:sub/path}} with paths in the platform's own spelling. */
+export function expand(text: string, repoNative: string, homeNative: string): string {
+  const sep = repoNative.includes('\\') ? '\\' : '/';
+  return text.replace(/\{\{(repo|home)(?::([^}]*))?\}\}/g, (_, top: string, sub?: string) => {
+    const base = top === 'repo' ? repoNative : homeNative;
+    return sub ? base + sep + sub.replaceAll('/', sep) : base;
+  });
+}
+
+export function textOf(content: Content, repoNative: string, homeNative = ''): string | null {
+  if (typeof content === 'string') return expand(content, repoNative, homeNative);
   if ('fill' in content) return fill(content.fill);
   return null;
 }
@@ -52,7 +68,7 @@ export class MemFs implements ReadOnlyFs {
     const parent = path.slice(0, path.lastIndexOf('/'));
     if (parent && !this.nodes.has(parent)) this.add(parent, { dir: true });
     if (typeof content === 'object' && 'dir' in content) this.nodes.set(path, { kind: 'dir' });
-    else if (typeof content === 'object' && 'link' in content) this.nodes.set(path, { kind: 'link', to: `${parent}/${content.link}` });
+    else if (typeof content === 'object' && 'link' in content) this.nodes.set(path, { kind: 'link', to: posix.normalize(`${parent}/${content.link}`) });
     else if (typeof content === 'object' && 'unreadable' in content) this.nodes.set(path, { kind: 'unreadable' });
     else this.nodes.set(path, { kind: 'file', bytes: new TextEncoder().encode(textOf(content, repoNative)!) });
   }
@@ -97,7 +113,7 @@ export class MemFs implements ReadOnlyFs {
 
 export function inMemory(c: Case, platform: Platform = 'linux'): { env: Environment; scenario: Scenario; fs: MemFs } {
   const base = platform === 'win32' ? 'C:/w' : '/w';
-  const repo = `${base}/repo`;
+  const repo = c.under ? `${base}/home/repo` : `${base}/repo`;
   const native = platform === 'win32' ? repo.replaceAll('/', '\\') : repo;
   const fs = new MemFs();
   fs.add(repo, { dir: true });
@@ -106,5 +122,7 @@ export function inMemory(c: Case, platform: Platform = 'linux'): { env: Environm
   for (const [path, content] of all.home) fs.add(`${base}/home/${path}`, content, native);
   const scenario: Scenario = { root: repo, launchDir: c.cwd ? `${repo}/${c.cwd}` : repo, scope: c.scope ?? 'all' };
   if (c.target) scenario.target = `${repo}/${c.target}`;
-  return { env: { fs, home: `${base}/home`, env: {}, platform }, scenario, fs };
+  const homeNative = platform === 'win32' ? `${base}/home`.replaceAll('/', '\\') : `${base}/home`;
+  const vars = Object.fromEntries(Object.entries(c.env ?? {}).map(([k, v]) => [k, expand(v, native, homeNative)]));
+  return { env: { fs, home: `${base}/home`, env: vars, platform }, scenario, fs };
 }

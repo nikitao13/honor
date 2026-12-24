@@ -1,0 +1,192 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": "proj",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "claude-md:proj/CLAUDE.md",
+      "path": "proj/CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 27,
+        "estTokens": 7
+      },
+      "loaded": {
+        "bytes": 26,
+        "estTokens": 7
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 26,
+          "startLine": 1,
+          "endLine": 2,
+          "fate": "loaded"
+        },
+        {
+          "start": 26,
+          "end": 27,
+          "startLine": 2,
+          "endLine": 2,
+          "fate": "stripped"
+        }
+      ]
+    },
+    {
+      "id": "claude-md:proj/in.md",
+      "path": "proj/in.md",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "proj/CLAUDE.md",
+        "line": 2,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:more.md",
+      "path": "more.md",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "needs-approval",
+        "kind": "conditional",
+        "params": {},
+        "facts": [
+          "import-approval"
+        ]
+      },
+      "file": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 4,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "outside.md",
+        "line": 1,
+        "hop": 2
+      }
+    },
+    {
+      "id": "claude-md:outside.md",
+      "path": "outside.md",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "needs-approval",
+        "kind": "conditional",
+        "params": {},
+        "facts": [
+          "import-approval"
+        ]
+      },
+      "file": {
+        "bytes": 12,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 12,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "proj/CLAUDE.md",
+        "line": 2,
+        "hop": 1
+      }
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 28,
+      "estTokens": 8
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 16,
+      "estTokens": 4
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": []
+}

@@ -16,6 +16,7 @@
       "outsideRepo": false,
       "scope": "project",
       "status": "DROPPED",
+      "when": null,
       "order": null,
       "reason": {
         "code": "untrusted",
@@ -54,6 +55,10 @@
   ],
   "totals": {
     "always": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "onRead": {
       "bytes": 0,
       "estTokens": 0
     },

@@ -1,0 +1,185 @@
+{
+  "walk goes past the git root": {
+    "cwd": "repo/a",
+    "git": "none",
+    "home": {
+      ".pi/agent/AGENTS.md": "USER\n"
+    },
+    "files": {
+      "AGENTS.md": "ABOVE\n",
+      "repo/.git/HEAD": "x",
+      "repo/AGENTS.md": "ROOT\n",
+      "repo/a/CLAUDE.md": "A\n",
+      "repo/a/b/AGENTS.md": "B\n"
+    },
+    "expect": [
+      "LOADED ~/.pi/agent/AGENTS.md user-file 5",
+      "LOADED AGENTS.md on-walk 6",
+      "LOADED repo/AGENTS.md on-walk 5",
+      "LOADED repo/a/CLAUDE.md on-walk 2",
+      "CONDITIONAL repo/a/b/AGENTS.md needs-launch-dir 0"
+    ]
+  },
+  "override beats both names": {
+    "files": {
+      "AGENTS.override.md": "O\n",
+      "AGENTS.md": "A\n",
+      "CLAUDE.md": "C\n"
+    },
+    "expect": [
+      "LOADED AGENTS.override.md on-walk 2",
+      "DROPPED AGENTS.md overridden 0",
+      "DROPPED CLAUDE.md overridden 0"
+    ]
+  },
+  "blank override loads and loses the real file": {
+    "files": {
+      "AGENTS.override.md": "\n",
+      "AGENTS.md": "A\n"
+    },
+    "expect": [
+      "LOADED AGENTS.override.md on-walk 1",
+      "DROPPED AGENTS.md blank-shadow 0"
+    ]
+  },
+  "user folder uses the same names": {
+    "home": {
+      ".pi/agent/CLAUDE.md": "C\n",
+      ".pi/agent/AGENTS.override.md": "O\n"
+    },
+    "files": {},
+    "expect": [
+      "LOADED ~/.pi/agent/AGENTS.override.md user-file 2",
+      "DROPPED ~/.pi/agent/CLAUDE.md overridden 0"
+    ]
+  },
+  "directory named like an instruction file is skipped": {
+    "files": {
+      "AGENTS.md": {
+        "dir": true
+      },
+      "CLAUDE.md": "C\n"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk 2"
+    ]
+  },
+  "byte-order mark is removed": {
+    "files": {
+      "AGENTS.md": "﻿A\r\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk 3"
+    ]
+  },
+  "no size limit": {
+    "files": {
+      "AGENTS.md": {
+        "fill": 600000
+      }
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk 600000"
+    ]
+  },
+  "same file through a link loads once": {
+    "cwd": "a",
+    "files": {
+      "docs.md": "D\n",
+      "AGENTS.md": {
+        "link": "docs.md"
+      },
+      "a/AGENTS.md": {
+        "link": "../docs.md"
+      }
+    },
+    "expect": [
+      "LOADED a/AGENTS.md on-walk 2",
+      "DROPPED AGENTS.md already-loaded 0"
+    ]
+  },
+  "uppercase extension": {
+    "offline": true,
+    "files": {
+      "AGENTS.MD": "A\n"
+    },
+    "expect": [
+      "LOADED AGENTS.MD on-walk 2"
+    ]
+  },
+  "unreadable file falls through": {
+    "offline": true,
+    "files": {
+      "AGENTS.md": {
+        "unreadable": true
+      },
+      "CLAUDE.md": "C\n"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk 2",
+      "DROPPED AGENTS.md unreadable 0"
+    ]
+  },
+  "nested worktree hides the same file in the main checkout": {
+    "git": "none",
+    "cwd": "wt/w1",
+    "files": {
+      ".git/HEAD": "ref: refs/heads/main\n",
+      ".git/worktrees/w1/HEAD": "ref: refs/heads/w1\n",
+      ".git/worktrees/w1/commondir": "../..\n",
+      ".git/worktrees/w1/gitdir": "{{repo:wt/w1/.git}}\n",
+      "wt/w1/.git": "gitdir: {{repo:.git/worktrees/w1}}\n",
+      "AGENTS.md": "MAIN\n",
+      "wt/w1/AGENTS.md": "W\n"
+    },
+    "expect": [
+      "LOADED wt/w1/AGENTS.md on-walk 2",
+      "DROPPED AGENTS.md main-checkout 0"
+    ]
+  },
+  "nested worktree without its own file inherits": {
+    "git": "none",
+    "cwd": "wt/w1",
+    "files": {
+      ".git/HEAD": "ref: refs/heads/main\n",
+      ".git/worktrees/w1/HEAD": "ref: refs/heads/w1\n",
+      ".git/worktrees/w1/commondir": "../..\n",
+      ".git/worktrees/w1/gitdir": "{{repo:wt/w1/.git}}\n",
+      "wt/w1/.git": "gitdir: {{repo:.git/worktrees/w1}}\n",
+      "AGENTS.md": "MAIN\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk 5"
+    ]
+  },
+  "nested worktree with another name inherits": {
+    "git": "none",
+    "cwd": "wt/w1",
+    "files": {
+      ".git/HEAD": "ref: refs/heads/main\n",
+      ".git/worktrees/w1/HEAD": "ref: refs/heads/w1\n",
+      ".git/worktrees/w1/commondir": "../..\n",
+      ".git/worktrees/w1/gitdir": "{{repo:wt/w1/.git}}\n",
+      "wt/w1/.git": "gitdir: {{repo:.git/worktrees/w1}}\n",
+      "AGENTS.md": "MAIN\n",
+      "wt/w1/CLAUDE.md": "W\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk 5",
+      "LOADED wt/w1/CLAUDE.md on-walk 2"
+    ]
+  },
+  "custom agent folder": {
+    "env": {
+      "PI_CODING_AGENT_DIR": "{{home:custom}}"
+    },
+    "home": {
+      ".pi/agent/AGENTS.md": "OLD\n",
+      "custom/AGENTS.md": "NEW\n"
+    },
+    "files": {},
+    "expect": [
+      "LOADED $PI_CODING_AGENT_DIR/AGENTS.md user-file 4"
+    ]
+  }
+}

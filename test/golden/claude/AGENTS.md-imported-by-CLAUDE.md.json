@@ -1,0 +1,107 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "claude-md:CLAUDE.md",
+      "path": "CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 18,
+        "estTokens": 5
+      },
+      "loaded": {
+        "bytes": 18,
+        "estTokens": 5
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 18,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "claude-md:AGENTS.md",
+      "path": "AGENTS.md",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 1,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 1,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 1,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 2,
+        "hop": 1
+      }
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 19,
+      "estTokens": 6
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": []
+}

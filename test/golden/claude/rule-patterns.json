@@ -1,0 +1,419 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": "pkg/gen/f.ts",
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "rules:.claude/rules/c.md",
+      "path": ".claude/rules/c.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 24,
+        "estTokens": 6
+      },
+      "loaded": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 18,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 18,
+          "end": 23,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        },
+        {
+          "start": 23,
+          "end": 24,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "stripped"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/f.md",
+      "path": ".claude/rules/f.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 25,
+        "estTokens": 7
+      },
+      "loaded": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 20,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 20,
+          "end": 24,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        },
+        {
+          "start": 24,
+          "end": 25,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "stripped"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/sub/z.md",
+      "path": ".claude/rules/sub/z.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 2,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 3,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/a.md",
+      "path": ".claude/rules/a.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 3,
+      "reason": {
+        "code": "glob-match",
+        "kind": "loaded",
+        "params": {
+          "patterns": "**/*.ts, !pkg/gen"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 42,
+        "estTokens": 11
+      },
+      "loaded": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 38,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 38,
+          "end": 42,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/b.md",
+      "path": ".claude/rules/b.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 4,
+      "reason": {
+        "code": "glob-match",
+        "kind": "loaded",
+        "params": {
+          "patterns": "src/[ab.ts, pkg"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 44,
+        "estTokens": 11
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 36,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 36,
+          "end": 44,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/d.md",
+      "path": ".claude/rules/d.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 5,
+      "reason": {
+        "code": "glob-match",
+        "kind": "loaded",
+        "params": {
+          "patterns": "PKG"
+        },
+        "facts": [
+          "path-rules",
+          "path-case"
+        ]
+      },
+      "file": {
+        "bytes": 29,
+        "estTokens": 8
+      },
+      "loaded": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 24,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 24,
+          "end": 29,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/g.md",
+      "path": ".claude/rules/g.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 6,
+      "reason": {
+        "code": "glob-match",
+        "kind": "loaded",
+        "params": {
+          "patterns": "pkg/*"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 30,
+        "estTokens": 8
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 23,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 23,
+          "end": 30,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/h.md",
+      "path": ".claude/rules/h.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 7,
+      "reason": {
+        "code": "glob-match",
+        "kind": "loaded",
+        "params": {
+          "patterns": "gen"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 30,
+        "estTokens": 8
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 24,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 24,
+          "end": 30,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/e.md",
+      "path": ".claude/rules/e.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "glob-no-match",
+        "kind": "by-design",
+        "params": {
+          "patterns": "./pkg"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 30,
+        "estTokens": 8
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 30,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 12,
+      "estTokens": 4
+    },
+    "onRead": {
+      "bytes": 30,
+      "estTokens": 9
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": [
+    "A-CC-1",
+    "A-CC-3"
+  ]
+}

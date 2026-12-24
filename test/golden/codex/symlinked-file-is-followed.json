@@ -16,6 +16,7 @@
       "outsideRepo": false,
       "scope": "project",
       "status": "LOADED",
+      "when": "start",
       "order": 0,
       "reason": {
         "code": "on-walk",
@@ -56,6 +57,10 @@
     "always": {
       "bytes": 5,
       "estTokens": 2
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
     },
     "conditional": {
       "bytes": 0,

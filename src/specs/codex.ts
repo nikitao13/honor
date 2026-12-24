@@ -45,11 +45,10 @@ export const codex: ToolSpec = {
   },
   configDir: { env: 'CODEX_HOME', default: '~/.codex' },
   user: [
-    { id: 'user', names: ['AGENTS.override.md', 'AGENTS.md'], pick: 'first', accept: 'non-blank', trim: true, fact: 'user-file' },
+    { id: 'user', names: ['AGENTS.override.md', 'AGENTS.md'], accept: 'non-blank', clean: { trim: 'always' }, fact: 'user-file' },
   ],
   walk: {
-    markers: { config: 'project_root_markers', default: ['.git'], userOnly: true },
-    ifMissing: 'launch-dir-only',
+    stop: { at: 'marker', markers: { config: 'project_root_markers', default: ['.git'], userOnly: true } },
     order: 'root-first',
     fact: 'walk',
   },
@@ -58,13 +57,13 @@ export const codex: ToolSpec = {
       id: 'project',
       names: ['AGENTS.override.md', 'AGENTS.md'],
       extraNames: { config: 'project_doc_fallback_filenames', default: [] },
-      pick: 'first',
       accept: 'exists',
       readErrorDropsAll: { fact: 'read-error' },
       fact: 'per-dir',
     },
   ],
   belowLaunchDir: { mode: 'never', fact: 'no-nested' },
+  sameFile: 'path',
   limits: [
     {
       id: 'project-docs',
@@ -79,10 +78,10 @@ export const codex: ToolSpec = {
     {
       path: { win32: '%ProgramData%/OpenAI/Codex/config.toml', darwin: '/etc/codex/config.toml', linux: '/etc/codex/config.toml' },
       at: 'system',
-      needsTrust: false,
+      format: 'toml',
     },
-    { path: 'config.toml', at: 'config-dir', needsTrust: false },
-    { path: '.codex/config.toml', at: 'walk', needsTrust: true },
+    { path: 'config.toml', at: 'config-dir', format: 'toml' },
+    { path: '.codex/config.toml', at: 'walk', format: 'toml', needsTrust: true },
   ],
   trust: { table: 'projects', key: 'trust_level', trusted: 'trusted', untrusted: 'untrusted', fact: 'trust' },
   notInspectable: ['Codex settings pushed by an organisation, and settings given with -c or --profile'],

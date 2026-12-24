@@ -1,0 +1,237 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "claude-md:CLAUDE.md",
+      "path": "CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 23,
+        "estTokens": 6
+      },
+      "loaded": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 18,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 18,
+          "end": 22,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        },
+        {
+          "start": 22,
+          "end": 23,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "stripped"
+        }
+      ]
+    },
+    {
+      "id": "local:CLAUDE.local.md",
+      "path": "CLAUDE.local.md",
+      "outsideRepo": false,
+      "scope": "local",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 29,
+        "estTokens": 8
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 3,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        },
+        {
+          "start": 3,
+          "end": 4,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "stripped"
+        },
+        {
+          "start": 4,
+          "end": 5,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        },
+        {
+          "start": 5,
+          "end": 6,
+          "startLine": 2,
+          "endLine": 2,
+          "fate": "stripped"
+        },
+        {
+          "start": 6,
+          "end": 7,
+          "startLine": 2,
+          "endLine": 2,
+          "fate": "loaded"
+        },
+        {
+          "start": 7,
+          "end": 24,
+          "startLine": 3,
+          "endLine": 4,
+          "fate": "stripped"
+        },
+        {
+          "start": 24,
+          "end": 27,
+          "startLine": 5,
+          "endLine": 5,
+          "fate": "loaded"
+        },
+        {
+          "start": 27,
+          "end": 29,
+          "startLine": 5,
+          "endLine": 5,
+          "fate": "stripped"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/b.md",
+      "path": ".claude/rules/b.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "needs-target",
+        "kind": "conditional",
+        "params": {
+          "patterns": "zzz"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 29,
+        "estTokens": 8
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 29,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "unloaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/c.md",
+      "path": ".claude/rules/c.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "needs-target",
+        "kind": "conditional",
+        "params": {
+          "patterns": "zzz"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 30,
+        "estTokens": 8
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 30,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 12,
+      "estTokens": 3
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 59,
+      "estTokens": 16
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": []
+}

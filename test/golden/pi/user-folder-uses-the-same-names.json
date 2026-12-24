@@ -1,0 +1,104 @@
+{
+  "tool": {
+    "id": "pi",
+    "name": "Pi",
+    "verifiedVersion": "1.11.0"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "user:~/.pi/agent/AGENTS.override.md",
+      "path": "~/.pi/agent/AGENTS.override.md",
+      "outsideRepo": true,
+      "scope": "user",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "user-file",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "user-file"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "user:~/.pi/agent/CLAUDE.md",
+      "path": "~/.pi/agent/CLAUDE.md",
+      "outsideRepo": true,
+      "scope": "user",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "overridden",
+        "kind": "by-design",
+        "params": {
+          "winner": "~/.pi/agent/AGENTS.override.md"
+        },
+        "facts": [
+          "user-file"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 2,
+      "estTokens": 1
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    ".pi/SYSTEM.md and .pi/APPEND_SYSTEM.md, which load only once Pi trusts the project"
+  ],
+  "assumptions": []
+}
