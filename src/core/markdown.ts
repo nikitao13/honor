@@ -52,6 +52,19 @@ export interface ImportRef {
   offset: number;
 }
 
+/**
+ * Where a token's text stands in the source. The lexer removes indentation after line breaks, so the text of a token can
+ * differ from the source, and an exact search would skip to a later copy of it.
+ */
+function locate(raw: string, source: string, from: number): { index: number; length: number } {
+  const exact = source.indexOf(raw, from);
+  if (!raw.includes('\n')) return { index: exact, length: raw.length };
+  const loose = new RegExp(raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('\n', '\n[ \\t]*'), 'g');
+  loose.lastIndex = from;
+  const match = loose.exec(source);
+  return match ? { index: match.index, length: match[0].length } : { index: exact, length: raw.length };
+}
+
 /** `@path` at the start of a run of text or after a space. Code and comments are skipped. */
 export function findImports(text: string): ImportRef[] {
   if (!text.includes('@')) return [];
@@ -62,18 +75,19 @@ export function findImports(text: string): ImportRef[] {
     let from = start;
     for (const match of run.matchAll(/(?:^|\s)@((?:[^\s\\]|\\ )+)/g)) {
       const path = match[1]!.replace(/#.*$/s, '').replaceAll('\\ ', ' ').replace(/[.,;:!?)]+$/, '');
-      // The lexer drops indentation, so look the reference up again in the source.
-      from = Math.max(from, source.indexOf(`@${match[1]!}`, from));
+      // The lexer drops indentation, so look the reference up again in the source. Each one is found after the last.
+      const found = source.indexOf(`@${match[1]!}`, from);
+      if (found >= 0) from = found + 1;
       const explicit = path.startsWith('./') || path.startsWith('~/') || (path.startsWith('/') && path !== '/');
-      if (explicit || /^[a-zA-Z0-9._-]/.test(path)) out.push({ path, offset: original(from) });
+      if (explicit || /^[a-zA-Z0-9._-]/.test(path)) out.push({ path, offset: original(found >= 0 ? found : from) });
     }
   };
   const visit = (tokens: Token[], parentRaw: string, start: number): void => {
     let position = 0;
     for (const token of tokens) {
-      const found = parentRaw.indexOf(token.raw, position);
+      const { index: found, length } = locate(token.raw, parentRaw, position);
       const at = start + (found < 0 ? position : found);
-      if (found >= 0) position = found + token.raw.length;
+      if (found >= 0) position = found + length;
       if (token.type === 'code' || token.type === 'codespan') continue;
       if (token.type === 'html') {
         const rest = isComment(token) ? token.raw.replace(COMMENT, (c) => ' '.repeat(c.length)) : '';
