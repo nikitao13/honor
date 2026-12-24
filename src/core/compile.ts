@@ -260,7 +260,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     const folder = join(dir, path);
     const { files, absent } = filesIn(folder, ending);
     if (slot.folder.diskOrder && files.length > 1) {
-      notes.push(`Files in ${display(folder)} load in the order the disk lists them, which honor cannot see. They are shown in alphabetical order, and the real order may differ.`);
+      notes.push(`Files in ${display(folder)} load in the order the disk lists them, which honor cannot see. They are shown sorted by name, and the real order may differ.`);
     }
     return [...files.map((file) => pick(slot, [relative(folder, file)], folder)), { winner: null, others: [], absent }];
   };
