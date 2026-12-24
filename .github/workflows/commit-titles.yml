@@ -1,0 +1,49 @@
+name: commit-titles
+
+# Pull requests: the title must follow the convention, and is checked again when it is edited.
+# Commit titles inside a pull request are not checked, because squash merging replaces them with the pull request title.
+# Pushes to main: every new commit title is checked. This runs after the fact, so it flags a bad commit but cannot stop it.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pull-request-title:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - run: node scripts/commit-titles.mjs --title "$PR_TITLE"
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+
+  main-commits:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: Check the commits that were pushed
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          case "$BEFORE" in
+            *[!0]*) node scripts/commit-titles.mjs --range "$BEFORE..$AFTER" ;;
+            *) node scripts/commit-titles.mjs --range "$AFTER^!" ;;
+          esac

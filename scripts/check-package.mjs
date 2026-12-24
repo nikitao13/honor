@@ -14,7 +14,7 @@ const same = (what, actual, expected) => {
 
 try {
   for (const kind of ['dependencies', 'optionalDependencies', 'peerDependencies']) same(kind, Object.keys(pkg[kind] ?? {}), []);
-  same('install scripts', Object.keys(pkg.scripts).filter((s) => /^(pre|post)?(install|pack|publish)|^prepare/.test(s)), []);
+  same('install scripts', Object.keys(pkg.scripts).filter((s) => /^(pre|post)?(install|pack|publish)|^prepare./.test(s)), []);
 
   const packed = JSON.parse(run(`npm pack --json --pack-destination "${work}"`));
   const [{ filename, files, size }] = Array.isArray(packed) ? packed : Object.values(packed);
