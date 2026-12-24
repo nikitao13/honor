@@ -738,5 +738,21 @@
       "LOADED .claude/rules/a.md on-walk",
       "CONDITIONAL x.md needs-target"
     ]
+  },
+  "frontmatter that YAML rejects": {
+    "target": "src/a.ts",
+    "files": {
+      "src/a.ts": "x",
+      ".claude/rules/braces.md": "---\npaths: {src,lib}/*.ts\n---\nBRACES\n",
+      ".claude/rules/braces-other.md": "---\npaths: {docs,lib}/*.ts\n---\nBRACESOTHER\n",
+      ".claude/rules/open.md": "---\npaths: [docs\n---\nOPENLIST\n",
+      ".claude/rules/two.md": "---\npaths: docs/**\n  x: y\n---\nTWOLEVELS\n"
+    },
+    "expect": [
+      "LOADED .claude/rules/two.md on-walk",
+      "LOADED .claude/rules/braces.md glob-match",
+      "DROPPED .claude/rules/braces-other.md glob-no-match",
+      "DROPPED .claude/rules/open.md glob-no-match"
+    ]
   }
 }
