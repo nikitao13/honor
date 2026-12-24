@@ -16,17 +16,26 @@ function originalOffsets(text: string): (offset: number) => number {
   return (offset) => map[offset] ?? text.length;
 }
 
-const lex = (text: string): Token[] => new Lexer({ gfm: false }).lex(text);
+/** The lexer calls itself for each level of nesting, so a file can nest too deeply for it. Then all of it counts as plain text. */
+function lex(text: string, tooDeep?: () => void): Token[] {
+  try {
+    return new Lexer({ gfm: false }).lex(text);
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    tooDeep?.();
+    return [{ type: 'text', raw: text, text } as Token];
+  }
+}
 
 /** Character ranges that go when HTML comments standing on their own are removed, in order. */
-export function blockComments(text: string): Range[] {
+export function blockComments(text: string, tooDeep?: () => void): Range[] {
   if (!text.includes('<!--')) return [];
   const original = originalOffsets(text);
   const source = text.replaceAll('\r\n', '\n');
   const out: Range[] = [];
   const remove = (from: number, to: number): void => { out.push([original(from), original(to)]); };
   let at = 0;
-  for (const token of lex(text)) {
+  for (const token of lex(text, tooDeep)) {
     if (isComment(token)) {
       if (token.raw.replace(COMMENT, '').trim() === '') {
         // Nothing but space left: the whole block goes, with the line breaks after it.
@@ -99,10 +108,10 @@ function walk(tokens: Token[], scan: (run: string) => void): void {
  * travels through the lexer in the text, so a reference says which `@` it began at. The second reading is used only when
  * it finds the same references as the first, which it does unless the tag itself changed what the lexer made of the text.
  */
-export function findImports(text: string): ImportRef[] {
+export function findImports(text: string, tooDeep?: () => void): ImportRef[] {
   if (!text.includes('@')) return [];
   const refs: string[] = [];
-  walk(lex(text), (run) => {
+  walk(lex(text, tooDeep), (run) => {
     for (const match of run.matchAll(REFERENCE)) {
       const path = tidy(match[2]!);
       if (importable(path)) refs.push(path);

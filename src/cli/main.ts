@@ -113,7 +113,8 @@ const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 function run(argv: string[], given: Io): { text: string; code: number } {
   const parsed = parse(argv);
   const { positionals } = parsed;
-  const values = { ...parsed.values };
+  const { tool: tools, ...others } = parsed.values;
+  const values = { ...others, ...(tools && { tool: tools.join(',') }) };
   if (values.version) return ok(`${pkg.version}\n`);
   if (values.help) return ok(HELP);
   const format = oneOf('--format', values.format ?? (values.json ? 'json' : 'text'), ['text', 'json', 'github', 'sarif']);
@@ -224,7 +225,7 @@ function parse(argv: string[]) {
     return parseArgs({
       args: argv,
       allowPositionals: true,
-      options: { all: flag, quiet: flag, 'only-errors': flag, 'only-diff': flag, worst: flag, explain: text, 'detect-versions': flag, tool: text, diff: text, find: text, list: flag, budget: flag, cwd: text, root: text, scope: text, color: text, layout: text, json: flag, format: text, ascii: flag, strict: flag, 'fail-on-dropped': flag, version: flag, help: { ...flag, short: 'h' } },
+      options: { all: flag, quiet: flag, 'only-errors': flag, 'only-diff': flag, worst: flag, explain: text, 'detect-versions': flag, tool: { ...text, multiple: true }, diff: text, find: text, list: flag, budget: flag, cwd: text, root: text, scope: text, color: text, layout: text, json: flag, format: text, ascii: flag, strict: flag, 'fail-on-dropped': flag, version: flag, help: { ...flag, short: 'h' } },
     });
   } catch (error) {
     throw usage((error as Error).message);

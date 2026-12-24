@@ -26,7 +26,7 @@ export function followImports(
   const placeImports = (slot: Slot, file: Found, how: Arrival, hop: number): void => {
     const rules = spec.imports;
     if (!rules || !slot.imports || !file.bytes) return;
-    const refs = findImports(file.cleaned.text);
+    const refs = findImports(file.cleaned.text, () => trace?.tooDeep.push(display(file.path)));
     if (refs.length === 0) return;
     const lineOf = lineFinder(decode(file.bytes), file.cleaned.removed);
     const done = new Set<string>();
@@ -66,6 +66,8 @@ export function followImports(
         const arrive = (arrival: Arrival): void => {
           if (slot.patterns && child.patterns && arrival.base) {
             byPattern.push({ slot, file: child, scope: 'import', base: arrival.base, importedFrom });
+            // As with a rule, what it imports does not wait for a matching file.
+            if (!foreign) placeImports(slot, child, arrival, hop + 1);
             return;
           }
           if (place(slot, child, arrival, importedFrom) && !foreign) placeImports(slot, child, arrival, hop + 1);

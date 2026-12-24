@@ -117,6 +117,11 @@ const table: Record<RuleId, { fires: Partial<Case>; as: string; silent: Partial<
     as: 'HN405 error codex AGENTS.md | cannot be read, so Codex loads no project files at all when started in a',
     silent: { files: { 'AGENTS.md': 'A\n', 'other.md': { unreadable: true } } },
   },
+  HN406: {
+    fires: { files: { 'CLAUDE.md': '@AGENTS.md\n', 'AGENTS.md': 'A\n', 'p/AGENTS.md': 'P\n' } },
+    as: 'HN406 warning claude p/AGENTS.md | Claude Code does not load this file, because CLAUDE.md exists',
+    silent: { files: { 'CLAUDE.md': '@AGENTS.md\n', 'AGENTS.md': 'A\n', 'p/AGENTS.md': 'P\n', 'p/CLAUDE.md': '@AGENTS.md\n' } },
+  },
   HN501: {
     fires: { files: { 'AGENTS.md': 'x'.repeat(16_001) } },
     as: 'HN501 info claude+codex+cursor+opencode+pi AGENTS.md | 16,001 B always loaded',
@@ -372,8 +377,8 @@ describe('every fixture of every tool', () => {
     // Without a target nothing is read yet, but a file over every model's limit is sure to be cut.
     const surelyCut = (u: { caveat?: { params: Record<string, number> } }) => u.caveat !== undefined && u.caveat.params.chars! > u.caveat.params.max!;
     const losses = compile(env, spec, start).units.filter((u) => u.reason.kind === 'loss' || surelyCut(u));
-    // Links to nothing are not files, so only check knows about them.
-    const lost = diagnostics.filter((d) => d.loss && d.rule !== 'HN403');
+    // Links to nothing are not files, so only check knows about them. HN406 is by design for the tool, and a loss for the repo.
+    const lost = diagnostics.filter((d) => d.loss && d.rule !== 'HN403' && d.rule !== 'HN406');
     expect(lost.length > 0).toBe(losses.length > 0);
     for (const unit of losses) {
       const { code, params } = unit.reason;

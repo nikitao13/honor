@@ -2,9 +2,9 @@ import { homedir } from 'node:os';
 import { main } from './main.ts';
 import { nodeFs, toSlash } from './node-fs.ts';
 
-// A closed pipe, as in `honor --list | head`, is not an error.
+// A closed pipe, as in `honor --list | head`, is not an error, and it does not change what the check found. Windows says EOF.
 process.stdout.on('error', (error: NodeJS.ErrnoException) => {
-  process.exitCode = error.code === 'EPIPE' ? 0 : 70;
+  if (error.code !== 'EPIPE' && error.code !== 'EOF') process.exitCode = 70;
 });
 
 process.exitCode = main(process.argv.slice(2), {

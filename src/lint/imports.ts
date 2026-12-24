@@ -6,7 +6,7 @@ import type { ContextUnit } from '../core/types.ts';
 import { factsOf, inRepo, onDisk, type Ref, refsIn, slotOf, textAt } from './read.ts';
 import type { Finding, Repo, Run } from './types.ts';
 
-const DOCUMENT = /\.(?:md|mdx|mdc|markdown|txt|rst|adoc|asciidoc)$/i;
+export const DOCUMENT = /\.(?:md|mdx|mdc|markdown|txt|rst|adoc|asciidoc)$/i;
 
 /**
  * Whether `@name` is surely a path. Package names (`@scope/pkg.js`), aliases (`@/components/Button.tsx`) and
@@ -100,9 +100,9 @@ function forImport(repo: Repo, run: Run, unit: ContextUnit, writtenAt: (absolute
     return [{ ...base, rule: 'HN201', loss: true, message: `${written} does not exist, and it is skipped silently`, next: 'create the file or remove the import' }];
   }
   if (code === 'file-type') {
-    // Left out on purpose and not a loss, as in compile: HN205, not HN201.
+    // A picture is left out on purpose. A document surely holds instructions, and they are lost.
     return [{
-      ...base, rule: 'HN205',
+      ...base, rule: 'HN205', ...(DOCUMENT.test(unit.path) && { severity: 'warning', loss: true } as const),
       message: `${written} ends in .${params.ending}, which ${spec.name} does not load as an import, so it stays literal text`,
       next: 'import a text file instead, or remove the import',
       ...unsure,

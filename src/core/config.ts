@@ -11,6 +11,8 @@ export interface Config {
   get<T extends SettingValue>(setting: Setting<T>): T;
   /** The nearest config file whose list holds the entry. */
   sourceOf(setting: Setting<string[]>, entry: string): { label: string; fromUser: boolean };
+  /** Reports an entry that honor cannot apply. */
+  reject(setting: Setting<string[]>, entry: string): void;
   untrusted: boolean;
   /** Nearest directory holding a marker, or null. */
   markerRoot: string | null;
@@ -69,10 +71,10 @@ export function loadConfig(
   const { fs } = env;
   const all = scenario.scope === 'all';
   const notes: string[] = [];
-  const ignored = (path: string, problem: string, note: string): void => {
+  const ignored = (path: string, problem: string, note: string, effect?: string): void => {
     if (notes.includes(note)) return;
     notes.push(note);
-    trace?.config.push({ path, problem, note });
+    trace?.config.push({ path, problem, note, ...(effect && { effect }) });
   };
 
   const read = (file: ConfigFile, path: string, label: string): Table | null => {
@@ -184,8 +186,16 @@ export function loadConfig(
     return { label: (project ?? userLayers.findLast(holds))?.label ?? '', fromUser: project === undefined };
   };
 
+  const reject: Config['reject'] = (setting, entry) => {
+    const { label } = sourceOf(setting, entry);
+    const name = typeof setting.config === 'string' ? setting.config : setting.config.join('.');
+    const short = JSON.stringify(entry.length > 60 ? `${entry.slice(0, 60)}...` : entry);
+    ignored(label, `the pattern ${short} in ${name} is too complex for honor`, `The pattern ${short} in ${name} in ${label} is too complex for honor, so it was left out.`, 'was left out');
+  };
+
   return {
     sourceOf,
+    reject,
     get: (setting) => resolve(setting.userOnly ? userLayers : [...userLayers, ...projectLayers], setting),
     untrusted: spec.trust !== undefined && levelFor([scenario.launchDir, checkout?.trustRoot]) === spec.trust.untrusted,
     markerRoot,

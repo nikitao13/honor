@@ -1,6 +1,7 @@
 import picomatch from 'picomatch';
 import type { Candidates } from './candidates.ts';
 import { envFlag } from './config.ts';
+import { globTest } from './glob.ts';
 import { ancestors, byCodeUnit, join, relative } from './paths.ts';
 import type { Placing } from './placing.ts';
 import type { Scope, Slot, Trace } from './types.ts';
@@ -22,10 +23,11 @@ export function placeListed(
   const projectRoot = config.markerRoot ?? launchDir;
   const globUpDirs = up.slice(0, up.indexOf(projectRoot) + 1).filter((dir) => all || within(root, dir));
 
-  const matchGlob = (baseDir: string, pattern: string): string[] => {
+  /** Null when the pattern is too complex to match. */
+  const matchGlob = (baseDir: string, pattern: string): string[] | null => {
     if (!picomatch.scan(pattern).isGlob) {
       const full = join(baseDir, pattern);
-      return fs.stat(full) === 'file' ? [full] : [];
+      return (all || within(root, full)) && fs.stat(full) === 'file' ? [full] : [];
     }
     const parts = pattern.split('/');
     let split = 0;
@@ -33,7 +35,9 @@ export function placeListed(
     const staticPrefix = parts.slice(0, split).join('/');
     const globPart = parts.slice(split).join('/');
     const searchRoot = staticPrefix ? join(baseDir, staticPrefix) : baseDir;
-    if (fs.stat(searchRoot) !== 'dir') return [];
+    // In repo scope nothing outside the repo is even listed. A pattern that starts above it can still match inside it.
+    const top = all || within(root, searchRoot) ? searchRoot : within(searchRoot, root) ? root : null;
+    if (top === null || fs.stat(top) !== 'dir') return [];
     if (/!\(/.test(globPart)) notes.push(`The pattern ${JSON.stringify(globPart)} uses !( ), which honor does not match exactly as the tool does.`);
     const key = `${searchRoot}\n${globPart}`;
     const known = shared?.globs.get(key);
@@ -42,7 +46,8 @@ export function placeListed(
       return [...known.files];
     }
     // picomatch reads [!0-9] as the characters ! 0-9; the tools read it as "not 0-9".
-    const matcher = picomatch(globPart.replace(/\[!/g, '[^'), { dot: true, windows: false });
+    const matcher = globTest(globPart.replace(/\[!/g, '[^'));
+    if (!matcher) return null;
     const out: string[] = [];
     const unlisted: string[] = [];
     // Dependencies and .git are searched too, because the tools do.
@@ -56,12 +61,12 @@ export function placeListed(
         }
       }
     };
-    visit(searchRoot);
+    visit(top);
     shared?.globs.set(key, { files: [...out], unlisted });
     return out;
   };
 
-  const matchAbsolute = (pattern: string): string[] => {
+  const matchAbsolute = (pattern: string): string[] | null => {
     if (!picomatch.scan(pattern).isGlob) return fs.stat(pattern) === 'file' ? [pattern] : [];
     const rootMatch = /^(?:\/\/[^/]+\/[^/]+|[A-Za-z]:\/|\/)/.exec(pattern)![0];
     return matchGlob(rootMatch, pattern.slice(rootMatch.length));
@@ -103,26 +108,32 @@ export function placeListed(
     const { label, fromUser: byUser } = config.sourceOf(listed.setting, rawEntry);
     const from = { entry: rawEntry, config: label, fromUser: byUser };
     let matches: string[] = [];
+    let tooComplex = false;
+    const known = (found: string[] | null): string[] => {
+      if (!found) tooComplex = true;
+      return found ?? [];
+    };
     if (isAbs) {
       if (!all && !isGlob && !within(root, expanded)) continue;
-      matches = matchAbsolute(expanded).filter((p) => all || within(root, p));
+      matches = known(matchAbsolute(expanded)).filter((p) => all || within(root, p));
       if (matches.length === 0 && !isGlob) missing(expanded, from);
     } else if (projectEnabled) {
       const seen = new Set<string>();
       for (const dir of globUpDirs) {
-        for (const found of matchGlob(dir, expanded)) {
+        for (const found of known(matchGlob(dir, expanded))) {
           if (all || within(root, found)) seen.add(found);
         }
       }
       matches = [...seen];
       if (matches.length === 0 && !isGlob) missing(join(launchDir, expanded), from);
     } else if (listed.fallbackToConfigDir && configDir) {
-      matches = matchGlob(configDir, expanded);
+      matches = known(matchGlob(configDir, expanded));
       if (matches.length === 0 && !isGlob) missing(join(configDir, expanded), from);
     }
+    if (tooComplex) config.reject(listed.setting, rawEntry);
     // In repo scope, matches outside the repo were left out, so nothing can be said about patterns that lead there.
     const leavesRepo = !all && (isAbs ? !within(root, join(expanded.replace(/[^/]*[*?[{(!+@].*$/, ''), '.')) : expanded.split('/').includes('..'));
-    if (isGlob && !leavesRepo) trace?.listed.push({ ...from, path: null, found: matches.length > 0, facts: [listed.facts.glob] });
+    if (isGlob && !leavesRepo && !tooComplex) trace?.listed.push({ ...from, path: null, found: matches.length > 0, facts: [listed.facts.glob] });
     for (const rawPath of matches.sort(byCodeUnit)) {
       const path = listed.resolveRealPath ? realPath(rawPath) : rawPath;
       if (!all && !within(root, path)) continue;

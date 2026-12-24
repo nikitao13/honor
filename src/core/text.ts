@@ -48,16 +48,19 @@ export interface Cleaned {
   /** The same in bytes. */
   removedBytes: Range[];
   blank: boolean;
+  /** Nested too deeply to find the comments in it. */
+  tooDeep?: true;
 }
 
 export function clean(bytes: Uint8Array, how: Cleaning): Cleaned {
   const full = decode(bytes);
   const removed: Range[] = [];
+  let tooDeep = false as boolean;
   let start = how.bom && full.startsWith('\ufeff') ? 1 : 0;
   if (how.frontmatter) start += frontmatterEnd(full.slice(start));
   if (start > 0) removed.push([0, start]);
   if (how.htmlComments) {
-    for (const [from, to] of blockComments(full.slice(start))) removed.push([start + from, start + to]);
+    for (const [from, to] of blockComments(full.slice(start), () => { tooDeep = true; })) removed.push([start + from, start + to]);
   }
   const body = without(full, removed);
   const blank = blankText(body);
@@ -68,6 +71,7 @@ export function clean(bytes: Uint8Array, how: Cleaning): Cleaned {
     removed: ranges,
     removedBytes: ranges.map((_, i) => [offsets[i * 2]!, offsets[i * 2 + 1]!]),
     blank,
+    ...(tooDeep && { tooDeep: true as const }),
   };
 }
 

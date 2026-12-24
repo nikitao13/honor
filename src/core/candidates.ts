@@ -9,7 +9,7 @@ import { type Found, NOTHING, type Picked, type Work } from './work.ts';
 export type Candidates = ReturnType<typeof findCandidates>;
 
 /** Reads files, and chooses between those that compete for one slot. */
-export function findCandidates({ env, spec, config, home, unusedDir, within, display, realPath }: Work) {
+export function findCandidates({ env, spec, config, home, unusedDir, within, display, realPath, trace }: Work) {
   const { fs } = env;
   const { notes } = config;
 
@@ -22,6 +22,7 @@ export function findCandidates({ env, spec, config, home, unusedDir, within, dis
       bytes = fs.readFile(path);
     } catch { /* reported as unreadable */ }
     const cleaned = bytes ? clean(bytes, slot.clean ?? {}) : NOTHING;
+    if (cleaned.tooDeep) trace?.tooDeep.push(display(path));
     const file: Found = {
       path,
       bytes,

@@ -18,9 +18,9 @@ export function information(repo: Repo): Finding[] {
       if (unit.reason.code !== 'needs-launch-dir' || basename(from).startsWith('.')) return [];
       return [{ ...base, rule: 'HN502', launchDir: '.', message: `loads only when started in or below ${from}/`, next: 'repeat what matters in a file at the root' }];
     }),
-    ...trace.config.map(({ path, problem }): Finding => ({
+    ...trace.config.map(({ path, problem, effect }): Finding => ({
       rule: 'HN901', tool: spec.id, path, line: null, key: `${path}:${problem}`, launchDir: '.', facts: [],
-      message: `${problem}, so ${spec.name} was checked with its defaults`, next: 'fix the file',
+      message: effect ? `${problem}, so it ${effect}` : `${problem}, so ${spec.name} was checked with its defaults`, next: effect ? 'write a simpler pattern' : 'fix the file',
     })),
   ]);
 }

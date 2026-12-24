@@ -170,7 +170,7 @@ export function summaryText(results: Compiled[], absolute: Absolute, content: Co
   const even = partial.length === 0 && shared.every(({ units }) =>
     [...units.values()].every((u) => u.status === 'LOADED') && alike([...units.values()].map((u) => u.loaded.estTokens)));
   if (one || even) {
-    const title = one ? `${one} loads ${plural(loaded.length, 'file')}` : `${all} load the same instructions`;
+    const title = one ? `${one} loads ${plural(loaded.length, 'file')}` : `${all} load the same instructions${waiting > 0 ? ' at the start' : ''}`;
     return { title, differ: false, lines: ['', ...fileList(loaded, results, style, columns, showAll), ...more] };
   }
   const title = partial.length > 0 ? gap(partial, results) : `${all} load the same files, but not the same amount`;

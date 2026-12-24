@@ -1,7 +1,8 @@
 import { parse } from 'yaml';
 
 // The closing marker does not have to be on a line of its own.
-const BLOCK = /^---\s*\n([\s\S]*?)---\s*\n?/;
+// The first group takes all white space at once and never gives any back, or many blank lines take quadratic time.
+const BLOCK = /^---(?=(\s*\n))\1([\s\S]*?)---\s*\n?/;
 /** An opening marker followed by a key, but no closing marker. A blank line can match in one way only, or many of them take forever. */
 const UNCLOSED = /^---[ \t]*\r?\n(?:[^\S\n]*\n)*[a-zA-Z_-]+:\s/;
 const NEEDS_QUOTES = /[{}[\]*&#!|>%@`]|: /;
@@ -28,7 +29,7 @@ export interface Frontmatter {
 }
 
 export function readFrontmatter(text: string): Frontmatter {
-  const block = BLOCK.exec(text)?.[1];
+  const block = BLOCK.exec(text)?.[2];
   if (block === undefined) return { state: UNCLOSED.test(text) ? 'bad' : 'none', fields: {} };
   for (const yaml of [block, repaired(block)]) {
     try {
@@ -58,6 +59,8 @@ const splitCommas = (text: string): string[] => {
 };
 
 const MAX_EXPANDED = 1000;
+/** Characters in all expanded patterns together. */
+const MAX_EXPANDED_LENGTH = 1_000_000;
 
 function expandBraces(pattern: string): string[] {
   const done: string[] = [];
@@ -67,14 +70,28 @@ function expandBraces(pattern: string): string[] {
     const next = pending.shift()!;
     const [, before, inside, after] = /^([^{]*)\{([^}]+)\}(.*)$/.exec(next) ?? [];
     if (inside === undefined) done.push(next);
-    else pending.unshift(...inside.split(',').map((option) => `${before}${option.trim()}${after}`));
+    else {
+      const options = inside.split(',');
+      const count = options.length + pending.length + done.length;
+      if (count > MAX_EXPANDED || count * pattern.length > MAX_EXPANDED_LENGTH) return [pattern];
+      pending.unshift(...options.map((option) => `${before}${option.trim()}${after}`));
+    }
   }
   return done;
 }
 
 /** Each pattern as written, with what it stands for. */
 export function patternEntries(value: unknown): { raw: string; expanded: string[] }[] {
-  const flat = (v: unknown): string[] => (Array.isArray(v) ? v.flatMap(flat) : typeof v === 'string' ? splitCommas(v) : []);
+  // An alias in YAML can put a list inside itself.
+  const open = new Set<unknown>();
+  const flat = (v: unknown): string[] => {
+    if (typeof v === 'string') return splitCommas(v);
+    if (!Array.isArray(v) || open.has(v)) return [];
+    open.add(v);
+    const out = v.flatMap(flat);
+    open.delete(v);
+    return out;
+  };
   return flat(value).map((raw) => ({
     raw,
     expanded: expandBraces(raw).map((p) => (p.endsWith('/**') ? p.slice(0, -3) : p)).filter(Boolean),

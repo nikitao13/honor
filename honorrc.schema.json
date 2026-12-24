@@ -21,7 +21,7 @@
         "required": ["rule", "reason"],
         "properties": {
           "rule": {
-            "enum": ["HN101", "HN102", "HN103", "HN104", "HN201", "HN202", "HN203", "HN204", "HN205", "HN301", "HN302", "HN303", "HN304", "HN305", "HN306", "HN401", "HN402", "HN403", "HN404", "HN405", "HN501", "HN502", "HN601", "HN602", "HN603", "HN901", "HN902"]
+            "enum": ["HN101", "HN102", "HN103", "HN104", "HN201", "HN202", "HN203", "HN204", "HN205", "HN301", "HN302", "HN303", "HN304", "HN305", "HN306", "HN401", "HN402", "HN403", "HN404", "HN405", "HN406", "HN501", "HN502", "HN601", "HN602", "HN603", "HN901", "HN902"]
           },
           "path": { "type": "string", "minLength": 1 },
           "reason": { "type": "string", "minLength": 1, "pattern": "\\S" }
