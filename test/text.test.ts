@@ -18,7 +18,7 @@ test('the bytes kept are the text the model sees', () => {
 });
 
 // Also separators the lexer treats in its own way: tabs, lone CRs, and a word right before an @.
-const wild = fc.array(fc.oneof(piece, fc.constantFrom('\t', '\r', 'me', ' ', '\n\t@a.md', '\r@b.md', ' @a.md', 'x@a.md ', '1. ', '|', '\\')), { maxLength: 40 }).map((parts) => parts.join(''));
+const wild = fc.array(fc.oneof(piece, fc.constantFrom('\t', '\r', 'me', ' ', '\n\t@a.md', '\r@b.md', ' @a.md', 'x@a.md ', '1. ', '|', '\\', '  \n', '\t\t', '\n\t', '    @a.md', '<b>', '</b>', '---', '===\n', '[l](u)', '&amp;')), { maxLength: 60 }).map((parts) => parts.join(''));
 
 test('an import is reported where it is written', () => {
   fc.assert(fc.property(wild, (text) => {
@@ -44,11 +44,16 @@ test('tabs and lone CRs before an import', () => {
 });
 
 test('imports after a comment, a tab-indented list and a hard break', () => {
-  for (const text of ['1. \r\n\t<!-- c -->@a.md', '- \n\t@a.md>  \n @a.md', '> \ufeff\n\t@a.md    \r@b.md']) {
+  for (const text of [
+    '1. \r\n\t<!-- c -->@a.md', '- \n\t@a.md>  \n @a.md', '> \ufeff\n\t@a.md    \r@b.md',
+    '1. \n\t@a.md\n\t<!-- c --> @a.md\n1. ', '> \n\n@a.md\n\n', '[l](u)\n\t@a.md  \n@a.md', '\ufeff\n\ufeff@a.md</b>\n\t@a.md',
+  ]) {
     const found = findImports(text);
     expect(found.length, text).toBeGreaterThan(0);
     for (const { offset } of found) expect(text[offset], text).toBe('@');
+    for (let i = 1; i < found.length; i++) expect(found[i]!.offset, text).toBeGreaterThan(found[i - 1]!.offset);
   }
+  expect(findImports('1. \n\t@a.md\n\t<!-- c --> @a.md\n1. ').map((i) => i.offset)).toEqual([5, 23]);
 });
 
 test('two equal imports in one line are two positions', () => {
