@@ -1,3 +1,10 @@
 node_modules/
 dist/
 /docs/
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log
+.env
+.env.*
+.tmp/
