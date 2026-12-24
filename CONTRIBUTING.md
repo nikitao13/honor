@@ -13,7 +13,7 @@ npm run bench           # check on 10,000 files must take under a second (three 
 |---|---|
 | `src/core/` | The engine. It must not contain the name of any tool; a test checks this |
 | `src/specs/` | One file per tool: what it looks for, in which order, and with which limits |
-| `src/lint/` | The rules behind `honor check`. They read compiled results and never load files their own way |
+| `src/lint/` | The rules behind `honor`. They read compiled results and never load files their own way |
 | `src/views/` | Text and JSON output |
 | `test/fixtures/` | Small repos as JSON, one file per tool |
 | `test/golden/` | Full expected results, written by the tests |

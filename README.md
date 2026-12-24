@@ -5,7 +5,7 @@ Shows which agent instructions each coding tool really loads, and fails CI when 
 `AGENTS.md` and `CLAUDE.md` look simple, but every tool finds, orders, cuts and skips them differently, usually without a message. `honor` works out what happens for Claude Code, Codex, Cursor, Grok Build, OpenCode and Pi. The Cursor app is the exception: it was read from documentation and never run, so `honor` can only warn about it.
 
 ```
-$ honor check
+$ honor
 acme-api   4 tools   scope: repo
 
 ✖ 2 errors  ▲ 1 warning  · 5 info
@@ -21,17 +21,17 @@ acme-api   4 tools   scope: repo
 
 It is offline and read-only: no model, no network, no writes. The same files always give the same output. It needs Node 22 or later and has no runtime dependencies.
 
-Run it without installing: `npx honor-ctx@0.1 check`. It is a command-line tool only: the package has no `main` or `exports`, so there is nothing to `import`. To work from source, use `npm ci && npm run build` and run `node dist/honor.mjs`.
+Run it without installing: `npx honor-ctx@0.1`. It is a command-line tool only: the package has no `main` or `exports`, so there is nothing to `import`. To work from source, use `npm ci && npm run build` and run `node dist/honor.mjs`.
 
-## Commands
+## Usage
 
 | Command | What it does |
 |---|---|
-| `honor check` | Looks for lost instructions, from the repo root and from every folder that has instruction files |
-| `honor compile [target]` | Lists what each tool loads, and why the rest is left out |
-| `honor compile --diff claude,codex` | Compares which files two tools load |
-| `honor why "some text" [target]` | Finds a rule and shows which tools get it |
-| `honor budget` | Shows how much each tool always loads |
+| `honor` | Looks for lost instructions, from the repo root and from every folder that has instruction files |
+| `honor --list [target]` | Lists what each tool loads, and why the rest is left out |
+| `honor --diff claude,codex` | Compares which files two tools load |
+| `honor --find "some text" [target]` | Finds a rule and shows which tools get it |
+| `honor --budget` | Shows how much each tool always loads |
 
 `target` is a file being worked on, for rules that depend on it. `--cwd <dir>` is the folder the agent is started in; it matters because Codex and Pi never load files below it. `honor --help` lists every option.
 
@@ -50,7 +50,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npx --yes honor-ctx@0.1 check
+      - run: npx --yes honor-ctx@0.1
 ```
 
 Pin the version, because tools change how they load files and `honor` follows them. `check` ignores home and `*.local.*` files, so it gives the same answer on every machine.
@@ -119,11 +119,11 @@ Optional, at the repo root, read only by `check`:
 | OpenCode | 2.6.7 |
 | Pi | 1.11.0 |
 
-Claude Code, Codex and OpenCode were compared with the real programs, and Pi with its shipped loader, on Windows. `honor` does not detect which version you have. A daily workflow, [tool-drift](.github/workflows/tool-drift.yml), runs the same comparison on the newest release of each tool and fails when a result changes. Some sources cannot be seen from disk, such as settings pushed by an organisation; `honor compile` lists them for each tool.
+Claude Code, Codex and OpenCode were compared with the real programs, and Pi with its shipped loader, on Windows. `honor` does not detect which version you have. A daily workflow, [tool-drift](.github/workflows/tool-drift.yml), runs the same comparison on the newest release of each tool and fails when a result changes. Some sources cannot be seen from disk, such as settings pushed by an organisation; `honor --list` lists them for each tool.
 
-Cursor was renamed Grok Build on 2026-11-30, and the name now covers two programs that read instruction files differently. `--tool cursor` is the app. It was not run: `honor` follows its rules page on docs.grok.com, where cursor.com/docs/rules redirects. Facts the page states are marked `docs`, the rest `assumed` (see [ASSUMPTIONS.md](ASSUMPTIONS.md)), so `honor check` reports app findings as warnings at most. `npm run conformance:cursor` skips every fixture until someone can capture what the app really loads.
+Cursor was renamed Grok Build on 2026-11-30, and the name now covers two programs that read instruction files differently. `--tool cursor` is the app. It was not run: `honor` follows its rules page on docs.grok.com, where cursor.com/docs/rules redirects. Facts the page states are marked `docs`, the rest `assumed` (see [ASSUMPTIONS.md](ASSUMPTIONS.md)), so `honor` reports app findings as warnings at most. `npm run conformance:cursor` skips every fixture until someone can capture what the app really loads.
 
-`--tool grok` is the open-source terminal program (`grok`). It was compared with `grok inspect --json` from a build of the public source (xai-org/grok-build), in a scratch folder with an empty home folder, no sign-in and no network. It loads every instruction file it finds in each folder from the git root down, plus the `.md` files in `.grok/rules`, `.claude/rules` and `.cursor/rules` with their frontmatter removed, so a `globs:` line there does not scope the rule; `honor check` warns about it (HN307) for rules in `.grok/rules`, and stays quiet about the two folders it reads from Claude Code and Cursor. Run `npm run conformance:grok` with `grok` on your PATH. The daily drift workflow does not cover it yet, because `grok` is not published to npm.
+`--tool grok` is the open-source terminal program (`grok`). It was compared with `grok inspect --json` from a build of the public source (xai-org/grok-build), in a scratch folder with an empty home folder, no sign-in and no network. It loads every instruction file it finds in each folder from the git root down, plus the `.md` files in `.grok/rules`, `.claude/rules` and `.cursor/rules` with their frontmatter removed, so a `globs:` line there does not scope the rule; `honor` warns about it (HN307) for rules in `.grok/rules`, and stays quiet about the two folders it reads from Claude Code and Cursor. Run `npm run conformance:grok` with `grok` on your PATH. The daily drift workflow does not cover it yet, because `grok` is not published to npm.
 
 Sizes are exact. Token counts are bytes ÷ 4, an estimate, and never affect the result.
 

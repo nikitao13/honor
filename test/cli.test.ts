@@ -21,7 +21,7 @@ function run(argv: string[], c: Case = example, extra: Partial<Io> = {}) {
 
 describe('compile text', () => {
   test('started at the repo root', () => {
-    const { code, out, err } = run(['compile', '--tool', 'codex']);
+    const { code, out, err } = run(['--list', '--tool', 'codex']);
     expect(err).toBe('');
     expect(code).toBe(0);
     expect(out).toMatchInlineSnapshot(`
@@ -40,7 +40,7 @@ describe('compile text', () => {
   });
 
   test('started deeper, with a target', () => {
-    const { out } = run(['compile', 'services/billing/invoice.py', '--cwd', 'services/billing']);
+    const { out } = run(['--list', 'services/billing/invoice.py', '--cwd', 'services/billing']);
     expect(out).toMatchInlineSnapshot(`
       "repo   started at: services/billing   target: services/billing/invoice.py   scope: all
 
@@ -88,26 +88,26 @@ describe('compile text', () => {
   });
 
   test('a tool that loads nothing says what it looks for', () => {
-    expect(run(['compile'], { files: { 'CLAUDE.md': 'X\n' }, expect: [] }).out).toContain('nothing found; looks for AGENTS.override.md, AGENTS.md');
+    expect(run(['--list'], { files: { 'CLAUDE.md': 'X\n' }, expect: [] }).out).toContain('nothing found; looks for AGENTS.override.md, AGENTS.md');
   });
 
   test('every fixture renders without gaps', () => {
-    for (const [, c] of cases) expect(run(['compile'], c).out).not.toMatch(/undefined|NaN|\[object/);
+    for (const [, c] of cases) expect(run(['--list'], c).out).not.toMatch(/undefined|NaN|\[object/);
   });
 
   test('--ascii prints ASCII only', () => {
-    for (const [, c] of cases) expect(run(['compile', '--ascii'], c).out).toMatch(/^[\x20-\x7e\n]*$/);
+    for (const [, c] of cases) expect(run(['--list', '--ascii'], c).out).toMatch(/^[\x20-\x7e\n]*$/);
   });
 
   test('control characters in file names cannot reach the terminal', () => {
-    const { out } = run(['compile'], { files: { 'a\u001b[2J\nb/AGENTS.md': 'X\n' }, expect: [] });
+    const { out } = run(['--list'], { files: { 'a\u001b[2J\nb/AGENTS.md': 'X\n' }, expect: [] });
     expect(out).toContain('a\\u001b[2J\\u000ab/AGENTS.md');
     expect(out).not.toContain('\u001b');
   });
 });
 
 describe('colour', () => {
-  const coloured = (argv: string[], extra: Partial<Io>) => run(['compile', ...argv], example, extra).out.includes('\u001b[');
+  const coloured = (argv: string[], extra: Partial<Io>) => run(['--list', ...argv], example, extra).out.includes('\u001b[');
   test('follows the terminal, NO_COLOR and the flag', () => {
     expect(coloured([], { tty: true })).toBe(true);
     expect(coloured([], { tty: false })).toBe(false);
@@ -119,17 +119,17 @@ describe('colour', () => {
 
 describe('compile json', () => {
   test('is one document with a version and no absolute paths', () => {
-    const { code, out } = run(['compile', '--json', '--cwd', 'services/billing']);
+    const { code, out } = run(['--list', '--json', '--cwd', 'services/billing']);
     const parsed = JSON.parse(out);
     expect(code).toBe(0);
     expect(Object.keys(parsed)).toEqual(['schema', 'honor', 'command', 'exitCode', 'contexts']);
-    expect(parsed).toMatchObject({ schema: 1, command: 'compile', exitCode: 0 });
+    expect(parsed).toMatchObject({ schema: 1, command: 'list', exitCode: 0 });
     expect(parsed.contexts[0].scenario).toEqual({ launchDir: 'services/billing', target: null, scope: 'all' });
     expect(out).not.toContain('/w/');
   });
 
   test('failures are valid JSON too', () => {
-    const { code, out, err } = run(['compile', '--json', '--nope']);
+    const { code, out, err } = run(['--list', '--json', '--nope']);
     expect(code).toBe(64);
     expect(JSON.parse(out)).toMatchObject({ schema: 1, exitCode: 64, error: expect.stringContaining('--nope') });
     expect(err).toBe('');
@@ -137,7 +137,7 @@ describe('compile json', () => {
 });
 
 describe('scope', () => {
-  const scope = (argv: string[], env = {}) => JSON.parse(run(['compile', '--json', ...argv], example, { env }).out).contexts[0].scenario.scope;
+  const scope = (argv: string[], env = {}) => JSON.parse(run(['--list', '--json', ...argv], example, { env }).out).contexts[0].scenario.scope;
   test('defaults to all, or repo in CI', () => {
     expect(scope([])).toBe('all');
     expect(scope([], { CI: 'true' })).toBe('repo');
@@ -147,14 +147,14 @@ describe('scope', () => {
   test('repo scope reads nothing above the repo', () => {
     const c: Case = { files: { 'AGENTS.md': 'ROOT\n', 'a/AGENTS.md': 'A\n' }, expect: [] };
     const paths = (s: string) =>
-      JSON.parse(run(['compile', '--json', '--root', 'a', '--cwd', 'a', '--scope', s], c).out).contexts[0].units.map((u: { path: string }) => u.path);
+      JSON.parse(run(['--list', '--json', '--root', 'a', '--cwd', 'a', '--scope', s], c).out).contexts[0].units.map((u: { path: string }) => u.path);
     expect(paths('all')).toEqual(['../AGENTS.md', 'AGENTS.md']);
     expect(paths('repo')).toEqual(['AGENTS.md']);
   });
 });
 
 describe('locations', () => {
-  const launch = (argv: string[], extra: Partial<Io> = {}) => JSON.parse(run(['compile', '--json', ...argv], example, extra).out).contexts[0].scenario;
+  const launch = (argv: string[], extra: Partial<Io> = {}) => JSON.parse(run(['--list', '--json', ...argv], example, extra).out).contexts[0].scenario;
   test('the launch directory defaults to the repo root, wherever honor runs', () => {
     expect(launch([], { cwd: '/w/repo/services' }).launchDir).toBe('.');
   });
@@ -170,26 +170,27 @@ describe('locations', () => {
 
 describe('exit codes', () => {
   test.each([
-    [64, [], 'command'],
-    [64, ['frobnicate'], 'frobnicate'],
-    [64, ['check', 'invoice.py'], 'no target'],
-    [64, ['compile', '--strict'], 'honor check'],
-    [64, ['why', 'x', '--fail-on-dropped'], 'honor check'],
-    [64, ['compile', '--diff', 'claude,vim'], 'vim'],
-    [64, ['compile', '--diff', 'claude'], 'two different tools'],
-    [64, ['compile', '--diff', 'claude,claude'], 'two different tools'],
-    [64, ['compile', '--diff', 'claude,codex,pi'], 'two different tools'],
-    [64, ['compile', '--diff', 'claude,codex', '--tool', 'pi'], '--tool'],
-    [64, ['check', '--diff', 'claude,codex'], 'honor compile'],
-    [64, ['budget', 'invoice.py'], 'no target'],
-    [64, ['compile', 'a', 'b'], 'one target'],
-    [64, ['compile', '--tool', 'vim'], 'vim'],
-    [64, ['compile', '--scope', 'mine'], 'mine'],
-    [64, ['compile', '--color', 'red'], 'red'],
-    [64, ['compile', '--root', 'services', '--cwd', 'other'], 'inside'],
-    [66, ['compile', 'missing.py'], 'missing.py'],
-    [66, ['compile', '--cwd', 'missing'], 'missing'],
-    [66, ['compile', '--cwd', 'AGENTS.md'], 'not a directory'],
+    [64, ['frobnicate'], 'only works with --list or --find'],
+    [64, ['invoice.py'], 'only works with --list or --find'],
+    [64, ['--list', '--budget'], 'cannot be used together'],
+    [64, ['--find', ''], 'text to look for'],
+    [64, ['--list', '--strict'], 'only applies to the check'],
+    [64, ['--find', 'x', '--fail-on-dropped'], 'only applies to the check'],
+    [64, ['--diff', 'claude,vim'], 'vim'],
+    [64, ['--diff', 'claude'], 'two different tools'],
+    [64, ['--diff', 'claude,claude'], 'two different tools'],
+    [64, ['--diff', 'claude,codex,pi'], 'two different tools'],
+    [64, ['--diff', 'claude,codex', '--tool', 'pi'], '--tool'],
+    [64, ['--diff', 'claude,codex', '--list'], 'cannot be used together'],
+    [64, ['--budget', 'invoice.py'], 'only works with --list or --find'],
+    [64, ['--list', 'a', 'b'], 'only one target'],
+    [64, ['--list', '--tool', 'vim'], 'vim'],
+    [64, ['--list', '--scope', 'mine'], 'mine'],
+    [64, ['--list', '--color', 'red'], 'red'],
+    [64, ['--list', '--root', 'services', '--cwd', 'other'], 'inside'],
+    [66, ['--list', 'missing.py'], 'missing.py'],
+    [66, ['--list', '--cwd', 'missing'], 'missing'],
+    [66, ['--list', '--cwd', 'AGENTS.md'], 'not a directory'],
   ])('%i for %j', (code, argv, message) => {
     const result = run(argv);
     expect(result.code).toBe(code);
@@ -200,17 +201,17 @@ describe('exit codes', () => {
   test('a crash is 70, never a finding', () => {
     const { fs } = inMemory(example);
     fs.stat = () => { throw new Error('boom'); };
-    expect(run(['compile'], example, { fs })).toMatchObject({ code: 70, err: expect.stringContaining('boom') });
+    expect(run(['--list'], example, { fs })).toMatchObject({ code: 70, err: expect.stringContaining('boom') });
   });
 
   test('help and version', () => {
-    expect(run(['--help'])).toMatchObject({ code: 0, out: expect.stringContaining('honor compile') });
-    expect(run(['compile', '--help']).code).toBe(0);
+    expect(run(['--help'])).toMatchObject({ code: 0, out: expect.stringContaining('honor --list') });
+    expect(run(['--list', '--help']).code).toBe(0);
     expect(run(['--version']).out).toMatch(/^\d+\.\d+\.\d+\n$/);
   });
 });
 
 test('rows add up to the total in the header', () => {
-  const { out } = run(['compile', '--tool', 'codex']);
+  const { out } = run(['--list', '--tool', 'codex']);
   expect(out).toMatch(/~\/\.codex\/AGENTS\.md +6 B/);
 });

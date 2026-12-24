@@ -6,7 +6,7 @@ function run(files: Case['files'], argv: string[] = [], extra: Partial<Io> = {})
   const { fs } = inMemory({ files, expect: [] });
   let out = '';
   let err = '';
-  const code = main(['check', ...argv], {
+  const code = main([...argv], {
     fs, cwd: '/w/repo', home: '/w/home', env: {}, platform: 'linux', tty: false, out: (t) => { out += t; }, err: (t) => { err += t; }, ...extra,
   });
   return { code, out, err };
@@ -40,7 +40,7 @@ describe('exit codes', () => {
 
 test('clean output is two lines', () => {
   expect(run({ 'AGENTS.md': 'A\n', 'CLAUDE.md': '@AGENTS.md\n' }).out).toBe(
-    '✔ clean   2 files, 6 tools\nNot checked: sources honor cannot see; honor compile lists them for each tool\n',
+    '✔ clean   2 files, 6 tools\nNot checked: sources honor cannot see; honor --list lists them for each tool\n',
   );
 });
 
@@ -92,7 +92,7 @@ describe('settings file', () => {
 
   test('only check reads it', () => {
     const { fs } = inMemory({ files: rc('{'), expect: [] });
-    expect(main(['compile'], { fs, cwd: '/w/repo', home: null, env: {}, platform: 'linux', tty: false, out: () => {}, err: () => {} })).toBe(0);
+    expect(main(['--list'], { fs, cwd: '/w/repo', home: null, env: {}, platform: 'linux', tty: false, out: () => {}, err: () => {} })).toBe(0);
   });
 });
 
@@ -135,7 +135,7 @@ test('the order of a folder listing does not matter', () => {
   const { env, fs } = inMemory({ files: { 'CLAUDE.md': '@none.md\n', 'b/AGENTS.md': 'B\n', 'a/AGENTS.md': 'A\n', 'a/CLAUDE.md': 'C\n' }, expect: [] });
   const show = () => {
     let out = '';
-    main(['check', '--json'], { ...env, cwd: '/w/repo', tty: false, out: (t) => { out += t; }, err: () => {} });
+    main(['--json'], { ...env, cwd: '/w/repo', tty: false, out: (t) => { out += t; }, err: () => {} });
     return out;
   };
   const before = show();

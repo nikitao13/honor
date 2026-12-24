@@ -72,6 +72,6 @@ export function checkText({ diagnostics, notes, files, specs, scope, ignored }: 
 
   if (diagnostics.length > 0) lines.push('');
   for (const note of notes) lines.push(`note: ${clean(note)}`);
-  lines.push('Not checked: sources honor cannot see; honor compile lists them for each tool');
+  lines.push('Not checked: sources honor cannot see; honor --list lists them for each tool');
   return `${lines.join('\n')}\n`;
 }

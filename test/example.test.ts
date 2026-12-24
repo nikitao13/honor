@@ -38,7 +38,7 @@ const show = (...argv: string[]) => {
 
 describe('the documented example', () => {
   test('budget', () => {
-    const { code, out } = show('budget');
+    const { code, out } = show('--budget');
     expect(code).toBe(0);
     expect(out).toMatchInlineSnapshot(`
       "repo   started at: ./   scope: all
@@ -57,7 +57,7 @@ describe('the documented example', () => {
   });
 
   test('compile --diff', () => {
-    const { code, out } = show('compile', '--diff', 'claude,codex', '--scope', 'repo');
+    const { code, out } = show('--diff', 'claude,codex', '--scope', 'repo');
     expect(code).toBe(0);
     expect(out).toMatchInlineSnapshot(`
       "repo   started at: ./   target: none   scope: repo
@@ -76,7 +76,7 @@ describe('the documented example', () => {
   });
 
   test('check', () => {
-    const { code, out } = show('check');
+    const { code, out } = show();
     expect(code).toBe(1);
     expect(out).toMatchInlineSnapshot(`
       "repo   6 tools   scope: repo
@@ -99,7 +99,7 @@ describe('the documented example', () => {
       · HN502 launch-path-only       3 tools   services/billing/AGENTS.md  loads only when started in or below services/billing/
       · HN502 launch-path-only       grok, pi  src/db/CLAUDE.md  loads only when started in or below src/db/
 
-      Not checked: sources honor cannot see; honor compile lists them for each tool
+      Not checked: sources honor cannot see; honor --list lists them for each tool
       "
     `);
   });
@@ -114,8 +114,8 @@ describe('the documented example', () => {
     const { env } = inMemory(example);
     let out = '';
     const io: Io = { ...env, cwd: '/w/repo', tty: false, out: (t) => { out += t; }, err: (t) => { out += t; } };
-    expect(main(['compile'], io)).toBe(0);
-    expect(main(['compile', 'services/billing/invoice.py', '--tool', 'claude,codex', '--cwd', 'services/billing'], io)).toBe(0);
+    expect(main(['--list'], io)).toBe(0);
+    expect(main(['--list', 'services/billing/invoice.py', '--tool', 'claude,codex', '--cwd', 'services/billing'], io)).toBe(0);
     expect(out).toMatchInlineSnapshot(`
       "repo   started at: ./   target: none   scope: all
 
