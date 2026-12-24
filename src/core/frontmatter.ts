@@ -2,6 +2,8 @@ import { parse } from 'yaml';
 
 // The closing marker does not have to be on a line of its own.
 const BLOCK = /^---\s*\n([\s\S]*?)---\s*\n?/;
+/** An opening marker followed by a key, but no closing marker. */
+const UNCLOSED = /^---[ \t]*\r?\n(?:[^\S\n]*\r?\n)*[a-zA-Z_-]+:\s/;
 const NEEDS_QUOTES = /[{}[\]*&#!|>%@`]|: /;
 
 /** Characters taken up by frontmatter at the start of the text. */
@@ -19,19 +21,29 @@ function repaired(yaml: string): string {
     .join('\n');
 }
 
-export function frontmatterValue(text: string, key: string): unknown {
+export interface Frontmatter {
+  /** 'bad': meant as frontmatter, but no tool could parse it. */
+  state: 'none' | 'ok' | 'bad';
+  fields: Record<string, unknown>;
+}
+
+export function readFrontmatter(text: string): Frontmatter {
   const block = BLOCK.exec(text)?.[1];
-  if (!block) return undefined;
+  if (block === undefined) return { state: UNCLOSED.test(text) ? 'bad' : 'none', fields: {} };
   for (const yaml of [block, repaired(block)]) {
     try {
-      const fields: unknown = parse(yaml, { logLevel: 'silent' });
-      return typeof fields === 'object' && fields !== null && !Array.isArray(fields)
-        ? (fields as Record<string, unknown>)[key]
-        : undefined;
+      const fields: unknown = parse(yaml, { logLevel: 'error' });
+      const isMap = typeof fields === 'object' && fields !== null && !Array.isArray(fields);
+      return { state: 'ok', fields: isMap ? (fields as Record<string, unknown>) : {} };
     } catch { /* try the repaired version, then give up */ }
   }
-  return undefined;
+  return { state: 'bad', fields: {} };
 }
+
+export const frontmatterValue = (text: string, key: string): unknown => {
+  const { fields } = readFrontmatter(text);
+  return Object.hasOwn(fields, key) ? fields[key] : undefined;
+};
 
 const splitCommas = (text: string): string[] => {
   const out = [''];
@@ -60,10 +72,17 @@ function expandBraces(pattern: string): string[] {
   return done;
 }
 
+/** Each pattern as written, with what it stands for. */
+export function patternEntries(value: unknown): { raw: string; expanded: string[] }[] {
+  const flat = (v: unknown): string[] => (Array.isArray(v) ? v.flatMap(flat) : typeof v === 'string' ? splitCommas(v) : []);
+  return flat(value).map((raw) => ({
+    raw,
+    expanded: expandBraces(raw).map((p) => (p.endsWith('/**') ? p.slice(0, -3) : p)).filter(Boolean),
+  }));
+}
+
 /** Null when the value does not limit the file to certain paths. */
 export function patternsFrom(value: unknown): string[] | null {
-  const flat = (v: unknown): string[] =>
-    Array.isArray(v) ? v.flatMap(flat) : typeof v === 'string' ? splitCommas(v).flatMap(expandBraces) : [];
-  const patterns = flat(value).map((p) => (p.endsWith('/**') ? p.slice(0, -3) : p)).filter(Boolean);
+  const patterns = patternEntries(value).flatMap((entry) => entry.expanded);
   return patterns.length === 0 || patterns.every((p) => p === '**') ? null : patterns;
 }

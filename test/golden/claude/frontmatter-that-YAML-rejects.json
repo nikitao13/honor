@@ -1,0 +1,199 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": "src/a.ts",
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "rules:.claude/rules/two.md",
+      "path": ".claude/rules/two.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 40,
+        "estTokens": 10
+      },
+      "loaded": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 30,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "stripped"
+        },
+        {
+          "start": 30,
+          "end": 39,
+          "startLine": 5,
+          "endLine": 5,
+          "fate": "loaded"
+        },
+        {
+          "start": 39,
+          "end": 40,
+          "startLine": 5,
+          "endLine": 5,
+          "fate": "stripped"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/braces.md",
+      "path": ".claude/rules/braces.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 1,
+      "reason": {
+        "code": "glob-match",
+        "kind": "loaded",
+        "params": {
+          "patterns": "src/*.ts, lib/*.ts"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 37,
+        "estTokens": 10
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 30,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 30,
+          "end": 37,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/braces-other.md",
+      "path": ".claude/rules/braces-other.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "glob-no-match",
+        "kind": "by-design",
+        "params": {
+          "patterns": "docs/*.ts, lib/*.ts"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 43,
+        "estTokens": 11
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 43,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "unloaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/open.md",
+      "path": ".claude/rules/open.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "glob-no-match",
+        "kind": "by-design",
+        "params": {
+          "patterns": "[docs"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 30,
+        "estTokens": 8
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 30,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 9,
+      "estTokens": 3
+    },
+    "onRead": {
+      "bytes": 7,
+      "estTokens": 2
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": [
+    "A-CC-1"
+  ]
+}
