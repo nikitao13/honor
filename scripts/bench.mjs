@@ -24,7 +24,7 @@ try {
   // Searched from every launch folder, so it has to be walked once and remembered.
   put('opencode.json', '{"instructions":["**/*.md"]}');
   for (let i = 0; i < NESTED; i++) put(`pkg${i}/AGENTS.md`, `Instructions for package ${i}.\n`);
-  // A pattern that matches nothing has to be compared with every file. Each file is a warning for Claude Code (dead glob) and one for Grok Build (it ignores `paths`).
+  // A pattern that matches nothing has to be compared with every file.
   for (let i = 0; i < 10; i++) put(`.claude/rules/rule${i}.md`, `---\npaths: "none${i}/**/*.{ts,tsx}"\n---\nRule.\n`);
   const own = 4 + NESTED + 10;
   for (let i = 0; i < FILES - own; i++) put(`pkg${i % 100}/src/d${i % 10}/file${i}.ts`, '');
@@ -35,7 +35,7 @@ try {
     const { status, stderr, stdout } = spawnSync(process.execPath, [honor, 'check', '--json'], { cwd: root, encoding: 'utf8' });
     times.push(performance.now() - start);
     const { summary, launchDirs } = JSON.parse(stdout);
-    if (status !== 0 || summary.warnings !== 2 * 10 || launchDirs.length !== NESTED + 1) throw new Error(`unexpected result: exit ${status} ${stderr} ${JSON.stringify(summary)}`);
+    if (status !== 0 || summary.warnings !== 10 || launchDirs.length !== NESTED + 1) throw new Error(`unexpected result: exit ${status} ${stderr} ${JSON.stringify(summary)}`);
   }
   // The middle run: one slow start on a shared machine says nothing about honor.
   const middle = times.sort((a, b) => a - b)[Math.floor(RUNS / 2)];

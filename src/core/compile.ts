@@ -332,7 +332,8 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     const key = identity(file.path);
     const earlier = placed.get(key);
     if (earlier !== undefined) {
-      if (earlier !== file.path && !reported.has(file.path)) {
+      // On a disk that ignores case, two spellings of one name are one file, not two that collide.
+      if (earlier !== file.path && earlier.toLowerCase() !== file.path.toLowerCase() && !reported.has(file.path)) {
         drop(slot, file, how.scope, 'already-loaded', { winner: display(earlier) }, [spec.sameFileFact ?? slot.fact], importedFrom);
       }
       return false;

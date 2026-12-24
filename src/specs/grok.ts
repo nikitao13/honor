@@ -12,9 +12,11 @@ const PROJECT_NAMES = [...NAMES, '.claude/CLAUDE.md', '.claude/CLAUDE.local.md']
 const read = { accept: 'readable', loadsBlank: true } as const;
 const named: Cleaning = {};
 const rule: Cleaning = { frontmatter: true };
-const ruleFolder = (path: string, id: string, fact: string): Slot => ({
+// Only the tool's own folder is checked for scoping keys: it also reads the folders of Claude Code and Cursor,
+// where a `paths:` or `globs:` line is meant for them, and a repo for those tools would be warned about a tool it does not use.
+const ruleFolder = (path: string, id: string, fact: string, own = false): Slot => ({
   ...read, id, names: [], folder: { path, ending: '.md', flat: true, caseless: true }, clean: rule, fact,
-  unscoped: { keys: ['globs', 'paths', 'applyTo', 'alwaysApply'], fact: 'rules' },
+  ...(own ? { unscoped: { keys: ['globs', 'paths', 'applyTo', 'alwaysApply'], fact: 'rules' } } : {}),
 });
 
 const facts: Record<string, Fact> = {
@@ -69,7 +71,7 @@ export const grok: ToolSpec = {
   walk: { stop: { at: 'marker', markers: ['.git'] }, order: 'root-first', fact: 'walk' },
   slots: [
     ...PROJECT_NAMES.map((name, i): Slot => ({ ...read, id: `name-${i}`, ...(name.includes('.local.') && { scope: 'local' as const }), names: [name], clean: named, fact: 'names' })),
-    ruleFolder('.grok/rules', 'grok-rules', 'rules'),
+    ruleFolder('.grok/rules', 'grok-rules', 'rules', true),
     ruleFolder('.claude/rules', 'claude-rules', 'rules'),
     ruleFolder('.cursor/rules', 'cursor-rules', 'rules'),
   ],
