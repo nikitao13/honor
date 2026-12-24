@@ -244,6 +244,9 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     const { path, ending } = slot.folder;
     const folder = join(dir, path);
     const { files, absent } = filesIn(folder, ending);
+    if (slot.folder.diskOrder && files.length > 1) {
+      notes.push(`Files in ${display(folder)} load in the order the disk lists them, which honor cannot see. They are shown sorted by name, and the real order may differ.`);
+    }
     return [...files.map((file) => pick(slot, [relative(folder, file)], folder)), { winner: null, others: [], absent }];
   };
 
@@ -550,13 +553,15 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
       const globPart = parts.slice(split).join('/');
       const searchRoot = staticPrefix ? join(baseDir, staticPrefix) : baseDir;
       if (fs.stat(searchRoot) !== 'dir') return [];
+      if (/!\(/.test(globPart)) notes.push(`The pattern ${JSON.stringify(globPart)} uses !( ), which honor does not match exactly as the tool does.`);
       const key = `${searchRoot}\n${globPart}`;
       const known = shared?.globs.get(key);
       if (known) {
         known.unlisted.forEach((dir) => list(dir)); // adds the notes
         return [...known.files];
       }
-      const matcher = picomatch(globPart, { dot: true, windows: false });
+      // picomatch reads [!0-9] as the characters ! 0-9; the tools read it as "not 0-9".
+      const matcher = picomatch(globPart.replace(/\[!/g, '[^'), { dot: true, windows: false });
       const out: string[] = [];
       const unlisted: string[] = [];
       // Dependencies and .git are searched too, because the tools do.

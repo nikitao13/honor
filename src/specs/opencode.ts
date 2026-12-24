@@ -62,10 +62,9 @@ export const opencode: ToolSpec = {
       ref: 'instructions list',
     },
     'instructions-glob': {
-      claim: 'instructions globs in picomatch match the npm glob package for ordinary patterns.',
-      evidence: 'assumed',
-      ref: PLUGIN_SOURCE,
-      assumption: 'A-OC-1',
+      claim: 'instructions globs match the same files as the tool does for ordinary patterns. Negated groups such as !(a) are matched differently, and honor says so.',
+      evidence: 'observed',
+      ref: 'glob negated range',
     },
     'instructions-missing': {
       claim: 'A missing path listed in instructions is skipped silently.',

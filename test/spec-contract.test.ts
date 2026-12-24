@@ -23,3 +23,12 @@ test('the engine knows no tool by name', () => {
     expect(readFileSync(`src/core/${file}`, 'utf8'), file).not.toMatch(/codex|claude|cursor|opencode|\bpi\b|AGENTS/i);
   }
 });
+
+test('every assumed fact is explained in ASSUMPTIONS.md', () => {
+  const doc = readFileSync('ASSUMPTIONS.md', 'utf8');
+  const headings = new Set([...doc.matchAll(/^## (A-[A-Z]+-\d+)$/gm)].map((m) => m[1]!));
+  const ids = specs.flatMap((s) => Object.values(s.facts).flatMap((f) => (f.assumption ? [f.assumption] : [])));
+  expect(ids.length).toBeGreaterThan(0);
+  for (const id of ids) expect(headings, id).toContain(id);
+  expect([...headings].filter((h) => !ids.includes(h)), 'explained but no longer assumed').toEqual([]);
+});
