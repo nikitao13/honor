@@ -19,6 +19,7 @@ const show = (files: { path: string; text: string }[]): string => files.map((f) 
 await conform({
   spec: pi,
   parallel: 1,
+  installed: null,
   version: async () => version,
   async actual({ base, home, cwd, env }) {
     const agentDir = env.PI_CODING_AGENT_DIR ?? join(home, '.pi/agent');

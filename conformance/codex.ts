@@ -22,11 +22,12 @@ function instructionsIn(output: string): string {
 await conform({
   spec: codex,
   parallel: 6,
-  version: async () => (await exec('codex', ['--version'])).stdout.trim(),
-  async actual({ cwd, home, env }) {
+  installed: 'codex',
+  version: async (program) => (await exec(program, ['--version'])).stdout.trim(),
+  async actual({ cwd, home, env }, program) {
     const CODEX_HOME = join(home, '.codex');
     mkdirSync(CODEX_HOME, { recursive: true });
-    const { stdout } = await exec('codex', ['debug', 'prompt-input', 'hi'], {
+    const { stdout } = await exec(program, ['debug', 'prompt-input', 'hi'], {
       cwd, env: { ...env, CODEX_HOME }, maxBuffer: 1 << 26, timeout: 60_000,
     });
     return instructionsIn(stdout);

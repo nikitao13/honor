@@ -7,6 +7,7 @@ import { absolutePath, compile } from '../src/core/compile.ts';
 import type { CompiledContext, ContextUnit, Environment, ReadOnlyFs, Scenario, ToolSpec } from '../src/core/types.ts';
 import { onDisk } from '../test/disk.ts';
 import { type Case, casesFor, expand, inMemory } from '../test/harness.ts';
+import { options } from './options.ts';
 
 export const exec = promisify(execFile);
 
@@ -26,9 +27,11 @@ export type Loaded = { path: string; text: string; unit: ContextUnit };
 
 export interface Tool {
   spec: ToolSpec;
-  version(): Promise<string>;
+  /** The installed program, which `--program` replaces. Null when the tool is not run as a program. */
+  installed: string | null;
+  version(program: string): Promise<string>;
   /** What the real tool sent, in a form that `expected` can match. */
-  actual(bench: Bench, c: Case): Promise<string>;
+  actual(bench: Bench, program: string): Promise<string>;
   expected(loaded: Loaded[], result: CompiledContext): string;
   parallel: number;
 }
@@ -41,7 +44,7 @@ function only(base: string): ReadOnlyFs {
   return { ...nodeFs, stat: (path) => (inside(path) ? nodeFs.stat(path) : null) };
 }
 
-async function check(tool: Tool, c: Case): Promise<string | null> {
+async function check(tool: Tool, program: string, c: Case): Promise<string | null> {
   const { base, repo, home } = onDisk(c);
   try {
     const cwd = join(repo, c.cwd ?? '');
@@ -64,7 +67,7 @@ async function check(tool: Tool, c: Case): Promise<string | null> {
       return { path, unit, text: new TextDecoder('utf-8', { ignoreBOM: true }).decode(Buffer.concat(kept)) };
     });
     const expected = tool.expected(loaded, result);
-    const actual = await tool.actual({ base, repo, home, cwd, target: c.target ? join(repo, c.target) : null, env }, c);
+    const actual = await tool.actual({ base, repo, home, cwd, target: c.target ? join(repo, c.target) : null, env }, program);
     if (expected === actual) return null;
     let at = 0;
     while (expected[at] === actual[at]) at++;
@@ -75,11 +78,15 @@ async function check(tool: Tool, c: Case): Promise<string | null> {
   }
 }
 
-/** Runs every fixture through the installed tool and through honor. Extra arguments choose fixtures by name. */
+/**
+ * Runs every fixture through the real tool and through honor. `--program <path>` picks another copy of the
+ * tool, such as the one inside a desktop app. Other arguments choose fixtures by name.
+ */
 export async function conform(tool: Tool): Promise<void> {
-  const wanted = process.argv.slice(2);
+  const { program, only: wanted } = options(process.argv.slice(2), tool.installed);
   const cases = casesFor[tool.spec.id]!.filter(([name]) => wanted.length === 0 || wanted.some((w) => name.includes(w)));
-  console.log(`${tool.spec.name} ${await tool.version()}; spec verified against ${tool.spec.verified.version}`);
+  console.log(`${tool.spec.name} ${await tool.version(program)}; spec verified against ${tool.spec.verified.version}`);
+  if (program !== (tool.installed ?? '')) console.log(`program: ${program}`);
   const queue = [...cases];
   const lines = new Map<string, string>();
   await Promise.all(Array.from({ length: tool.parallel }, async () => {
@@ -90,7 +97,7 @@ export async function conform(tool: Tool): Promise<void> {
         continue;
       }
       try {
-        const problem = await check(tool, c);
+        const problem = await check(tool, program, c);
         lines.set(name, problem ? `DIFFERS  ${problem}\n   ` : 'same');
       } catch (error) {
         const { stderr, message } = error as { stderr?: string; message?: string };

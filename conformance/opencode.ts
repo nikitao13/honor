@@ -141,20 +141,19 @@ function cleanParentEnv(): Record<string, string> {
   return out;
 }
 
-const OC_BIN = process.platform === 'win32'
-  ? join(process.env.APPDATA ?? '', 'npm', 'node_modules', '@opencode', 'cli', 'bin', 'opencode.exe')
-  : 'opencode';
-
 await conform({
   spec: opencode,
   parallel: 4,
-  version: async () => {
-    const { stdout } = await exec(OC_BIN, ['--version'], {
+  installed: process.platform === 'win32'
+    ? join(process.env.APPDATA ?? '', 'npm', 'node_modules', '@opencode', 'cli', 'bin', 'opencode.exe')
+    : 'opencode',
+  version: async (program) => {
+    const { stdout } = await exec(program, ['--version'], {
       env: { ...cleanParentEnv(), HOME: process.env.TEMP ?? '/tmp', USERPROFILE: process.env.TEMP ?? '/tmp', XDG_DATA_HOME: process.env.TEMP ?? '/tmp' },
     });
     return stdout.trim().replace(/^opencode\s+v?/i, '');
   },
-  async actual({ repo, home, cwd, target, env }) {
+  async actual({ repo, home, cwd, target, env }, program) {
     const id = String(count++);
     requests.set(id, []);
     targets.set(id, target);
@@ -181,7 +180,7 @@ await conform({
       model: 'mock/m',
     });
 
-    await runProcess(OC_BIN, ['run', '--standalone', 'hi'], {
+    await runProcess(program,['run', '--standalone', 'hi'], {
       cwd,
       timeout: 90_000,
       env: {
