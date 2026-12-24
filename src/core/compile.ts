@@ -1,13 +1,13 @@
 import ignore from 'ignore';
-import picomatch from 'picomatch';
 import { type Budget, spend } from './budget.ts';
 import { findCandidates } from './candidates.ts';
 import { envFlag, loadConfig } from './config.ts';
 import { findConfigDir } from './config-dir.ts';
 import { type Shared, SKIP_DIRS } from './file-index.ts';
+import { globTest } from './glob.ts';
 import { followImports } from './imports.ts';
 import { placeListed } from './listed.ts';
-import { ancestors, basename, byCodeUnit, isOutside, join, parent, relative } from './paths.ts';
+import { ancestors, basename, byCodeUnit, join, parent, relative } from './paths.ts';
 import { startPlacing } from './placing.ts';
 import { spelled } from './spelling.ts';
 import { findCheckout } from './trust.ts';
@@ -19,7 +19,7 @@ export { absolutePath } from './config-dir.ts';
 const sum = (sizes: Size[]): Size =>
   sizes.reduce((a, b) => ({ bytes: a.bytes + b.bytes, estTokens: a.estTokens + b.estTokens }), { bytes: 0, estTokens: 0 });
 
-export const emptyTrace = (): Trace => ({ imports: [], config: [], spent: [], absent: [], listed: [] });
+export const emptyTrace = (): Trace => ({ imports: [], config: [], spent: [], absent: [], tooDeep: [], listed: [] });
 
 /** `shared` changes how long it takes, not the result. */
 export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, trace?: Trace, shared?: Shared): CompiledContext {
@@ -28,7 +28,11 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   const all = scenario.scope === 'all';
   const home = all ? env.home : null;
   const { configDir, configLabel } = findConfigDir(env, spec, scenario);
-  const within = (dir: string | null, path: string): boolean => dir !== null && !isOutside(relative(dir, path));
+  const within = (dir: string | null, path: string): boolean => {
+    if (dir === null) return false;
+    const top = dir.endsWith('/') ? dir : `${dir}/`;
+    return path.startsWith(top) || `${path}/` === top;
+  };
   const display = (path: string): string => {
     if (configDir && within(configDir, path)) return `${configLabel}/${relative(configDir, path)}`;
     if (!within(root, path) && home && within(home, path)) return `~/${relative(home, path)}`;
@@ -77,9 +81,13 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   const excluded = excludeTest();
   function excludeTest(): (path: string) => boolean {
     if (!spec.excludes) return () => false;
-    const patterns = config.get(spec.excludes.setting).filter(Boolean).map((p) => p.replaceAll('\\', '/'));
-    if (patterns.length === 0) return () => false;
-    return picomatch(patterns, { dot: true, windows: false });
+    const { setting } = spec.excludes;
+    const tests = config.get(setting).filter(Boolean).flatMap((entry) => {
+      const matches = globTest(entry.replaceAll('\\', '/'));
+      if (!matches) config.reject(setting, entry);
+      return matches ?? [];
+    });
+    return (path) => tests.some((matches) => matches(path));
   }
 
   // ---- Files present at the start ----
@@ -288,8 +296,12 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     const skipped = new Set((below.mode === 'on-read' ? (below.ignore ?? []) : []).map((path) => join(top, path)));
     if (shared) {
       const { index } = shared;
-      const inside = (dir: string): boolean => within(top, dir) && !ancestors(dir).some((up) => skipped.has(up));
-      const absolute = (dirs: string[]): string[] => dirs.map((dir) => join(root, dir)).filter(inside);
+      // Asked for every folder from every folder, so it compares text and splits no paths.
+      const start = relative(root, top);
+      const leftOut = [...skipped].map((path) => relative(root, path));
+      const below = (dir: string, of: string): boolean => of === '' || dir === of || dir.startsWith(`${of}/`);
+      const inside = (dir: string): boolean => (dir === '.' ? start === '' : below(dir, start) && !leftOut.some((path) => below(dir, path)));
+      const absolute = (dirs: string[]): string[] => dirs.filter(inside).map((dir) => join(root, dir));
       for (const dir of absolute(index.unlisted)) list(dir); // adds the note
       return [...new Set(absolute([...wanted].flatMap((name) => index.holders.get(name) ?? [])))].filter((dir) => dir !== top);
     }

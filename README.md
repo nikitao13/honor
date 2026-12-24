@@ -8,7 +8,7 @@ Shows which agent instructions each coding tool really loads, and fails CI when 
 $ honor
 acme-api   4 tools   scope: repo
 
-✖ 2 errors  ▲ 1 warning  · 5 info
+✖ 2 errors  ▲ 2 warnings  · 5 info
 
 ✖ HN101 truncated      codex   services/billing/AGENTS.md:100
   1,332 B lost when started in services/billing (32,768 B cap, 28,900 B used by AGENTS.md)
@@ -117,7 +117,7 @@ Pin the version, because tools change how they load files and `honor` follows th
 
 ## Rules
 
-Files that are skipped by design, such as an `AGENTS.md` replaced by `AGENTS.override.md`, never fail the check. A finding that rests on something not verified against the real tool is at most a warning.
+Files that are skipped by design, such as an `AGENTS.md` replaced by `AGENTS.override.md`, never fail the check. The exception is HN406, which `--strict` and `--fail-on-dropped` count, because nothing loads the file in that tool. A finding that rests on something not verified against the real tool is at most a warning.
 
 | Id | Severity | Fires when |
 |---|---|---|
@@ -129,7 +129,7 @@ Files that are skipped by design, such as an `AGENTS.md` replaced by `AGENTS.ove
 | HN202 import-too-deep | error | An import is past the depth limit |
 | HN203 import-cycle | info | Files import each other |
 | HN204 import-needs-approval | info, warning | An import waits for approval; a warning if it surely leaves the repo |
-| HN205 import-not-expanded | info | `@file` in a file read by a tool without imports |
+| HN205 import-not-expanded | info, warning | `@file` in a file read by a tool without imports; a warning if the tool has imports but not for this type of document, such as `.mdx` |
 | HN301 dead-glob | warning | A pattern in a rule or in config matches no files, or a file listed in config does not exist |
 | HN302 bad-frontmatter | warning | Frontmatter cannot be parsed |
 | HN303 unknown-key | warning | A key from another tool, such as `globs`, does not limit the rule |
@@ -138,15 +138,16 @@ Files that are skipped by design, such as an `AGENTS.md` replaced by `AGENTS.ove
 | HN306 globs-ignored | info | A Cursor rule has `globs`, but `alwaysApply: true` overrides them |
 | HN401 blank-shadow | error | A blank file hides a real one |
 | HN402 separate-files | info, warning | `CLAUDE.md` and `AGENTS.md` differ; a warning if they look like copies |
-| HN403 broken-symlink | error | An instruction file links to nothing |
+| HN403 broken-symlink | error | An instruction file links to nothing, or git checked the link out as a text file |
 | HN404 local-shadow | warning | Your own files change what the repo loads (only with `--scope all`) |
-| HN405 unreadable-file | error | An instruction file cannot be read |
+| HN405 unreadable-file | error, warning | An instruction file cannot be read; a warning if it nests too deeply for `honor` to parse |
+| HN406 never-loaded | warning | A tool never loads a file because another one exists, such as `packages/api/AGENTS.md` in Claude Code when the root has a `CLAUDE.md` |
 | HN501 large-file | info | A file that always loads is over 16,000 bytes |
 | HN502 launch-path-only | info | A file loads only when the tool is started there |
 | HN601 html-comment-mismatch | warning | A block HTML comment is in a file read by both Claude Code (strips it) and tools that keep it |
 | HN602 remote-instruction-url | warning | Config lists a remote `http(s)://` instruction URL |
 | HN603 invisible-unicode | warning | An instruction file contains hidden bidi or zero-width Unicode characters |
-| HN901 unreadable-config | warning | A tool's config is broken, so defaults were used |
+| HN901 unreadable-config | warning | A tool's config is broken, so defaults were used, or holds a pattern that is too complex for `honor` |
 | HN902 version-drift | info | An installed tool version differs from the verified version (with `--detect-versions`) |
 
 ## `.honorrc.json`

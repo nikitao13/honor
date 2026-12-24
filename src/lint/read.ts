@@ -22,6 +22,17 @@ export function textAt(repo: Repo, absolute: string): string | null {
 
 export const inRepo = (repo: Repo, absolute: string): boolean => !isOutside(relative(repo.root, absolute));
 
+/**
+ * What a link points at when git wrote it out as a file that holds only the path, as it does on Windows unless links are
+ * switched on. Null for any other file.
+ */
+export function linkAsText(repo: Repo, absolute: string): string | null {
+  const text = textAt(repo, absolute);
+  if (text === null || text === '' || text.length > 1024 || /[\r\n]/.test(text)) return null;
+  const target = join(parent(absolute)!, text);
+  return target !== absolute && inRepo(repo, target) && repo.env.fs.stat(target) === 'file' ? text : null;
+}
+
 /** Units are named after the slot that found them. */
 export const slotOf = (spec: ToolSpec, unit: ContextUnit): Slot | undefined =>
   [...spec.slots, ...spec.user].find((slot) => unit.id.startsWith(`${slot.id}:`));

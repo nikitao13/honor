@@ -80,7 +80,7 @@ describe('the documented example', () => {
     expect(out).toMatchInlineSnapshot(`
       "repo   5 tools   scope: repo
 
-      ✖ 2 errors  ▲ 1 warning  · 5 info
+      ✖ 2 errors  ▲ 2 warnings  · 5 info
 
       ✖ HN101 truncated      codex   services/billing/AGENTS.md:100
         1,332 B lost when started in services/billing (32,768 B cap, 28,900 B used by AGENTS.md)
@@ -91,6 +91,9 @@ describe('the documented example', () => {
       ▲ HN103 near-cap       codex   AGENTS.md
         28,900 B is 88% of the 32,768 B shared cap
         → 3,868 B left for files in deeper folders
+      ▲ HN406 never-loaded   claude  services/billing/AGENTS.md
+        Claude Code does not load this file, because CLAUDE.md exists
+        → add services/billing/CLAUDE.md with the line @AGENTS.md
 
       · HN204 import-needs-approval  claude     CLAUDE.md:12  @docs/conventions.md waits for approval when started in services/billing or src/db
       · HN402 separate-files                    CLAUDE.md  differs from AGENTS.md, and neither imports the other

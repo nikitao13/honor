@@ -835,6 +835,18 @@
       "CONDITIONAL x.md needs-target"
     ]
   },
+  "an imported file with its own paths has imports": {
+    "files": {
+      ".claude/rules/a.md": "A @../../x.md\n",
+      "x.md": "---\npaths: \"src/**\"\n---\nX @y.md\n",
+      "y.md": "Y\n"
+    },
+    "expect": [
+      "LOADED .claude/rules/a.md on-walk",
+      "LOADED y.md imported",
+      "CONDITIONAL x.md needs-target"
+    ]
+  },
   "frontmatter that YAML rejects": {
     "target": "src/a.ts",
     "files": {

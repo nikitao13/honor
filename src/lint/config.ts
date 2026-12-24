@@ -1,4 +1,4 @@
-import picomatch from 'picomatch';
+import { globTest } from '../core/glob.ts';
 import { join } from '../core/paths.ts';
 import type { ReadOnlyFs } from '../core/types.ts';
 import { type Diagnostic, RULES } from './types.ts';
@@ -94,6 +94,7 @@ export function loadRc(fs: ReadOnlyFs, root: string, toolIds: string[], layouts:
     if (typeof entry.rule !== 'string' || !Object.hasOwn(RULES, entry.rule)) throw new RcError(`unknown rule ${JSON.stringify(entry.rule ?? null)}${where}`);
     if (typeof entry.reason !== 'string' || entry.reason.trim() === '') throw new RcError(`a reason is missing${where}`);
     if (entry.path !== undefined && (typeof entry.path !== 'string' || entry.path === '')) throw new RcError(`path must be text${where}`);
+    if (entry.path !== undefined && globTest(entry.path as string) === null) throw new RcError(`path is too complex${where}`);
   });
   return { tools: tools as string[] | null, ignore: ignore as Ignore[], layout: layoutOf(value, layouts) };
 }
@@ -114,6 +115,6 @@ export function applyIgnores(diagnostics: Diagnostic[], ignore: Ignore[]): { kep
 
 /** A path with brackets, as some frameworks use, still matches itself. */
 function samePath(wanted: string): (path: string) => boolean {
-  const glob = picomatch(wanted, { dot: true, windows: false });
-  return (path) => path === wanted || glob(path);
+  const glob = globTest(wanted);
+  return (path) => path === wanted || glob?.(path) === true;
 }

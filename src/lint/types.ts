@@ -25,6 +25,7 @@ export const RULES = {
   HN403: { name: 'broken-symlink', severity: 'error' },
   HN404: { name: 'local-shadow', severity: 'warning' },
   HN405: { name: 'unreadable-file', severity: 'error' },
+  HN406: { name: 'never-loaded', severity: 'warning' },
   HN501: { name: 'large-file', severity: 'info' },
   HN502: { name: 'launch-path-only', severity: 'info' },
   HN601: { name: 'html-comment-mismatch', severity: 'warning' },

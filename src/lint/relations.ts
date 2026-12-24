@@ -1,16 +1,16 @@
-import { join } from '../core/paths.ts';
+import { basename, join, parent } from '../core/paths.ts';
 import { frontmatterEnd } from '../core/frontmatter.ts';
 import { compile } from '../core/compile.ts';
 import { siblings } from '../specs/index.ts';
 import { explain } from '../views/compile.ts';
-import { factsOf, refsIn, textAt } from './read.ts';
+import { factsOf, linkAsText, onDisk, refsIn, slotOf, textAt } from './read.ts';
 import type { Finding, Repo, Run } from './types.ts';
 
 const STALE_COPY = 0.6;
 
-/** HN401 to HN405: files that hide, repeat or replace each other, or cannot be opened. */
+/** HN401 to HN406: files that hide, repeat or replace each other, or cannot be opened. */
 export const relations = (repo: Repo): Finding[] =>
-  [...repo.runs.flatMap(lostToSibling), ...separateFiles(repo), ...brokenLinks(repo), ...changedByPersonalFiles(repo)];
+  [...repo.runs.flatMap(lostToSibling), ...separateFiles(repo), ...brokenLinks(repo), ...linksAsText(repo), ...tooDeep(repo), ...neverLoaded(repo), ...changedByPersonalFiles(repo)];
 
 function lostToSibling({ spec, launchDir, result }: Run): Finding[] {
   return result.units.flatMap((unit): Finding[] => {
@@ -52,6 +52,7 @@ function separateFiles(repo: Repo): Finding[] {
       const [a, b] = [join(repo.root, one), join(repo.root, other)];
       const [rawA, textB] = [textAt(repo, a), textAt(repo, b)];
       if (rawA === null || textB === null || fs.realpath(a) === fs.realpath(b)) return [];
+      if (linkAsText(repo, a) !== null || linkAsText(repo, b) !== null) return []; // HN403 says it better
       const textA = mdc ? rawA.slice(frontmatterEnd(rawA)) : rawA;
       const [linesA, linesB] = [linesOf(textA), linesOf(textB)];
       if (linesA.length === 0 || linesB.length === 0 || linesA.join('\n') === linesB.join('\n')) return [];
@@ -94,6 +95,56 @@ function brokenLinks(repo: Repo): Finding[] {
       rule: 'HN403', tool: spec.id, path, line: null, launchDir: '.', facts: factsOf(spec, [spec.brokenLinkFact]), loss: true,
       message: 'this link points at nothing, so no instructions load from it', next: 'fix the link or delete it',
     }));
+  });
+}
+
+function linksAsText(repo: Repo): Finding[] {
+  const known = new Map<string, string | null>();
+  return repo.runs.flatMap((run) => run.result.units.flatMap((unit): Finding[] => {
+    if (unit.status === 'DROPPED' || unit.outsideRepo || unit.reason.code === 'remote-url') return [];
+    if (!known.has(unit.path)) known.set(unit.path, linkAsText(repo, onDisk(repo, run, unit.path)));
+    const text = known.get(unit.path);
+    return text ? [{
+      rule: 'HN403', tool: run.spec.id, path: unit.path, line: null, launchDir: '.', facts: factsOf(run.spec, unit.reason.facts), loss: true,
+      message: `this link was checked out as a text file, so all that loads from it is the text ${text}`,
+      next: 'run git config core.symlinks true and check the file out again, or import the other file instead of linking to it',
+    }] : [];
+  }));
+}
+
+function tooDeep(repo: Repo): Finding[] {
+  return repo.runs.flatMap(({ spec, trace }) => [...new Set(trace.tooDeep)].map((path): Finding => ({
+    rule: 'HN405', tool: spec.id, path, line: null, key: `${path}:deep`, launchDir: '.', facts: [], severity: 'warning',
+    message: 'lists or quotes in it nest too deeply for honor to parse, so what it says about imports and comments here may be wrong',
+    next: 'nest them less deeply',
+  })));
+}
+
+/**
+ * Files that a tool leaves out wherever it is started, because a file elsewhere in the repo switches them off. One with
+ * its counterpart beside it is left to HN402, and one that personal files switch off to HN404.
+ */
+function neverLoaded(repo: Repo): Finding[] {
+  const { fs } = repo.env;
+  const [counterpart] = siblings;
+  return repo.specs.flatMap((spec) => {
+    const runs = repo.runs.filter((run) => run.spec === spec);
+    const reached = new Set(runs.flatMap((run) => run.result.units.filter((u) => u.status !== 'DROPPED').map((u) => onDisk(repo, run, u.path))));
+    const skipped = runs.flatMap((run) => run.result.units.filter((u) => u.reason.code === 'other-file-present' && !u.outsideRepo).map((unit) => ({ run, unit })));
+    if (skipped.length === 0) return [];
+    const real = new Set([...reached].map((path) => (fs.stat(path) === 'file' ? fs.realpath(path) : path)));
+    return skipped.flatMap(({ run, unit }): Finding[] => {
+      const path = onDisk(repo, run, unit.path);
+      const beside = join(parent(path)!, counterpart);
+      if (real.has(fs.realpath(path)) || reached.has(beside) || !textAt(repo, path)?.trim()) return [];
+      const winner = run.result.units.find((u) => u.path === unit.reason.params.winner);
+      if (!winner || winner.outsideRepo || slotOf(spec, winner)?.scope === 'local') return [];
+      return [{
+        rule: 'HN406', tool: spec.id, path: unit.path, line: null, launchDir: run.launchDir, facts: factsOf(spec, unit.reason.facts), loss: true,
+        message: `${spec.name} does not load this file, because ${winner.path} exists`,
+        next: `add ${join(parent(`/${unit.path}`)!, counterpart).slice(1)} with the line @${basename(unit.path)}`,
+      }];
+    });
   });
 }
 

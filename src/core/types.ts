@@ -283,10 +283,12 @@ export interface ContextUnit {
 
 /** What compile saw on the way, for checks that need more than the result. */
 export interface Trace {
+  /** Files that nest too deeply for honor to parse, so it took them for plain text. */
+  tooDeep: string[];
   /** Imports that lead to a file, whether or not it loads. */
   imports: { from: string; to: string; line: number }[];
   /** Config that was ignored. `note` is the same text as in `CompiledContext.notes`. */
-  config: { path: string; problem: string; note: string }[];
+  config: { path: string; problem: string; note: string; effect?: string }[];
   /** Files in the order they use up a shared budget. `kept` is 0 when nothing was left for the file. */
   spent: { limit: string; path: string; bytes: number; kept: number }[];
   /** Absolute paths that were tried, found empty, and would have loaded. */

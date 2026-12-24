@@ -34,8 +34,9 @@ try {
     const start = performance.now();
     const { status, stderr, stdout } = spawnSync(process.execPath, [honor, '--json'], { cwd: root, encoding: 'utf8' });
     times.push(performance.now() - start);
+    // One for each pattern that matches nothing, and one for each AGENTS.md that Claude Code never loads.
     const { summary, launchDirs } = JSON.parse(stdout);
-    if (status !== 0 || summary.warnings !== 10 || launchDirs.length !== NESTED + 1) throw new Error(`unexpected result: exit ${status} ${stderr} ${JSON.stringify(summary)}`);
+    if (status !== 0 || summary.warnings !== 10 + NESTED || launchDirs.length !== NESTED + 1) throw new Error(`unexpected result: exit ${status} ${stderr} ${JSON.stringify(summary)}`);
   }
   // The middle run: one slow start on a shared machine says nothing about honor.
   const middle = times.sort((a, b) => a - b)[Math.floor(RUNS / 2)];
