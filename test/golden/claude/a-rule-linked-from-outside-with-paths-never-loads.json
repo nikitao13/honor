@@ -1,0 +1,71 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": "a.ts",
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "rules:.claude/rules/r.md",
+      "path": ".claude/rules/r.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "linked-outside",
+        "kind": "by-design",
+        "params": {
+          "to": "~/ext/r.md",
+          "because": "patterns"
+        },
+        "facts": [
+          "linked-rule-never"
+        ]
+      },
+      "file": {
+        "bytes": 28,
+        "estTokens": 7
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 28,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": []
+}

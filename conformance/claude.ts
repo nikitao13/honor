@@ -2,7 +2,7 @@
  * Compares honor with the installed Claude Code. A mock API on this machine records the request, so no
  * model is called, and a scratch home folder keeps the real settings and sign-in out of it.
  */
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { homedir } from 'node:os';
@@ -133,7 +133,8 @@ const tool: Tool = {
     lastOrder = sent.map((f) => f.path);
     return show(sent);
   },
-  expected: show,
+  // Claude names a linked rule by the file it leads to.
+  expected: (loaded) => show(loaded.map((f) => (/^(?:user-)?rules:/.test(f.unit.id) ? { ...f, path: toSlash(realpathSync.native(f.path)) } : f))),
 };
 await conform(tool);
 

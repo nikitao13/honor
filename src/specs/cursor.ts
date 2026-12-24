@@ -65,9 +65,9 @@ export const cursor: ToolSpec = {
       ref: DOCS,
     },
     globs: {
-      claim: 'globs in a rule frontmatter select the files that attach the rule. They are matched like gitignore patterns from the folder that holds .cursor.',
+      claim: 'globs in a rule frontmatter select the files that attach the rule. They start from the folder that holds .cursor, and one without a slash, such as *.ts, matches only files directly in it.',
       evidence: 'assumed',
-      ref: `${DOCS} names globs but not their syntax or base folder; ${THREAD} says nested rules use their own folder`,
+      ref: `${DOCS} says that *.ts matches in the root only and names no base folder for nested rules; ${THREAD} says nested rules use their own folder`,
       assumption: 'A-CU-2',
     },
     'glob-case': {
@@ -99,6 +99,7 @@ export const cursor: ToolSpec = {
       patterns: {
         key: 'globs',
         base: 'slot-folder',
+        anchored: true,
         lookalikes: ['paths', 'glob', 'pattern', 'patterns', 'applyTo'],
         gate: { key: 'alwaysApply', descriptionKey: 'description', fact: 'rule-gate' },
         fact: 'globs',

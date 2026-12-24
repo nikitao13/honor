@@ -1214,6 +1214,215 @@
       "LOADED .claude/rules/g.md on-walk",
       "LOADED .claude/rules/h.md on-walk"
     ]
+  },
+  "mode: managed only, reading a file": {
+    "target": "sub/a.ts",
+    "home": {
+      ".claude/settings.json": "{\"pluginConfigs\":{\"cc-plugin-agents-md@builtin\":{\"options\":{\"instructionFiles\":\"managed-only\"}}}}",
+      ".claude/CLAUDE.md": "USER",
+      ".claude/rules/u.md": "---\npaths: \"**/*.ts\"\n---\nUP"
+    },
+    "files": {
+      "CLAUDE.md": "C",
+      ".claude/rules/r.md": "R",
+      ".claude/rules/p.md": "---\npaths: \"**/*.ts\"\n---\nP\n@../../imp.md",
+      "imp.md": "IMP",
+      "sub/a.ts": "",
+      "sub/CLAUDE.md": "SC\n@x.md",
+      "sub/x.md": "X",
+      "sub/AGENTS.md": "SA",
+      "sub/.claude/rules/r.md": "SR"
+    },
+    "expect": [
+      "LOADED ~/.claude/rules/u.md glob-match",
+      "LOADED sub/CLAUDE.md on-read",
+      "LOADED sub/x.md imported",
+      "LOADED sub/.claude/rules/r.md on-read",
+      "LOADED .claude/rules/p.md glob-match",
+      "DROPPED .claude/rules/r.md disabled",
+      "DROPPED CLAUDE.md disabled",
+      "DROPPED sub/AGENTS.md disabled",
+      "DROPPED ~/.claude/CLAUDE.md disabled"
+    ]
+  },
+  "mode under its older name": {
+    "home": {
+      ".claude/settings.json": "{\"pluginConfigs\":{\"agents-md@builtin\":{\"options\":{\"instructionFiles\":\"claude-md-and-agents-md\"}}}}"
+    },
+    "files": {
+      "CLAUDE.md": "C",
+      "AGENTS.md": "A"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "mode under its older name is a fallback for an empty entry": {
+    "home": {
+      ".claude/settings.json": "{\"pluginConfigs\":{\"cc-plugin-agents-md@builtin\":{\"options\":{}},\"agents-md@builtin\":{\"options\":{\"instructionFiles\":\"claude-md-and-agents-md\"}}}}"
+    },
+    "files": {
+      "CLAUDE.md": "C",
+      "AGENTS.md": "A"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "mode under both names": {
+    "home": {
+      ".claude/settings.json": "{\"pluginConfigs\":{\"cc-plugin-agents-md@builtin\":{\"options\":{\"instructionFiles\":\"claude-md\"}},\"agents-md@builtin\":{\"options\":{\"instructionFiles\":\"claude-md-and-agents-md\"}}}}"
+    },
+    "files": {
+      "CLAUDE.md": "C",
+      "AGENTS.md": "A"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "DROPPED AGENTS.md disabled"
+    ]
+  },
+  "mode with an unknown value": {
+    "home": {
+      ".claude/settings.json": "{\"pluginConfigs\":{\"cc-plugin-agents-md@builtin\":{\"options\":{\"instructionFiles\":\"none\"}},\"agents-md@builtin\":{\"options\":{\"instructionFiles\":\"claude-md-and-agents-md\"}}}}"
+    },
+    "files": {
+      "CLAUDE.md": "C",
+      "AGENTS.md": "A"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "DROPPED AGENTS.md other-file-present"
+    ]
+  },
+  "a rule linked from outside needs approval": {
+    "home": {
+      "ext/r.md": "EXT\n@i.md",
+      "ext/i.md": "I"
+    },
+    "files": {
+      ".claude/rules/r.md": {
+        "link": "../../../home/ext/r.md"
+      },
+      ".claude/rules/n.md": "N"
+    },
+    "expect": [
+      "LOADED .claude/rules/n.md on-walk",
+      "CONDITIONAL .claude/rules/r.md needs-approval",
+      "CONDITIONAL ~/ext/i.md needs-approval"
+    ]
+  },
+  "a rule linked from outside with paths never loads": {
+    "target": "a.ts",
+    "home": {
+      "ext/r.md": "---\npaths: \"**/*.ts\"\n---\nEXT"
+    },
+    "files": {
+      ".claude/rules/r.md": {
+        "link": "../../../home/ext/r.md"
+      },
+      "a.ts": ""
+    },
+    "expect": [
+      "DROPPED .claude/rules/r.md linked-outside"
+    ]
+  },
+  "a nested rule linked from outside never loads": {
+    "target": "sub/a.ts",
+    "home": {
+      "ext/r.md": "EXT"
+    },
+    "files": {
+      "sub/.claude/rules/r.md": {
+        "link": "../../../../home/ext/r.md"
+      },
+      "sub/a.ts": ""
+    },
+    "expect": [
+      "DROPPED sub/.claude/rules/r.md linked-outside"
+    ]
+  },
+  "a rule linked from above the launch directory": {
+    "cwd": "sub",
+    "target": "sub/a.ts",
+    "files": {
+      "shared/r.md": "R",
+      "shared/p.md": "---\npaths: \"**/*.ts\"\n---\nP",
+      ".claude/rules/r.md": {
+        "link": "../../shared/r.md"
+      },
+      ".claude/rules/p.md": {
+        "link": "../../shared/p.md"
+      },
+      ".claude/rules/plain.md": "PLAIN",
+      "sub/a.ts": ""
+    },
+    "expect": [
+      "LOADED .claude/rules/plain.md on-walk",
+      "CONDITIONAL .claude/rules/r.md needs-approval",
+      "DROPPED .claude/rules/p.md linked-outside"
+    ]
+  },
+  "a rule linked from inside loads": {
+    "target": "a.ts",
+    "files": {
+      "shared/p.md": "---\npaths: \"**/*.ts\"\n---\nP",
+      ".claude/rules/p.md": {
+        "link": "../../shared/p.md"
+      },
+      "a.ts": ""
+    },
+    "expect": [
+      "LOADED .claude/rules/p.md glob-match"
+    ]
+  },
+  "a user rule linked from elsewhere loads": {
+    "home": {
+      "ext/r.md": "EXT",
+      ".claude/rules/r.md": {
+        "link": "../../ext/r.md"
+      }
+    },
+    "files": {
+      "a.ts": ""
+    },
+    "expect": [
+      "LOADED ~/.claude/rules/r.md user-file"
+    ]
+  },
+  "a linked rule excluded by the file it leads to": {
+    "home": {
+      ".claude/settings.json": "{\"claudeMdExcludes\":[\"**/shared/**\"]}"
+    },
+    "files": {
+      "CLAUDE.md": {
+        "link": "shared/c.md"
+      },
+      "shared/c.md": "C",
+      "shared/r.md": "R",
+      ".claude/rules/r.md": {
+        "link": "../../shared/r.md"
+      }
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "DROPPED .claude/rules/r.md excluded"
+    ]
+  },
+  "imports in a linked file start where it leads": {
+    "files": {
+      "CLAUDE.md": {
+        "link": "docs/c.md"
+      },
+      "docs/c.md": "C\n@i.md",
+      "docs/i.md": "DOCS",
+      "i.md": "ROOT"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "LOADED docs/i.md imported"
+    ]
   }
-
 }

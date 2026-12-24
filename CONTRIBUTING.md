@@ -7,6 +7,7 @@ npm test
 npm run build
 npm run check:package   # packs, installs and runs the package
 npm run check:hook      # installs the last commit from git as pre-commit does, and runs it
+node scripts/readme-image.mjs   # redraws the picture in the README, when the output changes
 npm run bench           # check on 10,000 files must take under a second (three in CI)
 ```
 

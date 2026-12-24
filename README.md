@@ -1,91 +1,94 @@
+<div align="center">
+
 # honor
 
-Shows which agent instructions each coding tool really loads, and fails CI when some are silently lost.
+**See which agent instructions your coding tools really load,<br>and fail CI when some are silently lost.**
 
-`AGENTS.md` and `CLAUDE.md` look simple, but every tool finds, orders, cuts and skips them differently, usually without a message. `honor` works out what happens for Claude Code, Codex, Grok Build (the app, formerly Cursor), OpenCode and Pi.
+[![ci](https://github.com/nikitao13/honor/actions/workflows/ci.yml/badge.svg)](https://github.com/nikitao13/honor/actions/workflows/ci.yml)
+[![licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
+[![node 22+](https://img.shields.io/badge/node-22%2B-339933?logo=nodedotjs&logoColor=white)](package.json)
 
-```
-$ honor
-acme-api   4 tools   scope: repo
+[Quick start](#quick-start) · [Commands](#commands) · [CI](#run-it-in-ci) · [Rules](#rules) · [Configuration](#configuration) · [Accuracy](#how-accurate-it-is)
 
-✖ 2 errors  ▲ 2 warnings  · 5 info
+<img src=".github/assets/terminal.svg" alt="honor reports that CLAUDE.md imports a file that does not exist and that Claude Code never loads packages/api/AGENTS.md, then shows a table of which tool loads which file" width="100%">
 
-✖ HN101 truncated      codex   services/billing/AGENTS.md:100
-  1,332 B lost when started in services/billing (32,768 B cap, 28,900 B used by AGENTS.md)
-  → trim AGENTS.md by 1,332 B, or raise project_doc_max_bytes
-✖ HN201 broken-import  claude  CLAUDE.md:14
-  @docs/missing.md does not exist, and it is skipped silently
-  → create the file or remove the import
-...
-```
+</div>
 
-When nothing is wrong, it says so and shows what each tool loads:
+## Why
 
-```
-$ honor --scope all
-✔ No problems  ·  2 files do not load in every tool
+`AGENTS.md` and `CLAUDE.md` look simple, but every tool finds, orders, cuts and skips them in its own way, usually without telling you:
 
-                        Claude   Codex   Grok   OpenCode   Pi
-  ───────────────────────────────────────────────────────────
-  Project
-  AGENTS.md               ●        ●      ●        ●       ●
+- **Codex** stops reading at 32 KB by default, so the rules in your deepest folder go first.
+- **Claude Code** skips a nested `AGENTS.md` once the repo has a `CLAUDE.md`.
+- **A broken `@import`** disappears without a message.
 
-  Personal
-  ~/.claude/CLAUDE.md     ●        ○      ○        ●       ○
-  ~/.codex/AGENTS.md      ○        ●      ○        ○       ○
-  ───────────────────────────────────────────────────────────
-  Tokens                 113      415     98      113      98
+`honor` works out what each tool does with your files. It is **offline and read-only**: no model, no network, no writes, no dependencies. The same files always give the same answer.
 
-  ● loads   ○ misses
-...
-```
+**Covers** Claude Code, Codex, Grok Build (the app, formerly Cursor), OpenCode 2 and Pi.
 
-It is offline and read-only: no model, no network, no writes. The same files always give the same output. It needs Node 22 or later and has no runtime dependencies.
+## Quick start
 
-It is not on npm yet. Until the first release, run it from source:
+`honor` is not on npm yet. Until the first release, build it from source with Node 22 or later:
 
-```
+```sh
 git clone https://github.com/nikitao13/honor.git
 cd honor
-npm ci && npm run build
-node dist/honor.mjs --root <your repo>
+npm ci
+npm run build
 ```
 
-Once it is released, `npx honor-ctx@0.1` runs it without installing. It is a command-line tool only: the package has no `main` or `exports`, so there is nothing to `import`.
+Then point it at a repo:
 
-## Usage
+```sh
+node dist/honor.mjs --root path/to/your/repo
+```
 
-| Command | What it does |
+## Commands
+
+| Command | What it shows |
 |---|---|
-| `honor` | Looks for lost instructions, from the repo root and from every folder that has instruction files, and shows which files each tool loads |
-| `honor --list [target]` | Lists what each tool loads, and why the rest is left out |
-| `honor --diff claude,codex` | Compares which files two tools load |
-| `honor --find "some text" [target]` | Finds a rule and shows which tools get it |
-| `honor --budget` | Shows how much each tool always loads |
+| `honor` | Lost instructions in every folder, and which files each tool loads |
+| `honor --list [target]` | Everything each tool loads, and why the rest is left out |
+| `honor --find "some text"` | Which tools get a certain rule |
+| `honor --diff claude,codex` | How two tools differ |
+| `honor --budget` | How much each tool always loads |
+| `honor --explain HN201` | What a finding means and how to fix it |
 
-`target` is a file being worked on, for rules that depend on it. `--cwd <dir>` is the folder the agent is started in; it matters because Codex and Pi never load files below it. `honor --help` lists every option.
+<details>
+<summary><b>Targets, start folders and personal files</b></summary>
 
-### Layouts
+<br>
 
-`--layout` chooses how `honor` shows what each tool loads:
+- **`target`** is the file being worked on, for rules that depend on it. `--list` and `--find` take one.
+- **`--cwd <dir>`** is the folder the agent is started in. It matters because Codex and Pi never load files below it.
+- **`--scope all`** includes your personal files, such as `~/.claude/CLAUDE.md`. The check leaves them out by default.
+
+`honor --help` lists every option.
+
+</details>
+
+<details>
+<summary><b>Layouts</b></summary>
+
+<br>
+
+`--layout` chooses how the check shows what each tool loads:
 
 | Layout | What it shows |
 |---|---|
-| `table` (default) | A row for each file and a column for each tool. A terminal too narrow for it gets `list` |
+| `table` | A row for each file and a column for each tool. This is the default; a narrow terminal gets `list` |
 | `list` | Files under the tools that load them |
-| `tools` | A row for each tool, with a bar for how much it loads and the names of what it loads and misses |
+| `tools` | A row for each tool, with a bar for how much it loads |
 
-To keep your choice, put it in `.honorrc.json` in your home folder:
+To keep your choice, put `{ "layout": "tools" }` in `.honorrc.json` in your home folder. The flag wins over your file, and your file over the repo's.
 
-```json
-{ "layout": "tools" }
-```
+When the tools do not differ, every layout shows one list of files. `+3 copies` after a name means that three other files have the same text.
 
-A repo can set `layout` in its own `.honorrc.json` too. The flag wins over your file, and your file over the repo's. When there is no difference between the tools, every layout shows one list of files. `+3 copies` after a name means that three other files have the same text.
+</details>
 
-## CI
+## Run it in CI
 
-This works once the package is on npm:
+The action works today, without npm:
 
 ```yaml
 name: agent instructions
@@ -97,15 +100,39 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - run: npx --yes honor-ctx@0.1
+      - uses: nikitao13/honor@main # better: the full id of a commit
 ```
 
-Pin the version, because tools change how they load files and `honor` follows them. The check ignores home files, `*.local.*` files and folders that a `.gitignore` in the repo leaves out, so it gives the same answer on every machine. `--scope all` includes them, and `--cwd` checks one ignored folder.
+It marks problems on the pull request and writes a job summary. Pin it to a commit, because tools change how they load files and `honor` follows them.
 
-As a [pre-commit](https://pre-commit.com) hook, which builds `honor` from this repo and needs Node 22 or later:
+The check leaves out home files, `*.local.*` files and anything a `.gitignore` in the repo leaves out, so it gives the same answer on every machine.
+
+<details>
+<summary><b>Action inputs</b></summary>
+
+<br>
+
+| Input | Default | What it does |
+|---|---|---|
+| `strict` | `false` | Fails on warnings too |
+| `fail-on-dropped` | `false` | Fails on any loss, even one reported as a warning |
+| `tool` | all | Tools to check, separated by commas |
+| `root` | `.` | Repo root, relative to the workspace |
+| `cwd` | repo root | Folder the agent is started in |
+| `scope` | `repo` | `repo` or `all` |
+| `format` | `github` | `github`, `sarif`, `json` or `text` |
+| `node-version` | `24` | Node.js version that runs `honor` |
+
+The output `exit-code` holds the exit code.
+
+</details>
+
+<details>
+<summary><b>Pre-commit hook</b></summary>
+
+<br>
+
+For [pre-commit](https://pre-commit.com). It builds `honor` from this repo and needs Node 22 or later.
 
 ```yaml
 repos:
@@ -115,7 +142,30 @@ repos:
       - id: honor
 ```
 
-| Exit code | Meaning |
+</details>
+
+<details>
+<summary><b>With npx, once it is released</b></summary>
+
+<br>
+
+```yaml
+- uses: actions/setup-node@v4
+  with:
+    node-version: 24
+- run: npx --yes honor-ctx@0.1
+```
+
+The package is a command-line tool only. It has no `main` or `exports`, so there is nothing to `import`.
+
+</details>
+
+<details>
+<summary><b>Exit codes and output formats</b></summary>
+
+<br>
+
+| Code | Meaning |
 |---|---|
 | 0 | Clean, or only info and warnings |
 | 1 | An error, or any loss with `--fail-on-dropped` |
@@ -125,74 +175,164 @@ repos:
 | 66 | A path does not exist, or `.honorrc.json` cannot be used |
 | 70 | A bug in `honor` |
 
+`--format` takes `text`, `json`, `github` (workflow annotations) or `sarif` (SARIF 2.1.0, for code scanning).
+
+</details>
+
 ## Rules
 
-Files that are skipped by design, such as an `AGENTS.md` replaced by `AGENTS.override.md`, never fail the check. The exception is HN406, which `--strict` and `--fail-on-dropped` count, because nothing loads the file in that tool. A finding that rests on something not verified against the real tool is at most a warning.
+Errors fail the check, warnings fail it with `--strict`, and info never does. A finding that rests on something not verified against the real tool is at most a warning.
 
-| Id | Severity | Fires when |
+<details>
+<summary><b>Size limits</b> · HN101 to HN104</summary>
+
+<br>
+
+| Rule | Severity | Fires when |
 |---|---|---|
 | HN101 truncated | error | A size limit cuts a file |
 | HN102 over-budget | error | A size limit loses a whole file |
 | HN103 near-cap | warning | Files use more than 85% of a shared limit |
 | HN104 may-be-cut | warning | A file that loads on demand may be too long for some models |
+
+</details>
+
+<details>
+<summary><b>Imports</b> · HN201 to HN205</summary>
+
+<br>
+
+| Rule | Severity | Fires when |
+|---|---|---|
 | HN201 broken-import | error, info | An imported file does not exist; info if `@name` may be a package, an alias or a handle, or is a code file named in a sentence |
 | HN202 import-too-deep | error | An import is past the depth limit |
 | HN203 import-cycle | info | Files import each other |
-| HN204 import-needs-approval | info, warning | An import waits for approval, or a `.gitignore` leaves the file out; a warning if it surely leaves the repo |
+| HN204 import-needs-approval | info, warning | An import or a linked rule waits for approval, or a `.gitignore` leaves the file out; a warning if it surely leaves the repo |
 | HN205 import-not-expanded | info, warning | `@file` in a file read by a tool without imports; a warning if the tool has imports but not for this type of document, such as `.mdx` |
+
+</details>
+
+<details>
+<summary><b>Patterns and frontmatter</b> · HN301 to HN306</summary>
+
+<br>
+
+| Rule | Severity | Fires when |
+|---|---|---|
 | HN301 dead-glob | warning | A pattern in a rule or in config matches no files, or a file listed in config does not exist |
 | HN302 bad-frontmatter | warning | Frontmatter cannot be parsed |
 | HN303 unknown-key | warning | A key from another tool, such as `globs`, does not limit the rule |
 | HN304 bad-glob | warning | A pattern can never match, such as `./src/**` |
 | HN305 rule-never-applies | warning, info | A Cursor rule loads only when someone mentions it; info if the model decides from its description |
 | HN306 globs-ignored | info | A Cursor rule has `globs`, but `alwaysApply: true` overrides them |
+
+</details>
+
+<details>
+<summary><b>Files that clash or never load</b> · HN401 to HN406</summary>
+
+<br>
+
+| Rule | Severity | Fires when |
+|---|---|---|
 | HN401 blank-shadow | error | A blank file hides a real one |
 | HN402 separate-files | info, warning | `CLAUDE.md` and `AGENTS.md` differ; a warning if they look like copies |
 | HN403 broken-symlink | error | An instruction file links to nothing, or git checked the link out as a text file |
 | HN404 local-shadow | warning | Your own files change what the repo loads (only with `--scope all`) |
 | HN405 unreadable-file | error, warning | An instruction file cannot be read; a warning if it nests too deeply for `honor` to parse |
-| HN406 never-loaded | warning | A tool never loads a file because another one exists, such as `packages/api/AGENTS.md` in Claude Code when the root has a `CLAUDE.md` |
+| HN406 never-loaded | warning | A tool never loads a file, such as `packages/api/AGENTS.md` in Claude Code when the root has a `CLAUDE.md`, or a rule with `paths` that links out of the repo |
+
+Files that are skipped by design, such as an `AGENTS.md` replaced by `AGENTS.override.md`, never fail the check. HN406 is the exception: `--strict` and `--fail-on-dropped` count it.
+
+</details>
+
+<details>
+<summary><b>Size, content and safety</b> · HN501 to HN603</summary>
+
+<br>
+
+| Rule | Severity | Fires when |
+|---|---|---|
 | HN501 large-file | info | A file that always loads is over 16,000 bytes |
 | HN502 launch-path-only | info | A file loads only when the tool is started there |
 | HN601 html-comment-mismatch | warning | A block HTML comment is in a file read by both Claude Code (strips it) and tools that keep it |
 | HN602 remote-instruction-url | warning | Config lists a remote `http(s)://` instruction URL |
 | HN603 invisible-unicode | warning | An instruction file contains hidden bidi or zero-width Unicode characters |
+
+</details>
+
+<details>
+<summary><b>Config and versions</b> · HN901 and HN902</summary>
+
+<br>
+
+| Rule | Severity | Fires when |
+|---|---|---|
 | HN901 unreadable-config | warning | A tool's config is broken, so defaults were used, or holds a pattern that is too complex for `honor` |
 | HN902 version-drift | info | An installed tool version differs from the verified version (with `--detect-versions`) |
 
-## `.honorrc.json`
+</details>
 
-Optional, at the repo root, read only by the check. The one in your home folder can hold only a [layout](#layouts), so that a check finds the same on every machine.
+## Configuration
+
+Optional. Put a `.honorrc.json` in the repo root to choose tools or to silence a finding:
 
 ```json
 {
   "tools": ["claude", "codex"],
-  "layout": "table",
   "ignore": [
     { "rule": "HN301", "path": ".claude/rules/gen.md", "reason": "matches build output" }
   ]
 }
 ```
 
-`path` may be a pattern, and folders such as `(shop)` and `[id]` match as they are written; without it the whole rule is ignored. `reason` is required. A mistake in this file stops the check with exit code 66 instead of being skipped.
+<details>
+<summary><b>Details</b></summary>
 
-## What it covers
+<br>
 
-| Tool | Checked against |
-|---|---|
-| Claude Code | 2.1.357 |
-| Codex | 0.180.0 |
-| Grok Build app, formerly Cursor (`--tool cursor`) | 3.36.4, its shipped loader (see below) |
-| OpenCode | 2.6.7 |
-| Pi | 1.11.0 |
+- **`path`** may be a pattern, and folders such as `(shop)` and `[id]` match as they are written. Without it, the whole rule is ignored.
+- **`reason`** is required.
+- **`layout`** sets the default layout for the repo.
+- **Mistakes** in this file stop the check with exit code 66 instead of being skipped.
+- **The file in your home folder** can hold only a `layout`, so that a check finds the same on every machine.
+- **[`honorrc.schema.json`](honorrc.schema.json)** describes the file for editors.
 
-Claude Code, Codex and OpenCode were compared with the real programs, and Grok Build and Pi with the loader they ship, on Windows. `honor` does not detect which version you have. A daily workflow, [tool-drift](.github/workflows/tool-drift.yml), runs the same comparison on the newest release of each tool except Grok Build and fails when a result changes. Some sources cannot be seen from disk, such as settings pushed by an organisation; `honor --list` lists them for each tool.
+</details>
 
-Cursor was renamed Grok Build on 2026-11-30, and the name now covers two programs that read instruction files differently. `--tool cursor` is the app; the terminal program (`grok`) is not covered. The app builds its prompts on a server, so what can be checked is which files it collects: `npm run conformance:cursor` runs the loader from an installed app on every fixture. What that does not show comes from the rules page on docs.grok.com (marked `docs`) or is `assumed` (see [ASSUMPTIONS.md](ASSUMPTIONS.md)). The results are for the default settings, where the app also reads `CLAUDE.md` files.
+## How accurate it is
+
+Every behaviour is written down with its evidence, and the same test repos run through `honor` and through the real tools:
+
+| Tool | Version | Compared with |
+|---|---|---|
+| Claude Code | 2.1.357 | The real program |
+| Codex | 0.180.0 | The real program |
+| OpenCode | 2.6.7 | The real program |
+| Grok Build app, formerly Cursor | 3.36.4 | The loader it ships |
+| Pi | 1.11.0 | The loader it ships |
+
+These comparisons ran on Windows. A daily [workflow](.github/workflows/tool-drift.yml) repeats them on the newest release of each tool except Grok Build, and fails when a result changes.
+
+**Not covered:** OpenCode 1.x (the npm package `opencode-ai`, still widely used), the `grok` terminal program, and settings that an organisation pushes. `honor --list` names what it cannot see for each tool.
 
 Sizes are exact. Token counts are bytes ÷ 4, an estimate, and never affect the result.
 
-### Desktop apps
+<details>
+<summary><b>Grok Build and Cursor</b></summary>
+
+<br>
+
+Cursor was renamed Grok Build on 2026-11-30, and the name now covers two programs that read instruction files differently. `--tool cursor` is the app; the terminal program (`grok`) is not covered.
+
+The app builds its prompts on a server, so what can be checked is which files it collects: `npm run conformance:cursor` runs the loader from an installed app on every fixture. The rest comes from the rules page on docs.grok.com (marked `docs`) or is `assumed` (see [ASSUMPTIONS.md](ASSUMPTIONS.md)). The results are for the default settings, where the app also reads `CLAUDE.md` files.
+
+</details>
+
+<details>
+<summary><b>Desktop apps</b></summary>
+
+<br>
 
 Claude Desktop and the ChatGPT desktop app run the same programs, so the results apply to them too.
 
@@ -201,9 +341,11 @@ Claude Desktop and the ChatGPT desktop app run the same programs, so the results
 - **Config folder:** an app may not see `CLAUDE_CONFIG_DIR` or `CODEX_HOME` when only a terminal sets it. `honor` prints a note when either is in use.
 - **Versions:** the app and the terminal program update separately and can differ.
 
+</details>
+
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), which also explains how to add a tool.
+[CONTRIBUTING.md](CONTRIBUTING.md) explains the setup, the checks and how to add a tool. Report security problems as [SECURITY.md](SECURITY.md) describes.
 
 ## Licence
 

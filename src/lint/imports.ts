@@ -1,9 +1,9 @@
 import { frontmatterEnd } from '../core/frontmatter.ts';
 import { findImports } from '../core/markdown.ts';
-import { byCodeUnit, join, parent, relative } from '../core/paths.ts';
+import { byCodeUnit, join, relative } from '../core/paths.ts';
 import { lineFinder } from '../core/text.ts';
 import type { ContextUnit } from '../core/types.ts';
-import { factsOf, inRepo, onDisk, type Ref, refsIn, slotOf, textAt } from './read.ts';
+import { factsOf, folderOf, inRepo, onDisk, type Ref, refsIn, slotOf, textAt } from './read.ts';
 import type { Finding, Repo, Run } from './types.ts';
 
 export const DOCUMENT = /\.(?:md|mdx|mdc|markdown|txt|rst|adoc|asciidoc)$/i;
@@ -16,7 +16,7 @@ function surelyPath(repo: Repo, from: string, written: string, alone: boolean): 
   const path = written.replace(/^@/, '');
   if (/^(?:\.\.?|~)\//.test(path) || DOCUMENT.test(path)) return true;
   const slash = path.indexOf('/');
-  return alone && slash > 0 && repo.env.fs.stat(join(parent(from)!, path.slice(0, slash))) === 'dir';
+  return alone && slash > 0 && repo.env.fs.stat(join(folderOf(repo, from), path.slice(0, slash))) === 'dir';
 }
 
 type RefAt = (absolute: string, line: number, to: string) => Ref | undefined;

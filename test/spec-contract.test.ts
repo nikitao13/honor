@@ -8,6 +8,7 @@ test.each(specs.map((s) => [s.id, s] as const))('%s: every behaviour cites evide
   JSON.stringify(spec, (key, value) => {
     if (key === 'fact' || key === 'caseFact' || key === 'sameFileFact' || key === 'brokenLinkFact') used.add(value);
     if (key === 'facts' && value.load) Object.values(value as Record<string, string>).forEach((id) => used.add(id));
+    if (key === 'linkedOutside') Object.values(value as Record<string, string>).forEach((id) => used.add(id));
     return value;
   });
   expect(used.size).toBeGreaterThan(0);

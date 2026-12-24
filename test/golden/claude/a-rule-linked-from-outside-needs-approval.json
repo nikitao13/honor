@@ -1,0 +1,145 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "rules:.claude/rules/n.md",
+      "path": ".claude/rules/n.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 1,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 1,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 1,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/r.md",
+      "path": ".claude/rules/r.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "needs-approval",
+        "kind": "conditional",
+        "params": {
+          "to": "~/ext/r.md"
+        },
+        "facts": [
+          "linked-rule"
+        ]
+      },
+      "file": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 9,
+          "startLine": 1,
+          "endLine": 2,
+          "fate": "unloaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:~/ext/i.md",
+      "path": "~/ext/i.md",
+      "outsideRepo": true,
+      "scope": "import",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "needs-approval",
+        "kind": "conditional",
+        "params": {},
+        "facts": [
+          "linked-rule"
+        ]
+      },
+      "file": {
+        "bytes": 1,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 1,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": ".claude/rules/r.md",
+        "line": 2,
+        "hop": 1
+      }
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 1,
+      "estTokens": 1
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 10,
+      "estTokens": 4
+    }
+  },
+  "notes": [
+    "Files in .claude/rules load in the order the disk lists them, which honor cannot see. They are shown sorted by name, and the real order may differ."
+  ],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": []
+}

@@ -1,4 +1,4 @@
-import { basename, join, parent } from '../core/paths.ts';
+import { basename, isOutside, join, parent } from '../core/paths.ts';
 import { frontmatterEnd } from '../core/frontmatter.ts';
 import { compile } from '../core/compile.ts';
 import { siblings } from '../specs/index.ts';
@@ -10,7 +10,7 @@ const STALE_COPY = 0.6;
 
 /** HN401 to HN406: files that hide, repeat or replace each other, or cannot be opened. */
 export const relations = (repo: Repo): Finding[] =>
-  [...repo.runs.flatMap(lostToSibling), ...separateFiles(repo), ...brokenLinks(repo), ...linksAsText(repo), ...tooDeep(repo), ...neverLoaded(repo), ...changedByPersonalFiles(repo)];
+  [...repo.runs.flatMap(lostToSibling), ...separateFiles(repo), ...brokenLinks(repo), ...linksAsText(repo), ...tooDeep(repo), ...neverLoaded(repo), ...linkedRules(repo), ...changedByPersonalFiles(repo)];
 
 function lostToSibling({ spec, launchDir, result }: Run): Finding[] {
   return result.units.flatMap((unit): Finding[] => {
@@ -145,6 +145,33 @@ function neverLoaded(repo: Repo): Finding[] {
         next: `add ${join(parent(`/${unit.path}`)!, counterpart).slice(1)} with the line @${basename(unit.path)}`,
       }];
     });
+  });
+}
+
+/** Rules that are links out of the folder a tool is started in. */
+function linkedRules(repo: Repo): Finding[] {
+  return repo.specs.flatMap((spec) => {
+    const runs = repo.runs.filter((run) => run.spec === spec);
+    const reached = new Set(runs.flatMap((run) => run.result.units.filter((u) => u.status !== 'DROPPED').map((u) => u.path)));
+    return runs.flatMap(({ launchDir, result }) => result.units.flatMap((unit): Finding[] => {
+      const { code, params, facts } = unit.reason;
+      const base = { tool: spec.id, path: unit.path, line: null, launchDir, facts: factsOf(spec, facts) } as const;
+      if (code === 'linked-outside') {
+        // From another folder the link may stay inside, and there the rule loads.
+        return reached.has(unit.path) ? [] : [{
+          ...base, rule: 'HN406', loss: true, message: `${spec.name} does not load this rule, because it links to ${params.to}, outside the launch folder`,
+          next: 'put the file itself here, or link to one inside the folder',
+        }];
+      }
+      if (code !== 'needs-approval' || unit.importedFrom) return [];
+      if (isOutside(String(params.to)) || String(params.to).startsWith('~/')) {
+        return [{
+          ...base, rule: 'HN204', severity: 'warning', message: `links to ${params.to}, outside the repo: it waits for approval, and other machines may not have it`,
+          next: 'put the file itself here',
+        }];
+      }
+      return [{ ...base, rule: 'HN204', message: `links to ${params.to}, outside the launch folder, so it waits for approval`, next: `approve it once in ${spec.name}, or start at the repo root` }];
+    }));
   });
 }
 

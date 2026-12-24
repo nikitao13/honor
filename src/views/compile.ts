@@ -30,7 +30,7 @@ export function explain(unit: ContextUnit, tool: string): string | null {
     case 'needs-target': return `loads when ${tool} reads a file matching ${params.patterns}`;
     case 'agent-decides': return `the model chooses whether to read it from its description; ${tool} never adds it by itself`;
     case 'manual-only': return `${tool} adds it only when someone @-mentions it; it has no globs and is not always applied`;
-    case 'needs-approval': return `${cameFrom}; it is outside the launch folder, so ${tool} asks first`;
+    case 'needs-approval': return `${cameFrom ?? `links to ${params.to}`}; it is outside the launch folder, so ${tool} asks first`;
     case 'cut-on-read': {
       const cut = unit.truncation!;
       return `cut near line ${count(cut.cutLine)} of ${count(cut.totalLines)}: ${tool} keeps at most ${count(cut.max)} characters of a file loaded this way`;
@@ -54,6 +54,7 @@ export function explain(unit: ContextUnit, tool: string): string | null {
     case 'file-type': return `by design: ${cameFrom}, but ${tool} does not import .${params.ending} files`;
     case 'gitignored': return `by design: ${cameFrom}, but a .gitignore leaves it out, so a fresh checkout does not have it`;
     case 'missing': return from ? `lost: ${cameFrom}, but it does not exist` : `lost: listed in your ${tool} config, but it does not exist`;
+    case 'linked-outside': return `by design: links to ${params.to}, outside the launch folder; ${tool} never loads such a rule ${params.because === 'patterns' ? 'if it has patterns' : 'from a folder below the launch folder'}`;
     case 'too-deep': return `lost: ${cameFrom}, more than ${params.max} imports deep`;
     case 'oversize': return `lost: larger than ${bytes(Number(params.max))}, so ${tool} skips it`;
     case 'blank-shadow': return `lost: hidden by ${params.winner}, which is blank`;

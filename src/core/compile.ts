@@ -1,4 +1,3 @@
-import ignore from 'ignore';
 import { type Budget, spend } from './budget.ts';
 import { findCandidates } from './candidates.ts';
 import { envFlag, loadConfig } from './config.ts';
@@ -6,7 +5,9 @@ import { findConfigDir } from './config-dir.ts';
 import { type Shared, SKIP_DIRS } from './file-index.ts';
 import { globTest } from './glob.ts';
 import { followImports } from './imports.ts';
+import { follow } from './links.ts';
 import { placeListed } from './listed.ts';
+import { patternTest } from './match.ts';
 import { ancestors, basename, byCodeUnit, join, parent, relative } from './paths.ts';
 import { startPlacing } from './placing.ts';
 import { spelled } from './spelling.ts';
@@ -58,14 +59,15 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   };
   const identity = (path: string): string => (spec.sameFile === 'real-path' ? spelled(fs, realPath(path)) : path);
 
-  const work: Work = { env, spec, scenario, config, all, home, configDir, unusedDir, within, display, realPath, identity, trace, shared };
+  const work: Work = { env, spec, scenario, config, all, home, configDir, unusedDir, within, display, realPath, identity, follow: (path) => follow(fs, [root, home, configDir], path), trace, shared };
   const candidates = findCandidates(work);
   const { choose, pickNamed, namesOf, list } = candidates;
 
   // ---- What the settings turn off ----
 
-  const mode = spec.mode && config.get(spec.mode.setting);
-  const modeOf = (slot: Slot): 'on' | 'off' | 'fallback' => (mode !== undefined ? (slot.modes?.[mode] ?? 'on') : 'on');
+  const asked = spec.mode && config.get(spec.mode.setting);
+  const mode = asked === undefined || spec.mode!.values.includes(asked) ? asked : spec.mode!.setting.default;
+  const modeOf = (slot: Slot): NonNullable<Slot['modes']>[string] => (mode !== undefined ? (slot.modes?.[mode] ?? 'on') : 'on');
   const budgets = new Map<Limit, Budget>();
   for (const limit of spec.limits) budgets.set(limit, { max: config.get(limit.max), used: 0 });
   const limitOf = (slot: Slot): Limit | undefined => spec.limits.find((l) => l.slots.includes(slot.id));
@@ -95,19 +97,32 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   const placing = startPlacing(work, excluded);
   const { loaded, conditional, dropped, reported, placed, drop, dropOthers, place } = placing;
   const byPattern: Waiting[] = [];
-  const { placeImports, placeWithImports, placeWaiting } = followImports(work, candidates, placing, byPattern);
+  const { placeImports, placeWithImports, waitForApproval, placeWaiting } = followImports(work, candidates, placing, byPattern);
 
   /** A file that no rule adds by itself: the model may pick it, or only a person can. */
   const held = (slot: Slot, file: Found, scope: Scope): void => {
     place(slot, file, { scope, status: 'CONDITIONAL', when: 'start', code: file.hold!, params: {}, facts: [slot.patterns!.gate!.fact] });
   };
 
+  const launchTarget = work.follow(launchDir);
+  /** Where a file of the slot leads when that is outside the launch folder and the tool cares. */
+  const leadsOutside = (slot: Slot, file: Found): string | null => {
+    if (!slot.linkedOutside || file.blank) return null;
+    const to = work.follow(file.path);
+    return to === file.path || within(launchDir, to) || within(launchTarget, to) ? null : display(to);
+  };
+
   const start = (slot: Slot, file: Found, scope: Scope, code: ReasonCode, dir: string): void => {
     const base = slot.patterns?.base === 'launch-dir' ? launchDir : dir;
     const arrival: Arrival = { scope, status: 'LOADED', when: 'start', code, params: {}, facts: [slot.fact], base };
-    if (file.patterns) {
+    const to = leadsOutside(slot, file);
+    if (to !== null && file.patterns) {
+      drop(slot, file, scope, 'linked-outside', { to, because: 'patterns' }, [slot.linkedOutside!.never]);
+    } else if (to !== null) {
+      waitForApproval(slot, file, { ...arrival, status: 'CONDITIONAL', code: 'needs-approval', params: { to }, facts: [slot.linkedOutside!.approval] });
+    } else if (file.patterns) {
       byPattern.push({ slot, file, scope, base: arrival.base! });
-      placeImports(slot, file, arrival, 1);
+      if (modeOf(slot) !== 'on-read') placeImports(slot, file, arrival, 1);
     } else if (file.hold && !file.blank) {
       held(slot, file, scope);
     } else if (file.blank && !slot.loadsBlank) {
@@ -122,7 +137,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   if (configDir) {
     for (const slot of spec.user) {
       for (const picked of choose(slot, configDir)) {
-        if (modeOf(slot) === 'off') {
+        if (modeOf(slot) === 'off' || (modeOf(slot) === 'on-read' && !picked.winner?.patterns)) {
           dropAll(slot, picked, 'user', 'disabled', {}, spec.mode!.fact);
           continue;
         }
@@ -181,12 +196,13 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   }
 
   /** Calls `use` for each file that is not ruled out by a setting or by another file. */
-  const consider = (slot: Slot, dir: string, scope: Scope, others: string[], use: (file: Found) => void): void => {
+  const consider = (slot: Slot, dir: string, scope: Scope, others: string[], use: (file: Found) => void, reads = false): void => {
     if (slot.rootOnly && dir !== root) return;
     const off = offReason(slot);
     const other = off ? null : blocker(slot, others);
     for (const picked of choose(slot, dir)) {
       if (off) dropAll(slot, picked, scope, off.code, off.params ?? {}, off.fact);
+      else if (modeOf(slot) === 'on-read' && !reads && !picked.winner?.patterns) dropAll(slot, picked, scope, 'disabled', {}, spec.mode!.fact);
       else if (other) dropAll(slot, picked, scope, 'other-file-present', { winner: display(other.path) }, slot.fallbackFor!.fact);
       else {
         if (picked.winner && inMainCheckout(slot, dir, picked.winner)) drop(slot, picked.winner, scope, 'main-checkout', {}, [slot.mainCheckout!.fact]);
@@ -238,7 +254,10 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
       const scope: Scope = 'nested';
       consider(slot, dir, scope, reads ? [...walk, dir] : walk, (file) => {
         if (reported.has(file.path) || placed.has(identity(file.path))) return;
-        if (file.patterns && reads) {
+        const to = reads ? leadsOutside(slot, file) : null;
+        if (to !== null) {
+          drop(slot, file, scope, 'linked-outside', { to, because: 'nested' }, [slot.linkedOutside!.never]);
+        } else if (file.patterns && reads) {
           nested.push({ slot, file, scope, base: dir });
           placeImports(slot, file, onRead, 1);
         } else if (file.hold && reads && !file.blank) {
@@ -254,7 +273,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
         } else {
           drop(slot, file, scope, 'not-on-launch-path', { launchDir: from }, [below.fact]);
         }
-      });
+      }, reads);
     }
     nested.forEach(matchPatterns);
   };
@@ -262,20 +281,20 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   byPattern.forEach(matchPatterns);
   for (const dir of further) explore(dir, later.filter((slot) => slot.lastOnRead));
 
-  function reaches(patterns: string[], base: string, path: string, ignorecase = true): boolean {
+  function reaches(patterns: string[], base: string, path: string, anchored: boolean, ignorecase = true): boolean {
     const inside = within(launchDir, path) && within(base, path) && path !== base;
-    return inside && ignore({ ignorecase }).add(patterns).ignores(relative(base, path));
+    return inside && patternTest(patterns, { anchored, ignorecase })(relative(base, path));
   }
 
   function matchPatterns({ slot, file, scope, base, importedFrom }: Waiting): void {
-    const { fact, caseFact } = slot.patterns!;
-    const facts = target !== undefined && reaches(file.patterns!, base, target) !== reaches(file.patterns!, base, target, false) ? [fact, caseFact] : [fact];
+    const { fact, caseFact, anchored = false } = slot.patterns!;
+    const facts = target !== undefined && reaches(file.patterns!, base, target, anchored) !== reaches(file.patterns!, base, target, anchored, false) ? [fact, caseFact] : [fact];
     const params = { patterns: file.patterns!.join(', ') };
     if (file.blank) {
       drop(slot, file, scope, 'blank');
     } else if (target === undefined) {
       place(slot, file, { scope, status: 'CONDITIONAL', when: 'on-read', code: 'needs-target', params, facts: [fact] }, importedFrom);
-    } else if (reaches(file.patterns!, base, target)) {
+    } else if (reaches(file.patterns!, base, target, anchored)) {
       place(slot, file, { scope, status: 'LOADED', when: 'on-read', code: 'glob-match', params, facts }, importedFrom);
     } else {
       drop(slot, file, scope, 'glob-no-match', params, facts, importedFrom);

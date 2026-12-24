@@ -7,11 +7,11 @@ const patterns = (base: 'slot-folder' | 'launch-dir') => ({
 }) satisfies Slot['patterns'];
 const rules = { ...file, names: [] as string[] };
 
-const MODES = { 'managed-only': 'off' } as const;
+const MODES = { 'managed-only': 'on-read' } as const;
 const mainCheckout = { skip: 'all', fact: 'worktree' } as const;
 const agents: Omit<Slot, 'id' | 'names'> = {
   ...file,
-  modes: { ...MODES, 'claude-md': 'off', 'claude-md-or-agents-md': 'fallback' },
+  modes: { 'managed-only': 'off', 'claude-md': 'off', 'claude-md-or-agents-md': 'fallback' },
   fallbackFor: { slots: ['claude-md', 'dot-claude-md', 'local'], fact: 'agents-fallback' },
   mainCheckout,
   lastOnRead: true,
@@ -50,7 +50,21 @@ export const claude: ToolSpec = {
       evidence: 'observed',
       ref: 'rule order follows the disk listing',
     },
-    'agents-mode': { claim: 'The instructionFiles setting chooses which project files load.', evidence: 'observed', ref: 'mode: both files' },
+    'agents-mode': {
+      claim: 'The instructionFiles setting chooses which files load. managed-only stops what loads at the start; files below the launch directory and rules with paths still load on read.',
+      evidence: 'observed',
+      ref: 'mode: managed only, reading a file',
+    },
+    'linked-rule': {
+      claim: 'A rule that links to a file outside the launch directory needs approval once per project.',
+      evidence: 'observed',
+      ref: 'a rule linked from outside needs approval',
+    },
+    'linked-rule-never': {
+      claim: 'Such a rule never loads, even after approval, if it has paths or is below the launch directory.',
+      evidence: 'observed',
+      ref: 'a rule linked from outside with paths never loads',
+    },
     'agents-fallback': {
       claim: 'By default AGENTS.md loads only if no CLAUDE.md, .claude/CLAUDE.md or CLAUDE.local.md with content applies. The user file does not count.',
       evidence: 'observed',
@@ -71,7 +85,7 @@ export const claude: ToolSpec = {
       evidence: 'observed',
       ref: 'path patterns ignore case',
     },
-    import: { claim: 'An imported file loads as a separate entry straight after the file that names it.', evidence: 'observed', ref: 'import syntax' },
+    import: { claim: 'An imported file loads as a separate entry straight after the file that names it. In a linked file, paths start from the folder the link leads to.', evidence: 'observed', ref: 'import syntax' },
     'import-depth': { claim: 'Imports are followed for four hops.', evidence: 'observed', ref: 'import depth' },
     'import-missing': { claim: 'An import of a missing file is skipped without a message.', evidence: 'observed', ref: 'import syntax' },
     'import-type': { claim: 'Only known text files are imported.', evidence: 'observed', ref: 'imports by file type' },
@@ -80,7 +94,7 @@ export const claude: ToolSpec = {
       evidence: 'observed',
       ref: 'import outside the launch directory needs approval',
     },
-    excludes: { claim: 'Files matching claudeMdExcludes do not load.', evidence: 'observed', ref: 'excluded files' },
+    excludes: { claim: 'Files matching claudeMdExcludes do not load. A linked rule can be matched by the link or by the file it leads to.', evidence: 'observed', ref: 'excluded files' },
     'same-file': { claim: 'A file reached twice loads once, in the first position.', evidence: 'observed', ref: 'linked duplicate loads once' },
     worktree: {
       claim: "In a worktree inside its main checkout, the main checkout's shared files are skipped. CLAUDE.local.md still loads.",
@@ -113,7 +127,7 @@ export const claude: ToolSpec = {
     { ...file, id: 'dot-claude-md', names: ['.claude/CLAUDE.md'], modes: MODES, mainCheckout, fact: 'per-dir' },
     {
       ...rules, id: 'rules', folder: { path: '.claude/rules', ending: '.md', diskOrder: true }, patterns: patterns('slot-folder'),
-      modes: MODES, mainCheckout, fact: 'rule-order',
+      modes: MODES, mainCheckout, linkedOutside: { approval: 'linked-rule', never: 'linked-rule-never' }, fact: 'rule-order',
     },
     { ...file, id: 'local', scope: 'local', names: ['CLAUDE.local.md'], modes: MODES, fact: 'per-dir' },
     { ...agents, id: 'agents-md', names: ['AGENTS.md'] },
@@ -128,9 +142,11 @@ export const claude: ToolSpec = {
   mode: {
     setting: {
       config: ['pluginConfigs', 'cc-plugin-agents-md@builtin', 'options', 'instructionFiles'],
+      olderConfig: ['pluginConfigs', 'agents-md@builtin', 'options', 'instructionFiles'],
       default: 'claude-md-or-agents-md',
       userOnly: true,
     },
+    values: ['claude-md-or-agents-md', 'claude-md-and-agents-md', 'claude-md', 'managed-only'],
     fact: 'agents-mode',
   },
   imports: {
