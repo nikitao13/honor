@@ -11,8 +11,8 @@
   },
   "units": [
     {
-      "id": "config-listed:docs/a.md",
-      "path": "docs/a.md",
+      "id": "config-listed:docs/.hid.md",
+      "path": "docs/.hid.md",
       "outsideRepo": false,
       "scope": "project",
       "status": "LOADED",
@@ -27,46 +27,39 @@
         ]
       },
       "file": {
-        "bytes": 2,
+        "bytes": 4,
         "estTokens": 1
       },
       "loaded": {
-        "bytes": 2,
+        "bytes": 4,
         "estTokens": 1
       },
       "segments": [
         {
           "start": 0,
-          "end": 2,
+          "end": 4,
           "startLine": 1,
           "endLine": 1,
           "fate": "loaded"
         }
       ]
-    }
-  ],
-  "budgets": [],
-  "totals": {
-    "always": {
-      "bytes": 2,
-      "estTokens": 1
     },
-    "onRead": {
-      "bytes": 0,
-      "estTokens": 0
-    },
-    "conditional": {
-      "bytes": 0,
-      "estTokens": 0
-    }
-  },
-  "notes": [],
-  "notInspectable": [
-    "managed config, OPENCODE_CONFIG, and OPENCODE_CONFIG_CONTENT"
-  ],
-  "assumptions": []
-}
-  },
+    {
+      "id": "config-listed:docs/a.md",
+      "path": "docs/a.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "config-listed",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "instructions-glob"
+        ]
+      },
       "file": {
         "bytes": 2,
         "estTokens": 1
@@ -120,81 +113,13 @@
       ]
     },
     {
-      "id": "config-listed:docs/sub/c.md",
-      "path": "docs/sub/c.md",
-      "outsideRepo": false,
-      "scope": "project",
-      "status": "LOADED",
-      "when": "start",
-      "order": 3,
-      "reason": {
-        "code": "config-listed",
-        "kind": "loaded",
-        "params": {},
-        "facts": [
-          "instructions-glob"
-        ]
-      },
-      "file": {
-        "bytes": 2,
-        "estTokens": 1
-      },
-      "loaded": {
-        "bytes": 2,
-        "estTokens": 1
-      },
-      "segments": [
-        {
-          "start": 0,
-          "end": 2,
-          "startLine": 1,
-          "endLine": 1,
-          "fate": "loaded"
-        }
-      ]
-    },
-    {
-      "id": "config-listed:docs/sub/deep/d.md",
-      "path": "docs/sub/deep/d.md",
-      "outsideRepo": false,
-      "scope": "project",
-      "status": "LOADED",
-      "when": "start",
-      "order": 4,
-      "reason": {
-        "code": "config-listed",
-        "kind": "loaded",
-        "params": {},
-        "facts": [
-          "instructions-glob"
-        ]
-      },
-      "file": {
-        "bytes": 2,
-        "estTokens": 1
-      },
-      "loaded": {
-        "bytes": 2,
-        "estTokens": 1
-      },
-      "segments": [
-        {
-          "start": 0,
-          "end": 2,
-          "startLine": 1,
-          "endLine": 1,
-          "fate": "loaded"
-        }
-      ]
-    },
-    {
       "id": "config-listed:docs/x1.md",
       "path": "docs/x1.md",
       "outsideRepo": false,
       "scope": "project",
       "status": "LOADED",
       "when": "start",
-      "order": 5,
+      "order": 3,
       "reason": {
         "code": "config-listed",
         "kind": "loaded",
@@ -228,7 +153,7 @@
       "scope": "project",
       "status": "LOADED",
       "when": "start",
-      "order": 6,
+      "order": 4,
       "reason": {
         "code": "config-listed",
         "kind": "loaded",
@@ -259,8 +184,8 @@
   "budgets": [],
   "totals": {
     "always": {
-      "bytes": 19,
-      "estTokens": 7
+      "bytes": 15,
+      "estTokens": 5
     },
     "onRead": {
       "bytes": 0,
