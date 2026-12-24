@@ -5,7 +5,7 @@ export interface Fact {
   evidence: 'observed' | 'source' | 'docs' | 'assumed';
   /** URL, or the name of the fixture that demonstrates it. */
   ref: string;
-  /** Id from docs/TOOL_SPECS.md. Required when evidence is 'assumed'. */
+  /** Id explained in ASSUMPTIONS.md. Required when evidence is 'assumed'. */
   assumption?: string;
 }
 
@@ -42,7 +42,7 @@ export interface Slot {
   /** Candidate paths relative to the directory, best first. The first usable one wins. */
   names: string[];
   /** Instead of `names`: every file with this ending below a folder, in path order. */
-  folder?: { path: string; ending: string };
+  folder?: { path: string; ending: string; /** The tool takes files in the order the disk lists them, which differs between disks. */ diskOrder?: boolean };
   /** Config key holding more names, tried after `names`. */
   extraNames?: Setting<string[]>;
   /** What makes a candidate win. With 'exists', a blank or unreadable file still beats its siblings. */

@@ -1,5 +1,5 @@
 import type { CompiledContext, ContextUnit, LoadStatus, Reason, ToolSpec } from '../core/types.ts';
-import { bytes, count, paint, type Style, safe, type Tone, tokens } from './style.ts';
+import { assumptionLink, bytes, count, paint, type Style, safe, type Tone, tokens } from './style.ts';
 
 const SYMBOLS = {
   LOADED: ['●', '*'], TRUNCATED: ['▲', '!'], CONDITIONAL: ['◐', '?'], DROPPED: ['✖', 'x'],
@@ -114,7 +114,7 @@ export function compileText(results: { spec: ToolSpec; result: CompiledContext }
     }
     for (const id of result.assumptions) {
       const fact = Object.values(spec.facts).find((f) => f.assumption === id)!;
-      lines.push(`  assumed (${id}): ${clean(fact.claim)}`);
+      lines.push(`  assumed (${id}): ${clean(fact.claim)} ${assumptionLink(id)}`);
     }
     for (const note of result.notes) lines.push(`  note: ${clean(note)}`);
     for (const what of result.notInspectable) lines.push(`  not checked: ${clean(what)}`);
