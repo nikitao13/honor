@@ -1,0 +1,7 @@
+- id: honor
+  name: honor agent instructions
+  description: check agent instruction files for problems
+  entry: honor
+  language: node
+  pass_filenames: false
+  files: '(^|/)(AGENTS(\.override)?\.md|CLAUDE(\.local)?\.md|\.cursorrules|opencode\.jsonc?|\.honorrc\.json)$|\.mdc$|(^|/)\.claude/rules/|(^|/)\.cursor/rules/|(^|/)\.codex/config\.toml$'

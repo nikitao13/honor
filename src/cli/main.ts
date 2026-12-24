@@ -7,9 +7,10 @@ import { decode } from '../core/text.ts';
 import type { Environment, Scenario, ToolSpec } from '../core/types.ts';
 import { why } from '../core/why.ts';
 import { check } from '../lint/check.ts';
-import { applyIgnores, loadOwnLayout, loadRc, RcError } from '../lint/config.ts';
+import { applyIgnores, loadRc, RcError, tryLoadOwnLayout } from '../lint/config.ts';
 import { specs } from '../specs/index.ts';
 import { budgetJson, budgetText } from '../views/budget.ts';
+import { githubAnnotations, githubStepSummary, sarifJson } from '../views/ci.ts';
 import { checkText, summarise } from '../views/check.ts';
 import { compileText } from '../views/compile.ts';
 import { diff, diffJson, diffText } from '../views/diff.ts';
@@ -25,6 +26,8 @@ export interface Io extends Environment {
   columns?: number | undefined;
   out(text: string): void;
   err(text: string): void;
+  /** Appends Markdown to $GITHUB_STEP_SUMMARY. Only set by a caller that may write there. */
+  writeSummary?(markdown: string): void;
 }
 
 const EXIT = { ok: 0, errors: 1, warnings: 2, noMatch: 3, usage: 64, noInput: 66, internal: 70 } as const;
@@ -66,7 +69,9 @@ Options
                      list or tools; "layout" in ~/.honorrc.json keeps your choice
   --strict           exit 2 when the check has warnings
   --fail-on-dropped  exit 1 on any loss, even one reported as a warning
-  --json             print JSON
+  --format <name>    text (default), json, github or sarif; github and sarif are for the check
+                     github prints workflow annotations and fills $GITHUB_STEP_SUMMARY; sarif prints SARIF 2.1.0
+  --json             print JSON, the same as --format json
   --color auto|always|never
   --ascii            use plain ASCII symbols
   --version, --help
@@ -78,12 +83,15 @@ Exit codes: 0 ok, 1 the check found errors, 2 --strict and the check found warni
 export function main(argv: string[], io: Io): number {
   try {
     const { text, code } = run(argv, io);
-    io.out(io.tty && io.columns && !argv.includes('--json') ? wrap(text, io.columns) : text);
+    io.out(io.tty && io.columns && formatOf(argv) === 'text' ? wrap(text, io.columns) : text);
     return code;
   } catch (error) {
     const code = error instanceof Failure ? error.code : error instanceof RcError ? EXIT.noInput : EXIT.internal;
     const message = error instanceof Error ? error.message : String(error);
-    if (argv.includes('--json')) io.out(json({ schema: 1, exitCode: code, error: message }));
+    const format = formatOf(argv);
+    if (format === 'json') io.out(json({ schema: 1, exitCode: code, error: message }));
+    else if (format === 'github') io.out(`::error title=honor::${message.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')}\n`);
+    else if (format === 'sarif') io.out(json({ ...sarifJson({ diagnostics: [], notes: [], version: pkg.version }), runs: [{ tool: { driver: { name: 'honor', version: pkg.version } }, results: [], invocations: [{ executionSuccessful: false, exitCode: code, toolExecutionNotifications: [{ level: 'error', message: { text: message } }] }] }] }));
     else io.err(`honor: ${code === EXIT.internal ? 'internal error: ' : ''}${message}\n`);
     return code;
   }
@@ -93,9 +101,14 @@ const ok = (text: string) => ({ text, code: EXIT.ok });
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
 function run(argv: string[], given: Io): { text: string; code: number } {
-  const { values, positionals } = parse(argv);
+  const parsed = parse(argv);
+  const { positionals } = parsed;
+  const values = { ...parsed.values };
   if (values.version) return ok(`${pkg.version}\n`);
   if (values.help) return ok(HELP);
+  const format = oneOf('--format', values.format ?? (values.json ? 'json' : 'text'), ['text', 'json', 'github', 'sarif']);
+  if (values.json && values.format !== undefined && values.format !== 'json') throw usage(`--json cannot be combined with --format ${values.format}`);
+  values.json = format === 'json';
 
   const io = { ...given, fs: cachedFs(given.fs) };
   const modes = (['list', 'diff', 'find', 'budget'] as const).filter((m) => values[m] !== undefined);
@@ -104,6 +117,7 @@ function run(argv: string[], given: Io): { text: string; code: number } {
   for (const [flag, owner] of Object.entries(OWN_FLAGS)) {
     if (flag in values && owner !== command) throw usage(`--${flag} only applies to the check, which runs when no other mode is given`);
   }
+  if (command !== 'check' && (format === 'github' || format === 'sarif')) throw usage(`--format ${format} only applies to the check, which runs when no other mode is given`);
   const query = command === 'find' ? values.find! : null;
   if (query !== null && (query.trim() === '' || /[\r\n]/.test(query))) throw usage('--find needs the text to look for, on one line');
   const [target, ...rest] = positionals;
@@ -127,7 +141,11 @@ function run(argv: string[], given: Io): { text: string; code: number } {
     const { kept, ignored, unused } = applyIgnores(found.diagnostics, rc.ignore);
     // An entry can be for a tool or a folder that was left out this time.
     const whole = values.tool === undefined && values.cwd === undefined;
-    const result = { ...found, diagnostics: kept, notes: whole ? [...found.notes, ...unused] : found.notes };
+    // A broken ~/.honorrc.json only changes the layout, so it is a note and never stops the check.
+    const isCi = io.env.CI !== undefined && !['', '0', 'false'].includes(io.env.CI);
+    const skipOwn = io.home === null || format !== 'text' || scenario.scope === 'repo' || isCi || io.home === scenario.root || layout !== null;
+    const own = skipOwn ? { layout: null, note: null } : tryLoadOwnLayout(io.fs, io.home!, LAYOUTS);
+    const result = { ...found, diagnostics: kept, notes: [...(whole ? [...found.notes, ...unused] : found.notes), ...(own.note === null ? [] : [own.note])] };
     const summary = summarise(kept, ignored);
     const code = summary.errors > 0 || (values['fail-on-dropped'] && kept.some((d) => d.loss)) ? EXIT.errors : values.strict && summary.warnings > 0 ? EXIT.warnings : EXIT.ok;
     const { launchDirs, diagnostics, notes } = result;
@@ -139,9 +157,12 @@ function run(argv: string[], given: Io): { text: string; code: number } {
         return null;
       }
     };
-    // The repo can be the home folder, and then its file holds more than a layout.
-    const own = () => (io.home === null || values.json || io.home === scenario.root ? null : loadOwnLayout(io.fs, io.home, LAYOUTS));
-    const shape = layout ?? own() ?? rc.layout ?? 'table';
+    const shape = layout ?? own.layout ?? rc.layout ?? 'table';
+    if (format === 'github') {
+      if (io.env.GITHUB_STEP_SUMMARY) io.writeSummary?.(githubStepSummary({ repo: repoName, scope: scenario.scope, tools: chosen.length, diagnostics, notes, ignored }));
+      return { code, text: githubAnnotations(diagnostics, notes) };
+    }
+    if (format === 'sarif') return { code, text: json(sarifJson({ diagnostics, notes, version: pkg.version })) };
     const text = values.json
       ? print(code, { scope: scenario.scope, tools: chosen.map((s) => s.id), launchDirs, summary, diagnostics, notes, ...summaryJson(found.atStart, absolute) })
       : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored, loads: summaryText(found.atStart, absolute, content, style, shape as Layout, io.tty ? io.columns : undefined) }, repoName, style);
@@ -173,7 +194,7 @@ function parse(argv: string[]) {
     return parseArgs({
       args: argv,
       allowPositionals: true,
-      options: { tool: text, diff: text, find: text, list: flag, budget: flag, cwd: text, root: text, scope: text, color: text, layout: text, json: flag, ascii: flag, strict: flag, 'fail-on-dropped': flag, version: flag, help: { ...flag, short: 'h' } },
+      options: { tool: text, diff: text, find: text, list: flag, budget: flag, cwd: text, root: text, scope: text, color: text, layout: text, json: flag, format: text, ascii: flag, strict: flag, 'fail-on-dropped': flag, version: flag, help: { ...flag, short: 'h' } },
     });
   } catch (error) {
     throw usage((error as Error).message);
@@ -242,4 +263,11 @@ function findScenario(io: Io, given: { root?: string; cwd?: string; scope?: stri
     if (isOutside(relative(root, scenario.target))) throw usage(`${given.target} is outside the repo root`);
   }
   return scenario;
+}
+
+function formatOf(argv: string[]): 'text' | 'json' | 'github' | 'sarif' {
+  const at = argv.findIndex((a) => a === '--format' || a.startsWith('--format='));
+  const given = at < 0 ? undefined : argv[at]!.includes('=') ? argv[at]!.slice(9) : argv[at + 1];
+  if (given === 'json' || given === 'github' || given === 'sarif') return given;
+  return given === undefined && argv.includes('--json') ? 'json' : 'text';
 }

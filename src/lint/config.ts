@@ -49,19 +49,36 @@ function layoutOf({ layout = null }: Record<string, unknown>, layouts: readonly 
   return layout as string | null;
 }
 
+function schemaOf(value: Record<string, unknown>, file?: string): void {
+  if (value.$schema === undefined) return;
+  if (typeof value.$schema !== 'string' || value.$schema.trim() === '') throw new RcError('$schema must be a non-empty string', file);
+}
+
+/** Like loadOwnLayout, but a broken personal file only costs the layout, with a note saying why. */
+export function tryLoadOwnLayout(fs: ReadOnlyFs, home: string, layouts: readonly string[]): { layout: string | null; note: string | null } {
+  try {
+    return { layout: loadOwnLayout(fs, home, layouts), note: null };
+  } catch (error) {
+    if (error instanceof RcError) return { layout: null, note: `${error.message}; using default layout` };
+    throw error;
+  }
+}
+
 /** The user's own settings. They can only change how results look, so that a check finds the same on every machine. */
 export function loadOwnLayout(fs: ReadOnlyFs, home: string, layouts: readonly string[]): string | null {
   const file = `~/${RC}`;
   const value = readRc(fs, home, file);
   if (value === null) return null;
-  onlyKeys(value, ['layout'], '', file);
+  onlyKeys(value, ['$schema', 'layout'], '', file);
+  schemaOf(value, file);
   return layoutOf(value, layouts, file);
 }
 
 export function loadRc(fs: ReadOnlyFs, root: string, toolIds: string[], layouts: readonly string[]): Rc {
   const value = readRc(fs, root);
   if (value === null) return { tools: null, ignore: [], layout: null };
-  onlyKeys(value, ['tools', 'ignore', 'layout'], '');
+  onlyKeys(value, ['$schema', 'tools', 'ignore', 'layout'], '');
+  schemaOf(value);
 
   const { tools = null, ignore = [] } = value;
   if (tools !== null) {

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "honor settings",
+  "description": "Settings for .honorrc.json",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string", "minLength": 1 },
+    "tools": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["claude", "codex", "cursor", "opencode", "pi"] }
+    },
+    "layout": { "enum": ["table", "list", "tools"] },
+    "ignore": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rule", "reason"],
+        "properties": {
+          "rule": {
+            "enum": ["HN101", "HN102", "HN103", "HN104", "HN201", "HN202", "HN203", "HN204", "HN205", "HN301", "HN302", "HN303", "HN304", "HN305", "HN306", "HN401", "HN402", "HN403", "HN404", "HN405", "HN501", "HN502", "HN901"]
+          },
+          "path": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1, "pattern": "\\S" }
+        }
+      }
+    }
+  }
+}

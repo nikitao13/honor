@@ -1,0 +1,89 @@
+name: honor
+description: Check which agent instructions each coding tool really loads, and report lost ones.
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  root:
+    description: Repo root, relative to the workspace.
+    default: .
+  cwd:
+    description: Folder the agent is started in (default is the repo root).
+    default: ''
+  tool:
+    description: Comma-separated tools to check (default is all).
+    default: ''
+  scope:
+    description: repo or all.
+    default: repo
+  strict:
+    description: Fail when the check has warnings.
+    default: 'false'
+  fail-on-dropped:
+    description: Fail on any loss, even one reported as a warning.
+    default: 'false'
+  format:
+    description: github (annotations and job summary), sarif, json or text.
+    default: github
+  node-version:
+    description: Node.js version used to run honor (22 or newer).
+    default: '24'
+
+outputs:
+  exit-code:
+    description: Exit code of honor.
+    value: ${{ steps.honor.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+    - name: Build honor
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        # dist/ is not committed, so a checkout of the action has to build it once.
+        if [ ! -f dist/honor.mjs ]; then
+          npm ci --ignore-scripts
+          npm run build
+        fi
+    - name: Run honor
+      id: honor
+      shell: bash
+      env:
+        HONOR_ROOT: ${{ inputs.root }}
+        HONOR_CWD: ${{ inputs.cwd }}
+        HONOR_TOOL: ${{ inputs.tool }}
+        HONOR_SCOPE: ${{ inputs.scope }}
+        HONOR_STRICT: ${{ inputs.strict }}
+        HONOR_FAIL_ON_DROPPED: ${{ inputs.fail-on-dropped }}
+        HONOR_FORMAT: ${{ inputs.format }}
+      run: |
+        args=(--root "$HONOR_ROOT" --scope "$HONOR_SCOPE" --format "$HONOR_FORMAT")
+        [ -n "$HONOR_CWD" ] && args+=(--cwd "$HONOR_CWD")
+        [ -n "$HONOR_TOOL" ] && args+=(--tool "$HONOR_TOOL")
+        [ "$HONOR_STRICT" = "true" ] && args+=(--strict)
+        [ "$HONOR_FAIL_ON_DROPPED" = "true" ] && args+=(--fail-on-dropped)
+        set +e
+        node "${{ github.action_path }}/dist/honor.mjs" "${args[@]}"
+        code=$?
+        set -e
+        if [ "$HONOR_FORMAT" = "github" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          summary_args=(--root "$HONOR_ROOT" --scope "$HONOR_SCOPE" --color never --ascii)
+          [ -n "$HONOR_CWD" ] && summary_args+=(--cwd "$HONOR_CWD")
+          [ -n "$HONOR_TOOL" ] && summary_args+=(--tool "$HONOR_TOOL")
+          [ "$HONOR_STRICT" = "true" ] && summary_args+=(--strict)
+          [ "$HONOR_FAIL_ON_DROPPED" = "true" ] && summary_args+=(--fail-on-dropped)
+          {
+            echo "## honor"
+            echo ""
+            echo '```text'
+            node "${{ github.action_path }}/dist/honor.mjs" "${summary_args[@]}" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        exit "$code"

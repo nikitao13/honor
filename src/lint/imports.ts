@@ -1,6 +1,9 @@
+import { frontmatterEnd } from '../core/frontmatter.ts';
+import { findImports } from '../core/markdown.ts';
 import { byCodeUnit, join, parent } from '../core/paths.ts';
+import { lineFinder } from '../core/text.ts';
 import type { ContextUnit } from '../core/types.ts';
-import { factsOf, inRepo, onDisk, type Ref, refsIn, slotOf } from './read.ts';
+import { factsOf, inRepo, onDisk, type Ref, refsIn, slotOf, textAt } from './read.ts';
 import type { Finding, Repo, Run } from './types.ts';
 
 const DOCUMENT = /\.(?:md|mdx|mdc|markdown|txt|rst|adoc|asciidoc)$/i;
@@ -37,13 +40,45 @@ export function imports(repo: Repo): Finding[] {
   const found = repo.runs.flatMap((run) => (run.spec.imports
     ? run.result.units.flatMap((unit) => forImport(repo, run, unit, writtenAt))
     : run.result.units.flatMap((unit) => notExpanded(repo, run, unit, refs))));
-  return [...found, ...cycles(repo)];
+  return [...found, ...backslashes(repo), ...cycles(repo)];
+}
+
+/** `@docs\guide.md` is skipped without a word, so it needs its own finding. */
+function backslashes(repo: Repo): Finding[] {
+  const seen = new Set<string>();
+  return repo.runs.flatMap((run): Finding[] => {
+    if (!run.spec.imports) return [];
+    return run.result.units.flatMap((unit): Finding[] => {
+      if (unit.status === 'DROPPED' || !slotOf(run.spec, unit)?.imports) return [];
+      const absolute = onDisk(repo, run, unit.path);
+      const text = textAt(repo, absolute);
+      if (text === null) return [];
+      const body = frontmatterEnd(text);
+      const lineOf = lineFinder(text);
+      const rest = text.slice(body);
+      // The reference ends at the first backslash, so what findImports returns is only the part before it.
+      return findImports(rest).flatMap(({ offset }): Finding[] => {
+        const path = /^@?((?:[^\s\\]|\\ )*\\(?! )\S*)/.exec(rest.slice(offset))?.[1];
+        if (path === undefined) return [];
+        const line = lineOf(body + offset);
+        const key = `${run.spec.id}:${unit.path}:${line}:${path}`;
+        if (seen.has(key)) return [];
+        seen.add(key);
+        return [{
+          rule: 'HN201', tool: run.spec.id, path: unit.path, line, key, launchDir: run.launchDir, loss: true, severity: 'warning',
+          facts: factsOf(run.spec, [run.spec.imports!.facts.load]),
+          message: `@${path} is written with a backslash, so it is skipped silently`,
+          next: `write it with forward slashes: @${path.replaceAll('\\', '/')}`,
+        }];
+      });
+    });
+  });
 }
 
 function forImport(repo: Repo, run: Run, unit: ContextUnit, writtenAt: (absolute: string, line: number, to: string) => string | undefined): Finding[] {
   const { spec, launchDir, result } = run;
   const { code, params } = unit.reason;
-  if (!unit.importedFrom || !['missing', 'too-deep', 'needs-approval'].includes(code)) return [];
+  if (!unit.importedFrom || !['missing', 'too-deep', 'file-type', 'needs-approval'].includes(code)) return [];
   const { path, line } = unit.importedFrom;
   const target = onDisk(repo, run, unit.path);
   const from = onDisk(repo, run, path);
@@ -63,6 +98,15 @@ function forImport(repo: Repo, run: Run, unit: ContextUnit, writtenAt: (absolute
   if (code === 'missing') {
     if (unsure) return [{ ...base, ...unsure, rule: 'HN201', message: `${written} does not exist, so nothing loads if it is meant as an import` }];
     return [{ ...base, rule: 'HN201', loss: true, message: `${written} does not exist, and it is skipped silently`, next: 'create the file or remove the import' }];
+  }
+  if (code === 'file-type') {
+    // Left out on purpose and not a loss, as in compile: HN205, not HN201.
+    return [{
+      ...base, rule: 'HN205',
+      message: `${written} ends in .${params.ending}, which ${spec.name} does not load as an import, so it stays literal text`,
+      next: 'import a text file instead, or remove the import',
+      ...unsure,
+    }];
   }
   if (code === 'too-deep') {
     return [{

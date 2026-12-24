@@ -361,17 +361,17 @@ ${end}`);
       expect(pick({ layout: 'list' }, { layout: 'tools' })).toBe(tools);
       expect(pick({ layout: 'list' }, { layout: 'tools' }, ['--layout', 'table'])).toBe(table);
     });
-    test('counts for the repo scope too', () => {
+    test('is skipped for repo scope so personal preferences do not affect repo checks', () => {
       const home = { '.honorrc.json': '{"layout":"list"}' };
       const files = { 'AGENTS.md': 'A\n', 'CLAUDE.md': 'C\n' };
-      expect(run({ files, home })).toContain('All but Claude load');
+      expect(run({ files, home })).not.toContain('All but Claude load');
     });
     test('in the home folder can only be the layout, so that results stay the same on every machine', () => {
-      expect(pick(null, { tools: ['claude'] })).toContain('~/.honorrc.json: unknown key "tools"; allowed: layout');
+      expect(pick(null, { tools: ['claude'] })).toContain('~/.honorrc.json: unknown key "tools"; allowed: $schema, layout; using default layout');
     });
-    test('that is wrong stops the check and names the file', () => {
+    test('that is wrong stops the check for repo config and warns for home config', () => {
       expect(pick({ layout: 'grid' }, null)).toBe('honor: .honorrc.json: unknown layout "grid"; available: table, list, tools\n');
-      expect(pick(null, { layout: 1 })).toBe('honor: ~/.honorrc.json: unknown layout 1; available: table, list, tools\n');
+      expect(pick(null, { layout: 1 })).toContain('note: ~/.honorrc.json: unknown layout 1; available: table, list, tools; using default layout');
       expect(run(c, ['--layout', 'grid'])).toBe('honor: --layout must be table, list, tools; got grid\n');
       expect(run(c, ['--list', '--layout', 'list'])).toContain('--layout only applies to the check');
     });

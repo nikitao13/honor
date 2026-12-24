@@ -1,6 +1,7 @@
 import ignore from 'ignore';
 import { patternEntries, readFrontmatter } from '../core/frontmatter.ts';
 import { factsOf, onDisk, slotOf, textAt } from './read.ts';
+import type { Slot } from '../core/types.ts';
 import type { Finding, Repo, Run } from './types.ts';
 
 /** Paths are matched without a leading `./`, and files above the folder never match. */
@@ -16,7 +17,7 @@ export function patterns(repo: Repo): Finding[] {
     const inside = `/${unit.path}`.lastIndexOf(`/${slot.folder.path}/`);
     if (inside < 0 || done.has(`${spec.id}\n${unit.path}`)) return [];
     done.add(`${spec.id}\n${unit.path}`);
-    return inRule(repo, run, unit.path, inside === 0 ? '' : unit.path.slice(0, inside - 1));
+    return inRule(repo, run, slot, unit.path, inside === 0 ? '' : unit.path.slice(0, inside - 1));
   }));
   return [...listed(repo), ...inRules];
 }
@@ -38,9 +39,9 @@ function listed(repo: Repo): Finding[] {
   });
 }
 
-function inRule(repo: Repo, run: Run, path: string, base: string): Finding[] {
+function inRule(repo: Repo, run: Run, slot: Slot, path: string, base: string): Finding[] {
   const { spec } = run;
-  const { key, lookalikes, fact, gate } = spec.slots.find((s) => s.patterns)!.patterns!;
+  const { key, lookalikes, fact, gate } = slot.patterns!;
   const text = textAt(repo, onDisk(repo, run, path));
   if (text === null) return [];
   const head = text.split('\n');
@@ -56,6 +57,15 @@ function inRule(repo: Repo, run: Run, path: string, base: string): Finding[] {
     return [{
       ...about, rule: 'HN302', line: 1, message: `the frontmatter cannot be parsed, ${never ?? `so ${spec.name} always loads this rule`}`,
       next: 'fix the YAML between the --- lines',
+    }];
+  }
+  const quoted = gate ? fields[gate.key] : undefined;
+  if (gate && typeof quoted === 'string' && /^(?:true|false)$/i.test(quoted.trim())) {
+    const word = quoted.trim().toLowerCase();
+    return [{
+      ...about, rule: 'HN305', line: lineOf(`${gate.key}:`), facts: factsOf(spec, [gate.fact]),
+      message: `${gate.key}: "${quoted}" is quoted, so it is the text ${word} and not a YAML boolean; ${spec.name} does not treat it as ${word}`,
+      next: `remove the quotes around ${word}`,
     }];
   }
   if (gate && fields[gate.key] === true) {
