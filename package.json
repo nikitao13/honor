@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Shows which agent instructions each coding tool really loads, and what gets silently lost.",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "honor": "dist/honor.mjs"

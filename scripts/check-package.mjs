@@ -19,7 +19,7 @@ try {
   const packed = JSON.parse(run(`npm pack --json --pack-destination "${work}"`));
   const [{ filename, files, size }] = Array.isArray(packed) ? packed : Object.values(packed);
   const paths = files.map((f) => f.path).sort();
-  same('files in the package', paths.filter((p) => !/^LICEN[CS]E/.test(p)), ['README.md', 'dist/honor.mjs', 'package.json']);
+  same('files in the package', paths, ['LICENSE', 'README.md', 'dist/THIRD_PARTY_LICENSES.txt', 'dist/honor.mjs', 'package.json']);
 
   const app = join(work, 'app');
   mkdirSync(app);
