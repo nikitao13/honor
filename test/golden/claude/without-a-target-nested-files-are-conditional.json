@@ -73,8 +73,15 @@
       "segments": [
         {
           "start": 0,
-          "end": 24,
+          "end": 22,
           "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 22,
+          "end": 24,
+          "startLine": 4,
           "endLine": 4,
           "fate": "unloaded"
         }

@@ -345,8 +345,15 @@
       "segments": [
         {
           "start": 0,
-          "end": 29,
+          "end": 24,
           "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 24,
+          "end": 29,
+          "startLine": 4,
           "endLine": 4,
           "fate": "unloaded"
         }
