@@ -3,6 +3,7 @@ import { readFrontmatter } from '../src/core/frontmatter.ts';
 import { findImports } from '../src/core/markdown.ts';
 import { check } from '../src/lint/check.ts';
 import { claude } from '../src/specs/claude.ts';
+import { onlyPoints } from '../src/views/summary.ts';
 import { inMemory } from './harness.ts';
 
 const GROWTH = 8;
@@ -56,4 +57,11 @@ test('a comment in a file with thousands of CRLF lines', () => {
   const found = (lines: number) => checkFile(`<!-- x -->\r\n${'word\r\n'.repeat(lines)}@none.md\r\n`);
   expect(found(1000).map((d) => `${d.rule} ${d.line}`)).toEqual(['HN201 1002']);
   expectSteadyGrowth(2500, found);
+}, 60_000);
+
+test('a line of many @ signs in a file that may only point to others', () => {
+  const points = (signs: number) => onlyPoints(`${'@a'.repeat(signs)} x`);
+  expect(points(2)).toBe(false);
+  expect(onlyPoints('# Rules\r\n\r\n@a.md @b.md\r\n')).toBe(true);
+  expectSteadyGrowth(3, points);
 }, 60_000);

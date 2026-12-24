@@ -1,0 +1,109 @@
+{
+  "tool": {
+    "id": "cursor",
+    "name": "Cursor",
+    "verifiedVersion": "3.36.4"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "agents-md:a/AGENTS.md",
+      "path": "a/AGENTS.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "on-read",
+        "kind": "conditional",
+        "params": {
+          "dir": "a"
+        },
+        "facts": [
+          "on-read"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ]
+    },
+    {
+      "id": "agents-md:b/AGENTS.md",
+      "path": "b/AGENTS.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "on-read",
+        "kind": "conditional",
+        "params": {
+          "dir": "b"
+        },
+        "facts": [
+          "on-read"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 4,
+      "estTokens": 2
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "user rules and team rules, which are set in the app or a dashboard",
+    "the setting that leaves out CLAUDE.md files (\"Include Third-Party Plugins, Skills, and Other Configs\"), and files that .cursorignore lists",
+    "plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads",
+    "the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model"
+  ],
+  "assumptions": []
+}

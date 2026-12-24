@@ -32,8 +32,8 @@ export function checkText({ diagnostics, notes, launchDirs, specs, scope, ignore
   const hidden = ignored > 0 ? `   ${count(ignored)} ignored` : '';
 
   if (diagnostics.length === 0) {
-    const tick = paint(style, 'good', `${style.ascii ? '+' : '✔'} No problems${loads.differ ? ',' : '.'}`);
-    lines.push(`${tick} ${loads.differ ? 'but the tools load different files.' : loads.title}`);
+    const tick = paint(style, 'good', style.ascii ? '+' : '✔');
+    lines.push(`${tick} ${paint(style, 'bold', 'No problems')}  ${paint(style, 'dim', style.ascii ? '-' : '·')}  ${loads.differ ? paint(style, 'warn', loads.title) : loads.title}`);
   } else {
     lines.push(clean(`${repoName}   ${plural(specs.length, 'tool')}   scope: ${scope}`), '');
     lines.push(`${mark('error', ` ${plural(total.errors, 'error')}`)}  ${mark('warning', ` ${plural(total.warnings, 'warning')}`)}  ${mark('info', ` ${count(total.info)} info`)}${hidden}`);
@@ -70,14 +70,14 @@ export function checkText({ diagnostics, notes, launchDirs, specs, scope, ignore
     if (more > 0) lines.push(`${mark('info')} ${rule} ${count(more)} more; --json lists them all`);
   }
 
-  if (diagnostics.length > 0) lines.push('', paint(style, 'bold', loads.title));
+  if (diagnostics.length > 0) lines.push('', paint(style, loads.differ ? 'warn' : 'bold', loads.title));
   lines.push(...loads.lines, '');
   for (const note of notes) lines.push(`note: ${clean(note)}`);
   if (diagnostics.length === 0 && ignored > 0) lines.push(`${plural(ignored, 'finding')} ignored by .honorrc.json`);
   const [start, ...others] = launchDirs;
-  if (start !== '.') lines.push(`This is for a tool started in ${clean(start!)}/`);
-  else if (others.length > 0) lines.push(`Problems were looked for from ${plural(launchDirs.length, 'folder')}. The files above are for a tool started in the repo root.`);
-  if (scope === 'repo') lines.push('Your personal files are left out; honor --scope all adds them.');
-  lines.push('honor --list explains every file, and names what honor cannot see.');
+  if (start !== '.') lines.push(paint(style, 'dim', `  This is for a tool started in ${clean(start!)}/`));
+  else if (others.length > 0) lines.push(paint(style, 'dim', `  Problems were looked for from ${plural(launchDirs.length, 'folder')}. The files above are for a tool started in the repo root.`));
+  if (scope === 'repo') lines.push(paint(style, 'dim', '  Your personal files are left out; honor --scope all adds them.'));
+  lines.push(paint(style, 'dim', '  honor --list shows every file and why'));
   return `${lines.join('\n')}\n`;
 }

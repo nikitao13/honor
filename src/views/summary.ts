@@ -1,14 +1,23 @@
+import { findImports } from '../core/markdown.ts';
 import type { Compiled } from '../core/why.ts';
 import type { ContextUnit } from '../core/types.ts';
 import { budgetJson } from './budget.ts';
 import { symbol, tone } from './compile.ts';
-import { count, paint, plural, safe, type Style, tokens } from './style.ts';
+import { count, paint, plural, safe, type Style, type Tone, tokens } from './style.ts';
 
 const MOST_ROWS = 10;
 /** With more files than this that every tool loads, the table counts them, so that what differs stays in view. */
 const MOST_SHARED = 3;
-const MOST_COPIES = 3;
-const GAP = '  ';
+/** The row for one tool names this many files that it loads, and as many that it misses. */
+const MOST_NAMES = 4;
+const GAP = '   ';
+const BAR = 16;
+/** Below this width a bar would leave no room for the names of files. */
+const ROOM_FOR_BAR = 70;
+const WIDEST = 100;
+
+export const LAYOUTS = ['table', 'list', 'tools'] as const;
+export type Layout = (typeof LAYOUTS)[number];
 
 type Absolute = (of: Compiled, path: string) => string;
 /** What a file says, or null when it cannot be read. */
@@ -18,6 +27,8 @@ interface FileRow {
   units: Map<string, ContextUnit>;
   /** Other files with the same text, which other tools load. */
   copies: string[];
+  /** Where the files on this row are on disk. */
+  keys: string[];
 }
 export interface Difference { path: string; loadedBy: string[]; notLoadedBy: string[] }
 
@@ -29,7 +40,7 @@ function fileRows(results: Compiled[], absolute: Absolute): FileRow[] {
   for (const compiled of results) {
     for (const unit of compiled.result.units) {
       const key = absolute(compiled, unit.path);
-      const file = files.get(key) ?? { path: unit.path, units: new Map(), copies: [] };
+      const file = files.get(key) ?? { path: unit.path, units: new Map(), copies: [], keys: [key] };
       file.units.set(compiled.spec.id, unit);
       files.set(key, file);
     }
@@ -70,6 +81,7 @@ function joinCopies(files: FileRow[], results: Compiled[], content: Content): Fi
     if (row) {
       for (const { spec } of loadedBy) row.units.set(spec.id, file.units.get(spec.id)!);
       row.copies.push(file.path);
+      row.keys.push(...file.keys);
       continue;
     }
     out.push(file);
@@ -78,11 +90,40 @@ function joinCopies(files: FileRow[], results: Compiled[], content: Content): Fi
   return out;
 }
 
-const copiesLine = ({ copies }: { copies: string[] }, style: Style): string[] => {
-  if (copies.length === 0) return [];
-  const rest = copies.length - MOST_COPIES;
-  return [paint(style, 'dim', `    same text: ${copies.slice(0, MOST_COPIES).map((c) => safe(style, c)).join(', ')}${rest > 0 ? ` and ${count(rest)} more` : ''}`)];
-};
+/** Whether a file holds nothing but headings and imports, so that a tool which has what it imports misses nothing. */
+export const onlyPoints = (text: string): boolean =>
+  text.split('\n').map((line) => line.trim()).every((line) => line === '' || /^#{1,6}\s/.test(line) || line.split(/\s+/).every((word) => word.startsWith('@')));
+
+/**
+ * Takes out files that only point to others, such as a CLAUDE.md that says `@AGENTS.md`, so that only what
+ * they lead to is shown. A file stays when a tool reads it and does not get everything it points to, because then that is a real gap.
+ */
+function foldPointers(files: FileRow[], results: Compiled[], absolute: Absolute, content: Content): FileRow[] {
+  const rows = [...files];
+  for (const file of files) {
+    const readers = results.filter((r) => loads(file.units.get(r.spec.id)));
+    const text = content(readers[0]!, file.path);
+    if (text === null || file.copies.length > 0 || !onlyPoints(text)) continue;
+    const wanted = new Set(findImports(text).map((i) => i.path)).size;
+    const targets = new Set<FileRow>();
+    const reached = new Set<string>();
+    for (const reader of readers) {
+      const from = file.units.get(reader.spec.id)!.path;
+      for (const unit of reader.result.units) {
+        if (unit.importedFrom?.path !== from || !loads(unit)) continue;
+        const key = absolute(reader, unit.path);
+        const row = rows.find((other) => other !== file && other.keys.includes(key));
+        if (!row) continue;
+        reached.add(key);
+        targets.add(row);
+      }
+    }
+    const complete = wanted > 0 && reached.size === wanted
+      && [...targets].every(({ units }) => readers.every((r) => loads(units.get(r.spec.id))));
+    if (complete) rows.splice(rows.indexOf(file), 1);
+  }
+  return rows;
+}
 
 const shortName = ({ spec }: Compiled): string => spec.short;
 
@@ -97,12 +138,22 @@ export interface Summary {
   lines: string[];
 }
 
+/** The gap in one sentence: which tool misses files, or how many files are not everywhere. */
+function gap(partial: FileRow[], results: Compiled[]): string {
+  const missing = results.map((r) => ({ name: shortName(r), files: partial.filter(({ units }) => !loads(units.get(r.spec.id))).length })).filter(({ files }) => files > 0);
+  if (missing.length === 1) return `${missing[0]!.name} misses ${plural(missing[0]!.files, 'file')}`;
+  if (missing.length === 2 && results.length > 2) return `${missing[0]!.name} and ${missing[1]!.name} miss files`;
+  return `${plural(partial.length, 'file')} ${partial.length === 1 ? 'does' : 'do'} not load in every tool`;
+}
+
 /** `columns` is the width of the terminal, if there is one. */
-export function summaryText(results: Compiled[], absolute: Absolute, content: Content, style: Style, columns = Infinity): Summary {
+export function summaryText(results: Compiled[], absolute: Absolute, content: Content, style: Style, layout: Layout, columns = Infinity): Summary {
   const rows = fileRows(results, absolute);
   const found = rows.filter(({ units }) => results.some((r) => loads(units.get(r.spec.id))));
   const waiting = rows.filter((row) => !found.includes(row) && [...row.units.values()].some((u) => u.status === 'CONDITIONAL')).length;
-  const loaded = joinCopies(found, results, content);
+  const joined = joinCopies(found, results, content);
+  // With one tool there is no gap to explain, so every file it loads is shown.
+  const loaded = results.length === 1 ? joined : foldPointers(joined, results, absolute, content);
   const shared = loaded.filter(({ units }) => results.every((r) => loads(units.get(r.spec.id))));
   const partial = loaded.filter((row) => !shared.includes(row));
   const one = results.length === 1 ? shortName(results[0]!) : null;
@@ -112,86 +163,206 @@ export function summaryText(results: Compiled[], absolute: Absolute, content: Co
   ];
 
   if (loaded.length === 0) {
-    if (waiting === 0) return { title: 'No instruction files found.', differ: false, lines: [] };
-    return { title: one ? `${one} loads no files at the start.` : 'No tool loads a file at the start.', differ: false, lines: more };
+    if (waiting === 0) return { title: 'No instruction files found', differ: false, lines: [] };
+    return { title: one ? `${one} loads no files at the start` : 'No tool loads a file at the start', differ: false, lines: more };
   }
 
   const even = partial.length === 0 && shared.every(({ units }) =>
     [...units.values()].every((u) => u.status === 'LOADED') && alike([...units.values()].map((u) => u.loaded.estTokens)));
   if (one || even) {
-    const title = one ? `${one} loads ${plural(loaded.length, 'file')}.` : `${all} load the same instructions.`;
-    return { title, differ: false, lines: ['', ...fileList(loaded, results, style), ...more] };
+    const title = one ? `${one} loads ${plural(loaded.length, 'file')}` : `${all} load the same instructions`;
+    return { title, differ: false, lines: ['', ...fileList(loaded, results, style, columns), ...more] };
   }
-  const title = partial.length > 0 ? 'The tools load different files.' : `${all} load the same files, but not the same amount.`;
-  const table = fileTable(shared, partial, results, style);
-  const fits = table.width <= columns;
-  return { title, differ: partial.length > 0, lines: ['', ...(fits ? table.lines : stacked(shared, partial, results, style)), ...more] };
+  const title = partial.length > 0 ? gap(partial, results) : `${all} load the same files, but not the same amount`;
+  const picked = pickRows(shared, partial, style);
+  const lines = layout === 'tools' ? toolRows(shared, partial, results, style, columns)
+    : (layout === 'table' ? fileTable(picked, results, style, columns) : null) ?? groupedList(picked, results, style, columns);
+  return { title, differ: partial.length > 0, lines: ['', ...lines, ...more] };
 }
 
-const cutNote = (rows: FileRow[]): boolean => rows.some(({ units }) => [...units.values()].some((u) => u.status === 'TRUNCATED'));
+const isCut = ({ units }: FileRow): boolean => [...units.values()].some((u) => u.status === 'TRUNCATED');
+const sizeOf = ({ units }: FileRow): number => Math.max(...[...units.values()].map((u) => u.loaded.estTokens));
+const cutMark = (style: Style): string => paint(style, 'warn', `${symbol('TRUNCATED', style)} cut short`);
+const miss = (style: Style): string => (style.ascii ? '-' : '○');
+const moreFiles = (hidden: number, style: Style): string[] => (hidden > 0 ? [paint(style, 'dim', `  ${count(hidden)} more; honor --json lists them all`)] : []);
+const totalsOf = (results: Compiled[]): number[] => results.map((r) => r.result.totals.always.estTokens);
+
+/** A name, with how many other files have the same text. `width` is what it takes up on screen. */
+function label(path: string, { copies }: FileRow, style: Style): { width: number; text: string } {
+  const extra = copies.length > 0 ? ` +${plural(copies.length, 'copy').replace(/copys$/, 'copies')}` : '';
+  return { width: path.length + extra.length, text: path + (extra && paint(style, 'dim', extra)) };
+}
+
+/** Names, numbers and marks in three columns. The word after the numbers goes when there is no room for it. */
+function sizeLines(rows: { name: { width: number; text: string }; size: string; cut: boolean }[], indent: string, style: Style, columns: number): string[] {
+  const [name, size] = [Math.max(...rows.map((r) => r.name.width)), Math.max(...rows.map((r) => r.size.length))];
+  const unit = indent.length + name + 2 + size + ' tokens'.length > columns ? '' : ' tokens';
+  return rows.map((r) => `${indent}${r.name.text}${' '.repeat(name - r.name.width)}  ${paint(style, 'dim', `${r.size.padStart(size)}${unit}`)}${r.cut ? `  ${cutMark(style)}` : ''}`);
+}
 
 /** Each file with its size, for one tool or for tools that all load the same. */
-function fileList(files: FileRow[], results: Compiled[], style: Style): string[] {
+function fileList(files: FileRow[], results: Compiled[], style: Style, columns: number): string[] {
   const shown = files.slice(0, MOST_ROWS);
-  const size = ({ units }: FileRow): number => Math.max(...[...units.values()].map((u) => u.loaded.estTokens));
-  const cut = ({ units }: FileRow): string => ([...units.values()].some((u) => u.status === 'TRUNCATED') ? `${GAP}${paint(style, 'warn', `${symbol('TRUNCATED', style)} cut short`)}` : '');
-  const total = Math.max(...results.map((r) => r.result.totals.always.estTokens));
-  const rows = shown.map((row): [string, string, string] => [safe(style, row.path), tokens(size(row)), cut(row)]);
-  const hidden = files.length - shown.length;
-  if (files.length > 1) rows.push(['Total', tokens(total), '']);
-  const [path, number] = [Math.max(...rows.map((r) => r[0].length)), Math.max(...rows.map((r) => r[1].length))];
-  const lines = rows.flatMap(([name, tok, note], i) => [`  ${name.padEnd(path)}   ${tok.padStart(number)} tokens${note}`, ...(shown[i] ? copiesLine(shown[i], style) : [])]);
-  if (hidden > 0) lines.splice(-1, 0, `  ${count(hidden)} more; honor --json lists them all`);
+  const totals = totalsOf(results);
+  const rows = shown.map((row) => ({ name: label(safe(style, row.path), row, style), size: tokens(sizeOf(row)), cut: isCut(row) }));
+  if (files.length > 1) {
+    const text = alike(totals) ? 'Total' : 'Total, at most';
+    rows.push({ name: { width: text.length, text }, size: tokens(Math.max(...totals)), cut: false });
+  }
+  const lines = sizeLines(rows, '  ', style, columns);
+  lines.splice(shown.length, 0, ...moreFiles(files.length - shown.length, style));
   return lines;
 }
 
+/** Folders are left out of a name only if it still says which file is meant: not for `AGENTS.md`, nor for two of a name. */
+function shortNames(rows: FileRow[]): Map<FileRow, string> {
+  const last = (path: string): string => path.slice(path.lastIndexOf('/') + 1);
+  const times = (name: string): number => rows.filter(({ path }) => last(path) === name).length;
+  return new Map(rows.map((row) => {
+    const name = last(row.path);
+    const tells = /[a-z]/.test(name.split('.')[0]!) && times(name) === 1;
+    return [row, isPersonal(row) && tells ? name : row.path];
+  }));
+}
+const isPersonal = ({ path }: FileRow): boolean => /^[~$]/.test(path);
+const isOutside = ({ path }: FileRow): boolean => /^(?:\.\.\/|\/|[A-Za-z]:)/.test(path);
+
+interface Picked { shown: FileRow[]; hidden: number; everywhere: number }
+
 /** Rows for a table or a list: what every tool loads first, then what differs. */
-function pickRows(shared: FileRow[], partial: FileRow[], style: Style) {
+function pickRows(shared: FileRow[], partial: FileRow[], style: Style): Picked {
   const together = shared.length > MOST_SHARED && partial.length > 0;
   const files = [...(together ? [] : shared), ...partial];
   const shown = files.slice(0, MOST_ROWS).map((row) => ({ ...row, path: safe(style, row.path) }));
-  if (together) shown.unshift({ path: `${count(shared.length)} files in every tool`, units: shared[0]!.units, copies: [] });
-  return { shown, hidden: files.length - Math.min(files.length, MOST_ROWS) };
+  return { shown, hidden: files.length - shown.length, everywhere: together ? shared.length : 0 };
 }
 
-function fileTable(shared: FileRow[], partial: FileRow[], results: Compiled[], style: Style): { width: number; lines: string[] } {
-  const { shown, hidden } = pickRows(shared, partial, style);
-  const totals = results.map((r) => count(r.result.totals.always.estTokens));
-  const label = 'Tokens, about';
-  const path = Math.max(label.length, ...shown.map((r) => r.path.length));
+/** A row for each file and a column for each tool, or null when the terminal is too narrow for it. */
+function fileTable({ shown, hidden, everywhere }: Picked, results: Compiled[], style: Style, columns: number): string[] | null {
+  const totals = totalsOf(results).map(count);
+  const names = shortNames(shown);
+  const many = `${count(everywhere)} files in every tool`;
+  const first = Math.max('Tokens'.length, everywhere > 0 ? many.length : 0, ...shown.map((row) => label(names.get(row)!, row, style).width));
   const widths = results.map((r, i) => Math.max(shortName(r).length, totals[i]!.length));
-  const line = (name: string, cells: string[]): string => `  ${name.padEnd(path)} ${cells.map((c) => GAP + c).join('')}`.trimEnd();
-  const centred = (text: string, width: number, paintIt = (t: string) => t): string => {
-    const left = Math.floor((width - text.length) / 2);
-    return `${' '.repeat(left)}${paintIt(text)}${' '.repeat(width - text.length - left)}`;
+  const width = first + widths.reduce((sum, w) => sum + GAP.length + w, 0);
+  if (2 + width > columns) return null;
+
+  type Cell = { text: string; look: Tone | null };
+  const line = (name: { width: number; text: string }, cells: Cell[]): string => {
+    let out = `  ${name.text}${' '.repeat(first - name.width)}`;
+    cells.forEach(({ text, look }, i) => {
+      const left = Math.floor((widths[i]! - text.length) / 2);
+      const right = i === cells.length - 1 ? 0 : widths[i]! - text.length - left;
+      out += `${GAP}${' '.repeat(left)}${look ? paint(style, look, text) : text}${' '.repeat(right)}`;
+    });
+    return out;
   };
-  const lines = [
-    paint(style, 'bold', line('', results.map((r, i) => shortName(r).padStart(widths[i]!)))),
-    ...shown.flatMap(({ path: name, units, copies }) => [line(name, results.map((r, i) => {
-      const unit = units.get(r.spec.id);
-      const loaded = loads(unit);
-      return centred(loaded ? symbol(unit!.status, style) : '-', widths[i]!, (t) => paint(style, loaded ? tone(unit!.status, undefined) : 'dim', t));
-    })), ...copiesLine({ copies }, style)]),
-    ...(hidden > 0 ? [`  ${count(hidden)} more; honor --json lists them all`] : []),
+  const plain = (text: string, look: Tone | null = null) => ({ width: text.length, text: look ? paint(style, look, text) : text });
+  const rule = `  ${paint(style, 'dim', (style.ascii ? '-' : '─').repeat(width))}`;
+  const missed = results.map((r) => shown.some(({ units }) => !loads(units.get(r.spec.id))));
+  const groups = ([
+    ['Project', shown.filter((row) => !isPersonal(row) && !isOutside(row))],
+    ['Outside the repo', shown.filter(isOutside)],
+    ['Personal', shown.filter(isPersonal)],
+  ] as [string, FileRow[]][]).filter(([, rows]) => rows.length > 0);
+  const blocks = groups.map(([title, rows]) => [
+    ...(groups.length > 1 ? [`  ${paint(style, 'dim', title)}`] : []),
+    ...rows.map((row) => line(label(names.get(row)!, row, style), results.map((r): Cell => {
+      const unit = row.units.get(r.spec.id);
+      return loads(unit) ? { text: symbol(unit!.status, style), look: tone(unit!.status, undefined) } : { text: miss(style), look: 'warn' };
+    }))),
+  ]);
+  if (everywhere > 0) blocks.unshift([line(plain(many), results.map(() => ({ text: symbol('LOADED', style), look: 'good' })))]);
+  return [
+    line(plain(''), results.map((r, i) => ({ text: shortName(r), look: missed[i] && !missed.every(Boolean) ? 'warn' : 'bold' }))),
+    rule,
+    ...blocks.flatMap((block, i) => (i > 0 ? ['', ...block] : block)),
+    ...moreFiles(hidden, style),
+    rule,
+    line(plain('Tokens', 'dim'), totals.map((text) => ({ text, look: 'dim' }))),
     '',
-    line(label, totals.map((t, i) => t.padStart(widths[i]!))),
-    '',
-    `  ${symbol('LOADED', style)} loads   ${cutNote([...shared, ...partial]) ? `${symbol('TRUNCATED', style)} cut short   ` : ''}- does not load`,
+    paint(style, 'dim', `  ${symbol('LOADED', style)} loads   ${shown.some(isCut) ? `${symbol('TRUNCATED', style)} cut short   ` : ''}${shown.some(({ units }) => results.some((r) => !loads(units.get(r.spec.id)))) ? `${miss(style)} misses` : ''}`.trimEnd()),
   ];
-  return { width: 2 + path + 1 + widths.reduce((sum, w) => sum + GAP.length + w, 0), lines };
 }
 
-/** The same as the table, for a terminal that it does not fit in. */
-function stacked(shared: FileRow[], partial: FileRow[], results: Compiled[], style: Style): string[] {
-  const { shown, hidden } = pickRows(shared, partial, style);
-  const width = Math.max(...results.map((r) => shortName(r).length));
-  const totals = results.map((r) => count(r.result.totals.always.estTokens));
-  const size = Math.max(...totals.map((t) => t.length));
-  const lines = shown.flatMap(({ path, units, copies }) => {
-    const names = (pick: (unit: ContextUnit | undefined) => boolean): string => results.filter((r) => pick(units.get(r.spec.id))).map(shortName).join(', ');
-    const [by, not, cut] = [names(loads), names((u) => !loads(u)), names((u) => u?.status === 'TRUNCATED')];
-    return [`  ${path}`, ...copiesLine({ copies }, style), `    loads in ${by}`, ...(not ? [`    not in ${not}`] : []), ...(cut ? [`    cut short in ${cut}`] : [])];
+const listed = (names: string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]!);
+
+/** Files under the tools that load them. */
+function groupedList({ shown, hidden, everywhere }: Picked, results: Compiled[], style: Style, columns: number): string[] {
+  const heading = (by: Compiled[]): string => {
+    const names = by.map(shortName);
+    const without = results.filter((r) => !by.includes(r)).map(shortName);
+    if (without.length === 0) return paint(style, 'bold', `${results.length === 2 ? 'Both tools' : `All ${results.length} tools`} load`);
+    if (names.length === 1) return paint(style, 'bold', `Only ${names[0]} loads`);
+    if (without.length > 1) return paint(style, 'bold', `${listed(names)} load`);
+    return `${paint(style, 'bold', 'All but ')}${paint(style, 'warn', without[0]!)}${paint(style, 'bold', ' load')}`;
+  };
+  const groups = new Map<string, { by: Compiled[]; rows: FileRow[] }>();
+  if (everywhere > 0) groups.set(results.map((r) => r.spec.id).join(), { by: results, rows: [] });
+  for (const row of shown) {
+    const by = results.filter((r) => loads(row.units.get(r.spec.id)));
+    const key = by.map((r) => r.spec.id).join();
+    const group = groups.get(key) ?? { by, rows: [] };
+    group.rows.push(row);
+    groups.set(key, group);
+  }
+  // One set of columns for all groups, so that the numbers line up.
+  const sizes = sizeLines(shown.map((row) => ({ name: label(row.path, row, style), size: tokens(sizeOf(row)), cut: isCut(row) })), '    ', style, columns);
+  const blocks = [...groups.values()].map(({ by, rows }) => {
+    const mark = by.length === results.length ? paint(style, 'good', symbol('LOADED', style)) : paint(style, 'warn', miss(style));
+    return [`  ${mark} ${heading(by)}`, ...(rows.length === 0 ? [`    ${count(everywhere)} files`] : []), ...rows.map((row) => sizes[shown.indexOf(row)]!)];
   });
-  if (hidden > 0) lines.push(`  ${count(hidden)} more; honor --json lists them all`);
-  return [...lines, '', '  Tokens, about', ...results.map((r, i) => `    ${shortName(r).padEnd(width)}  ${totals[i]!.padStart(size)}`)];
+  const lines = blocks.flatMap((block, i) => (i > 0 ? ['', ...block] : block)).concat(moreFiles(hidden, style));
+  // A file can come out in different sizes, and then one number for it is not enough.
+  const uneven = shown.some(({ units }) => !alike([...units.values()].filter(loads).map((u) => u.loaded.estTokens)));
+  if (!uneven) return lines;
+  const totals = totalsOf(results).map(count);
+  const [name, size] = [Math.max(...results.map((r) => shortName(r).length)), Math.max(...totals.map((t) => t.length))];
+  return [...lines, '', `  ${paint(style, 'dim', 'Tokens in total')}`, ...results.map((r, i) => `    ${shortName(r).padEnd(name)}  ${totals[i]!.padStart(size)}`)];
+}
+
+/** A row for each tool: a bar for how much it loads, then the names of what it loads and misses. */
+function toolRows(shared: FileRow[], partial: FileRow[], results: Compiled[], style: Style, columns: number): string[] {
+  const files = [...shared, ...partial];
+  const names = shortNames(files);
+  const totals = totalsOf(results);
+  const [most, name, size] = [Math.max(...totals, 1), Math.max(...results.map((r) => shortName(r).length)), Math.max(...totals.map((t) => count(t).length))];
+  const wide = columns >= ROOM_FOR_BAR;
+  const [full, empty] = style.ascii ? ['#', '.'] : ['━', '─'];
+  const start = 2 + name + 2 + (wide ? BAR + 2 : 0) + size + 2;
+  const room = Math.min(columns, WIDEST) - start;
+
+  return results.flatMap((r, i) => {
+    const has = files.filter(({ units }) => loads(units.get(r.spec.id)));
+    const lacks = partial.filter((row) => !has.includes(row));
+    const look: Tone = lacks.length > 0 && results.some((other) => partial.every(({ units }) => loads(units.get(other.spec.id)))) ? 'warn' : 'good';
+    const words = (rows: FileRow[], before = ''): string[] => {
+      const parts = rows.slice(0, MOST_NAMES).map((row) => {
+        const cut = row.units.get(r.spec.id)?.status === 'TRUNCATED' ? ` ${symbol('TRUNCATED', style)} cut short` : '';
+        return `${safe(style, names.get(row)!)}${cut}`;
+      });
+      if (rows.length > MOST_NAMES) parts.push(`${count(rows.length - MOST_NAMES)} more`);
+      return parts.map((part, at) => `${at === 0 ? before : ''}${part}${at < parts.length - 1 ? ',' : ''}`);
+    };
+    const pieces = [
+      ...(has.length > 0 ? words(has) : ['nothing']).map((text) => ({ text, look: null as Tone | null, space: 1 })),
+      ...words(lacks, `${miss(style)} misses `).map((text, at) => ({ text, look: 'warn' as Tone, space: at === 0 ? 2 : 1 })),
+    ];
+    const lines: string[] = [];
+    let used = 0;
+    for (const { text, look: colour, space } of pieces) {
+      const shown = colour ? paint(style, colour, text) : text;
+      if (lines.length === 0 || used + space + text.length > room) {
+        lines.push(shown);
+        used = text.length;
+      } else {
+        lines[lines.length - 1] += ' '.repeat(space) + shown;
+        used += space + text.length;
+      }
+    }
+    const filled = totals[i] === 0 ? 0 : Math.max(1, Math.round((totals[i]! / most) * BAR));
+    const bar = wide ? `${paint(style, look, full!.repeat(filled))}${filled < BAR ? paint(style, 'dim', empty!.repeat(BAR - filled)) : ''}  ` : '';
+    const head = `  ${paint(style, look === 'warn' ? 'warn' : 'bold', shortName(r))}${' '.repeat(name - shortName(r).length)}  ${bar}${count(totals[i]!).padStart(size)}  `;
+    return lines.map((text, at) => (at === 0 ? head : ' '.repeat(start)) + text);
+  });
 }

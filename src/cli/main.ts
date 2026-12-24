@@ -7,13 +7,13 @@ import { decode } from '../core/text.ts';
 import type { Environment, Scenario, ToolSpec } from '../core/types.ts';
 import { why } from '../core/why.ts';
 import { check } from '../lint/check.ts';
-import { applyIgnores, loadRc, RcError } from '../lint/config.ts';
+import { applyIgnores, loadOwnLayout, loadRc, RcError } from '../lint/config.ts';
 import { specs } from '../specs/index.ts';
 import { budgetJson, budgetText } from '../views/budget.ts';
 import { checkText, summarise } from '../views/check.ts';
 import { compileText } from '../views/compile.ts';
 import { diff, diffJson, diffText } from '../views/diff.ts';
-import { summaryJson, summaryText } from '../views/summary.ts';
+import { type Layout, LAYOUTS, summaryJson, summaryText } from '../views/summary.ts';
 import { whyJson, whyText } from '../views/why.ts';
 import { wrap } from '../views/wrap.ts';
 
@@ -41,7 +41,7 @@ const usage = (message: string): Failure => new Failure(EXIT.usage, message);
 type Mode = 'check' | 'list' | 'diff' | 'find' | 'budget';
 
 /** Flags that only one mode understands. */
-const OWN_FLAGS: Record<string, Mode> = { strict: 'check', 'fail-on-dropped': 'check' };
+const OWN_FLAGS: Record<string, Mode> = { strict: 'check', 'fail-on-dropped': 'check', layout: 'check' };
 
 const HELP = `honor shows which agent instructions each coding tool really loads.
 
@@ -58,11 +58,12 @@ Usage
 Options
   --tool <list>      tools to show: ${specs.map((s) => s.id).join(', ')} (default: all)
                      cursor  the Grok Build app, formerly Cursor
-                     grok    the Grok Build terminal program
   --cwd <dir>        folder the agent is started in (default: repo root)
   --root <dir>       repo root (default: nearest folder with .git)
   --scope repo|all   repo ignores home files and anything above the repo
                      (default: repo for the check; otherwise all, or repo when CI is set)
+  --layout <name>    how the check shows what each tool loads: table (default),
+                     list or tools; "layout" in ~/.honorrc.json keeps your choice
   --strict           exit 2 when the check has warnings
   --fail-on-dropped  exit 1 on any loss, even one reported as a warning
   --json             print JSON
@@ -111,6 +112,7 @@ function run(argv: string[], given: Io): { text: string; code: number } {
 
   const colour = oneOf('--color', values.color ?? 'auto', ['auto', 'always', 'never']);
   if (command === 'diff' && values.tool !== undefined) throw usage('--diff names its own two tools, so leave out --tool');
+  const layout = values.layout === undefined ? null : oneOf('--layout', values.layout, [...LAYOUTS]);
   const pair = command === 'diff' ? choosePair(values.diff!) : null;
   const flagged = pair ?? (values.tool === undefined ? null : chooseTools(values.tool));
   const scenario = findScenario(io, { ...values, target, scope: values.scope ?? (command === 'check' ? 'repo' : undefined) });
@@ -119,7 +121,7 @@ function run(argv: string[], given: Io): { text: string; code: number } {
   const repoName = basename(scenario.root) || scenario.root;
   const print = (code: number, fields: object): string => json({ schema: 1, honor: pkg.version, command, exitCode: code, ...fields });
   if (command === 'check') {
-    const rc = loadRc(io.fs, scenario.root, specs.map((s) => s.id));
+    const rc = loadRc(io.fs, scenario.root, specs.map((s) => s.id), LAYOUTS);
     const chosen = flagged ?? (rc.tools ? specs.filter((s) => rc.tools!.includes(s.id)) : specs);
     const found = check(io, chosen, { root: scenario.root, scope: scenario.scope, ...(values.cwd !== undefined && { launchDir: scenario.launchDir }) });
     const { kept, ignored, unused } = applyIgnores(found.diagnostics, rc.ignore);
@@ -137,9 +139,12 @@ function run(argv: string[], given: Io): { text: string; code: number } {
         return null;
       }
     };
+    // The repo can be the home folder, and then its file holds more than a layout.
+    const own = () => (io.home === null || values.json || io.home === scenario.root ? null : loadOwnLayout(io.fs, io.home, LAYOUTS));
+    const shape = layout ?? own() ?? rc.layout ?? 'table';
     const text = values.json
       ? print(code, { scope: scenario.scope, tools: chosen.map((s) => s.id), launchDirs, summary, diagnostics, notes, ...summaryJson(found.atStart, absolute) })
-      : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored, loads: summaryText(found.atStart, absolute, content, style, io.tty ? io.columns : undefined) }, repoName, style);
+      : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored, loads: summaryText(found.atStart, absolute, content, style, shape as Layout, io.tty ? io.columns : undefined) }, repoName, style);
     return { code, text };
   }
 
@@ -168,7 +173,7 @@ function parse(argv: string[]) {
     return parseArgs({
       args: argv,
       allowPositionals: true,
-      options: { tool: text, diff: text, find: text, list: flag, budget: flag, cwd: text, root: text, scope: text, color: text, json: flag, ascii: flag, strict: flag, 'fail-on-dropped': flag, version: flag, help: { ...flag, short: 'h' } },
+      options: { tool: text, diff: text, find: text, list: flag, budget: flag, cwd: text, root: text, scope: text, color: text, layout: text, json: flag, ascii: flag, strict: flag, 'fail-on-dropped': flag, version: flag, help: { ...flag, short: 'h' } },
     });
   } catch (error) {
     throw usage((error as Error).message);

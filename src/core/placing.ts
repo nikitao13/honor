@@ -1,5 +1,6 @@
+import { isOutside, parent, relative } from './paths.ts';
 import {
-  clean, lineAt, lineCount, loadedSegments, type Range, segmentsOf,
+  clean, lineAt, lineCount, loadedSegments, type Range, segmentsOf, splitsCharacter,
 } from './text.ts';
 import type { ContextUnit, FactId, LoadStatus, Reason, ReasonCode, Scope, Segment, Slot, TruncationInfo } from './types.ts';
 import { type Arrival, type Found, type Params, type Picked, sizeOf, type Work } from './work.ts';
@@ -8,7 +9,7 @@ const KINDS: Record<ReasonCode, Reason['kind']> = {
   'user-file': 'loaded', 'on-walk': 'loaded', 'on-read': 'loaded', 'glob-match': 'loaded', imported: 'loaded', 'config-listed': 'loaded',
   'needs-launch-dir': 'conditional', 'agent-decides': 'conditional', 'manual-only': 'conditional', 'needs-target': 'conditional', 'needs-approval': 'conditional', 'remote-url': 'conditional',
   overridden: 'by-design', blank: 'by-design', 'not-on-launch-path': 'by-design', untrusted: 'by-design', disabled: 'by-design',
-  'other-file-present': 'by-design', 'glob-no-match': 'by-design', excluded: 'by-design', gitignored: 'by-design', 'already-loaded': 'by-design',
+  'other-file-present': 'by-design', 'glob-no-match': 'by-design', excluded: 'by-design', 'already-loaded': 'by-design', 'same-text': 'by-design',
   'main-checkout': 'by-design', 'file-type': 'by-design',
   cut: 'loss', 'cut-on-read': 'loss', 'blank-shadow': 'loss', 'over-budget': 'loss', oversize: 'loss', unreadable: 'loss',
   'sibling-unreadable': 'loss', missing: 'loss', 'too-deep': 'loss',
@@ -17,7 +18,7 @@ const KINDS: Record<ReasonCode, Reason['kind']> = {
 export type Placing = ReturnType<typeof startPlacing>;
 
 /** Collects the files that load, wait or are left out. The two tests rule files out by their path. */
-export function startPlacing({ scenario: { root }, spec, within, display, identity }: Work, excluded: (path: string) => boolean, gitignored: (path: string) => boolean) {
+export function startPlacing({ scenario: { root }, spec, within, display, identity }: Work, excluded: (path: string) => boolean) {
   const loaded: ContextUnit[] = [];
   const conditional: ContextUnit[] = [];
   const dropped: ContextUnit[] = [];
@@ -67,6 +68,8 @@ export function startPlacing({ scenario: { root }, spec, within, display, identi
   };
 
   const placed = new Map<string, string>();
+  /** Folders and paths of the files that count for `sameText`, by their text. */
+  const texts = new Map<string, { dir: string; path: string }[]>();
 
   const place = (slot: Slot, file: Found, how: Arrival, importedFrom?: ContextUnit['importedFrom']): boolean => {
     const key = identity(file.path);
@@ -82,9 +85,16 @@ export function startPlacing({ scenario: { root }, spec, within, display, identi
       drop(slot, file, how.scope, 'excluded', {}, [spec.excludes!.fact], importedFrom);
       return false;
     }
-    if (gitignored(file.path)) {
-      drop(slot, file, how.scope, 'gitignored', {}, [spec.gitignore!.fact], importedFrom);
-      return false;
+    if (slot.sameText) {
+      const text = file.cleaned.text.trim();
+      const dir = parent(file.path)!;
+      const same = texts.get(text) ?? [];
+      const twin = same.find((other) => !isOutside(relative(other.dir, dir)));
+      if (twin) {
+        drop(slot, file, how.scope, 'same-text', { winner: display(twin.path) }, [slot.sameText.fact], importedFrom);
+        return false;
+      }
+      texts.set(text, [...same, { dir, path: file.path }]);
     }
     placed.set(key, file.path);
     const { bytes, cleaned } = file;
@@ -97,8 +107,12 @@ export function startPlacing({ scenario: { root }, spec, within, display, identi
       return true;
     }
     const reason: Reason = { code: how.code, kind: 'loaded', params: how.params, facts: how.facts };
+    const own = slot.cutAt && cleaned.text.length * 3 > slot.cutAt.max ? cutAlone(file, slot.cutAt.max) : null;
     const cut = how.when === 'on-read' ? cutOnRead(file) : null;
-    if (cut) {
+    if (own) {
+      const lost: Reason = { code: 'cut', kind: 'loss', params: { max: own.truncation.max, usedBefore: 0 }, facts: [slot.cutAt!.fact] };
+      loaded.push(unit(slot, file, how.scope, 'TRUNCATED', how.when, lost, { ...own, ...(importedFrom && { importedFrom }) }));
+    } else if (cut) {
       const lost: Reason = { code: 'cut-on-read', kind: 'loss', params: { max: cut.truncation.max }, facts: [spec.onReadLimit!.fact] };
       loaded.push(unit(slot, file, how.scope, 'TRUNCATED', how.when, lost, { ...cut, ...(importedFrom && { importedFrom }) }));
     } else {
@@ -122,10 +136,28 @@ export function startPlacing({ scenario: { root }, spec, within, display, identi
   /** Whole lines that fit the largest limit any model has. */
   function cutOnRead(file: Found): { segments: Segment[]; truncation: TruncationInfo } | null {
     const limit = spec.onReadLimit;
-    const { text, removedBytes } = file.cleaned;
+    const { text } = file.cleaned;
     if (!limit || text.length <= limit.max) return null;
     const newline = text.lastIndexOf('\n', limit.max - 1);
-    let left = new TextEncoder().encode(text.slice(0, newline < 0 ? limit.max : newline + 1)).length;
+    const keep = new TextEncoder().encode(text.slice(0, newline < 0 ? limit.max : newline + 1)).length;
+    return cutAfter(file, keep, { limitId: 'on-read', unit: 'chars', max: limit.max });
+  }
+
+  /** Whole characters that fit a limit that this file shares with no other. */
+  function cutAlone(file: Found, max: number): { segments: Segment[]; truncation: TruncationInfo } | null {
+    const text = new TextEncoder().encode(file.cleaned.text);
+    if (text.length <= max) return null;
+    let keep = max;
+    while (splitsCharacter(text, keep)) keep--;
+    return cutAfter(file, keep, { limitId: 'per-file', unit: 'bytes', max });
+  }
+
+  /** Cuts a file after this many bytes of the text that is left once the removed parts are gone. */
+  function cutAfter(
+    file: Found, keep: number, limit: Pick<TruncationInfo, 'limitId' | 'unit' | 'max'>,
+  ): { segments: Segment[]; truncation: TruncationInfo } {
+    const { removedBytes } = file.cleaned;
+    let left = keep;
     let cut = 0;
     for (const [start, end] of [...removedBytes, [file.bytes!.length, file.bytes!.length] as Range]) {
       const take = Math.min(left, start - cut);
@@ -139,7 +171,7 @@ export function startPlacing({ scenario: { root }, spec, within, display, identi
     return {
       segments,
       truncation: {
-        limitId: 'on-read', unit: 'chars', max: limit.max, usedBefore: 0, keptBytes: size('loaded'), lostBytes: size('cut'),
+        ...limit, usedBefore: 0, keptBytes: size('loaded'), lostBytes: size('cut'),
         cutLine: lineAt(file.bytes!, cut), totalLines: lineCount(file.bytes!), splitsCharacter: false,
       },
     };

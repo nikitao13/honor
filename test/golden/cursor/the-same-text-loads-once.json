@@ -1,17 +1,17 @@
 {
   "tool": {
-    "id": "grok",
-    "name": "Grok Build CLI",
-    "verifiedVersion": "1.0.45"
+    "id": "cursor",
+    "name": "Cursor",
+    "verifiedVersion": "3.36.4"
   },
   "scenario": {
-    "launchDir": "secret",
+    "launchDir": "pkg",
     "target": null,
     "scope": "all"
   },
   "units": [
     {
-      "id": "name-5:AGENTS.md",
+      "id": "agents-md:AGENTS.md",
       "path": "AGENTS.md",
       "outsideRepo": false,
       "scope": "project",
@@ -23,21 +23,21 @@
         "kind": "loaded",
         "params": {},
         "facts": [
-          "names"
+          "per-dir"
         ]
       },
       "file": {
-        "bytes": 5,
-        "estTokens": 2
+        "bytes": 2,
+        "estTokens": 1
       },
       "loaded": {
-        "bytes": 5,
-        "estTokens": 2
+        "bytes": 2,
+        "estTokens": 1
       },
       "segments": [
         {
           "start": 0,
-          "end": 5,
+          "end": 2,
           "startLine": 1,
           "endLine": 1,
           "fate": "loaded"
@@ -45,8 +45,8 @@
       ]
     },
     {
-      "id": "cursor-rules:.cursor/rules/y.md",
-      "path": ".cursor/rules/y.md",
+      "id": "agents-md:pkg/AGENTS.md",
+      "path": "pkg/AGENTS.md",
       "outsideRepo": false,
       "scope": "project",
       "status": "LOADED",
@@ -57,7 +57,7 @@
         "kind": "loaded",
         "params": {},
         "facts": [
-          "rules"
+          "per-dir"
         ]
       },
       "file": {
@@ -79,23 +79,25 @@
       ]
     },
     {
-      "id": "cursor-rules:.cursor/rules/x.md",
-      "path": ".cursor/rules/x.md",
+      "id": "claude-md:CLAUDE.md",
+      "path": "CLAUDE.md",
       "outsideRepo": false,
       "scope": "project",
       "status": "DROPPED",
       "when": null,
       "order": null,
       "reason": {
-        "code": "gitignored",
+        "code": "same-text",
         "kind": "by-design",
-        "params": {},
+        "params": {
+          "winner": "AGENTS.md"
+        },
         "facts": [
-          "gitignore"
+          "same-text"
         ]
       },
       "file": {
-        "bytes": 2,
+        "bytes": 4,
         "estTokens": 1
       },
       "loaded": {
@@ -105,27 +107,29 @@
       "segments": [
         {
           "start": 0,
-          "end": 2,
+          "end": 4,
           "startLine": 1,
-          "endLine": 1,
+          "endLine": 3,
           "fate": "unloaded"
         }
       ]
     },
     {
-      "id": "name-5:secret/AGENTS.md",
-      "path": "secret/AGENTS.md",
+      "id": "claude-md:pkg/CLAUDE.md",
+      "path": "pkg/CLAUDE.md",
       "outsideRepo": false,
       "scope": "project",
       "status": "DROPPED",
       "when": null,
       "order": null,
       "reason": {
-        "code": "gitignored",
+        "code": "same-text",
         "kind": "by-design",
-        "params": {},
+        "params": {
+          "winner": "AGENTS.md"
+        },
         "facts": [
-          "gitignore"
+          "same-text"
         ]
       },
       "file": {
@@ -150,8 +154,8 @@
   "budgets": [],
   "totals": {
     "always": {
-      "bytes": 7,
-      "estTokens": 3
+      "bytes": 4,
+      "estTokens": 2
     },
     "onRead": {
       "bytes": 0,
@@ -164,10 +168,10 @@
   },
   "notes": [],
   "notInspectable": [
-    "rules in .cursor/rules that load when the model reads a file: .mdc files, subfolders and globs; they depend on a setting and honor does not model them (https://github.com/xai-org/grok-build/blob/559751fdcec02d413e4c57c8832ab275e4f44980/crates/codegen/xai-grok-tools/src/implementations/cursor_rules_on_read.rs)",
-    "switches that turn a vendor off (https://github.com/xai-org/grok-build/blob/559751fdcec02d413e4c57c8832ab275e4f44980/crates/codegen/xai-grok-config/src/compat.rs), settings pushed from the server, and [paths] extra_rule_dirs in the config",
-    "projects the program does not trust yet, whose files it drops, and a home folder that is itself a git repo",
-    "the global ignore file named in git config as core.excludesFile; honor reads ~/.gitignore only"
+    "user rules and team rules, which are set in the app or a dashboard",
+    "the setting that leaves out CLAUDE.md files (\"Include Third-Party Plugins, Skills, and Other Configs\"), and files that .cursorignore lists",
+    "plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads",
+    "the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model"
   ],
   "assumptions": []
 }
