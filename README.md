@@ -21,7 +21,7 @@ acme-api   4 tools   scope: repo
 
 It is offline and read-only: no model, no network, no writes. The same files always give the same output. It needs Node 22 or later and has no runtime dependencies.
 
-> **Not published yet.** The `npx honor-ctx` commands below work once the package is on npm. Until then, build it with `npm ci && npm run build` and run `node dist/honor.mjs`.
+Run it without installing: `npx honor-ctx@0.1 check`. It is a command-line tool only: the package has no `main` or `exports`, so there is nothing to `import`. To work from source, use `npm ci && npm run build` and run `node dist/honor.mjs`.
 
 ## Commands
 
@@ -118,7 +118,7 @@ Optional, at the repo root, read only by `check`:
 | OpenCode | 2.6.7 |
 | Pi | 1.11.0 |
 
-Claude Code, Codex and OpenCode were compared with the real programs, and Pi with its shipped loader, on Windows. `honor` does not detect which version you have. Some sources cannot be seen from disk, such as settings pushed by an organisation; `honor compile` lists them for each tool.
+Claude Code, Codex and OpenCode were compared with the real programs, and Pi with its shipped loader, on Windows. `honor` does not detect which version you have. A daily workflow, [tool-drift](.github/workflows/tool-drift.yml), runs the same comparison on the newest release of each tool and fails when a result changes. Some sources cannot be seen from disk, such as settings pushed by an organisation; `honor compile` lists them for each tool.
 
 Cursor (now called Grok Build) was not run. `honor` follows its rules page on docs.grok.com, where cursor.com/docs/rules redirects. Facts the page states are marked `docs`, the rest `assumed` (see [ASSUMPTIONS.md](ASSUMPTIONS.md)), so `honor check` reports Cursor findings as warnings at most. `npm run conformance:cursor` skips every fixture until someone can capture what Cursor really loads.
 
