@@ -40,10 +40,9 @@ export const claude: ToolSpec = {
       ref: 'load order',
     },
     'rule-order': {
-      claim: 'Files in a rules folder load in alphabetical order. On some disks Claude Code uses the order the disk lists them in instead.',
-      evidence: 'assumed',
+      claim: 'Files in a rules folder load in the order the disk lists them, so the order between them is not predictable. honor shows them alphabetically and says so.',
+      evidence: 'observed',
       ref: 'rule order is disk order',
-      assumption: 'A-CC-1',
     },
     'agents-mode': { claim: 'The instructionFiles setting chooses which project files load.', evidence: 'observed', ref: 'mode: both files' },
     'agents-fallback': {
@@ -98,14 +97,14 @@ export const claude: ToolSpec = {
   configDir: { env: 'CLAUDE_CONFIG_DIR', default: '~/.claude', desktopApp: 'Claude Desktop' },
   user: [
     { ...file, id: 'user', names: ['CLAUDE.md'], modes: MODES, fact: 'user-file' },
-    { ...rules, id: 'user-rules', folder: { path: 'rules', ending: '.md' }, patterns: patterns('launch-dir'), modes: MODES, fact: 'rule-order' },
+    { ...rules, id: 'user-rules', folder: { path: 'rules', ending: '.md', diskOrder: true }, patterns: patterns('launch-dir'), modes: MODES, fact: 'rule-order' },
   ],
   walk: { stop: { at: 'filesystem-root', inclusive: false }, order: 'root-first', fact: 'walk' },
   slots: [
     { ...file, id: 'claude-md', names: ['CLAUDE.md'], modes: MODES, mainCheckout, fact: 'per-dir' },
     { ...file, id: 'dot-claude-md', names: ['.claude/CLAUDE.md'], modes: MODES, mainCheckout, fact: 'per-dir' },
     {
-      ...rules, id: 'rules', folder: { path: '.claude/rules', ending: '.md' }, patterns: patterns('slot-folder'),
+      ...rules, id: 'rules', folder: { path: '.claude/rules', ending: '.md', diskOrder: true }, patterns: patterns('slot-folder'),
       modes: MODES, mainCheckout, fact: 'rule-order',
     },
     { ...file, id: 'local', scope: 'local', names: ['CLAUDE.local.md'], modes: MODES, fact: 'per-dir' },
