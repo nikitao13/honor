@@ -1,6 +1,7 @@
 import ignore from 'ignore';
 import { patternEntries, readFrontmatter } from '../core/frontmatter.ts';
 import { factsOf, onDisk, slotOf, textAt } from './read.ts';
+import type { Slot } from '../core/types.ts';
 import type { Finding, Repo, Run } from './types.ts';
 
 /** Paths are matched without a leading `./`, and files above the folder never match. */
@@ -9,6 +10,12 @@ const NEVER = /^(?:\.\.?(?:\/|$)|[A-Za-z]:)/;
 /** HN301 to HN304: rules that load at the wrong time because of their frontmatter, and listed files that do not exist. */
 export function patterns(repo: Repo): Finding[] {
   const done = new Set<string>();
+  const unscoped = repo.runs.flatMap((run) => run.result.units.flatMap((unit): Finding[] => {
+    const slot = slotOf(run.spec, unit);
+    if (!slot?.unscoped || unit.status === 'DROPPED' || unit.outsideRepo || unit.scope === 'user' || done.has(`${run.spec.id}\n${unit.path}\nu`)) return [];
+    done.add(`${run.spec.id}\n${unit.path}\nu`);
+    return ignoredKeys(repo, run, unit.path, slot.unscoped);
+  }));
   const inRules = repo.runs.flatMap((run) => run.result.units.flatMap((unit): Finding[] => {
     const { spec } = run;
     const slot = slotOf(spec, unit);
@@ -18,7 +25,7 @@ export function patterns(repo: Repo): Finding[] {
     done.add(`${spec.id}\n${unit.path}`);
     return inRule(repo, run, unit.path, inside === 0 ? '' : unit.path.slice(0, inside - 1));
   }));
-  return [...listed(repo), ...inRules];
+  return [...listed(repo), ...inRules, ...unscoped];
 }
 
 /** Files and patterns listed in config that lead nowhere. */
@@ -36,6 +43,22 @@ function listed(repo: Repo): Finding[] {
     if (alive.has(key) || fromUser) return [];
     return [{ ...about, path: config, message: `${entry} matches no files`, next: 'fix the pattern or delete it' }];
   });
+}
+
+/** A rule that is written to be scoped, in a tool that only strips the frontmatter. */
+function ignoredKeys(repo: Repo, run: Run, path: string, { keys, fact }: NonNullable<Slot['unscoped']>): Finding[] {
+  const text = textAt(repo, onDisk(repo, run, path));
+  if (text === null) return [];
+  const { fields } = readFrontmatter(text);
+  const used = keys.filter((key) => Object.hasOwn(fields, key) && fields[key] !== null && fields[key] !== '' && fields[key] !== true);
+  if (used.length === 0) return [];
+  const at = text.split('\n').findIndex((line, i) => i > 0 && line.startsWith(`${used[0]}:`));
+  const { spec } = run;
+  return [{
+    rule: 'HN307', tool: spec.id, path, line: at < 0 ? 1 : at + 1, launchDir: '.', facts: factsOf(spec, [fact]),
+    message: `${spec.name} removes ${used.join(' and ')} from the frontmatter and loads this rule in every session`,
+    next: 'the scoping has no effect here; keep the rule short, or move what is only for some files into a nested AGENTS.md',
+  }];
 }
 
 function inRule(repo: Repo, run: Run, path: string, base: string): Finding[] {

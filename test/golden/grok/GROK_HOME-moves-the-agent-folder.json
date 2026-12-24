@@ -1,0 +1,105 @@
+{
+  "tool": {
+    "id": "grok",
+    "name": "Grok Build CLI",
+    "verifiedVersion": "1.0.45"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "user-name-5:$GROK_HOME/AGENTS.md",
+      "path": "$GROK_HOME/AGENTS.md",
+      "outsideRepo": true,
+      "scope": "user",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "user-file",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "home"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "name-5:AGENTS.md",
+      "path": "AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "names"
+        ]
+      },
+      "file": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 5,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 12,
+      "estTokens": 4
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "rules in .cursor/rules that load when the model reads a file: .mdc files, subfolders and globs; they depend on a setting and honor does not model them (https://github.com/xai-org/grok-build/blob/559751fdcec02d413e4c57c8832ab275e4f44980/crates/codegen/xai-grok-tools/src/implementations/cursor_rules_on_read.rs)",
+    "switches that turn a vendor off (https://github.com/xai-org/grok-build/blob/559751fdcec02d413e4c57c8832ab275e4f44980/crates/codegen/xai-grok-config/src/compat.rs), settings pushed from the server, and [paths] extra_rule_dirs in the config",
+    "projects the program does not trust yet, whose files it drops, and a home folder that is itself a git repo",
+    "the global ignore file named in git config as core.excludesFile; honor reads ~/.gitignore only"
+  ],
+  "assumptions": []
+}

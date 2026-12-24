@@ -59,8 +59,8 @@ const table: Record<RuleId, { fires: Partial<Case>; as: string; silent: Partial<
   },
   HN205: {
     fires: { files: { 'AGENTS.md': 'x\n@docs/a.md\n', 'docs/a.md': 'x\n' } },
-    as: 'HN205 info codex+cursor+opencode+pi AGENTS.md:2 | @docs/a.md stays literal text',
-    silent: { files: { 'AGENTS.md': '@docs/none.md @someone\n', 'CLAUDE.md': '@docs/a.md\n', 'docs/a.md': 'x\n' } },
+    as: 'HN205 info codex+cursor+grok+opencode+pi AGENTS.md:2 | @docs/a.md stays literal text',
+    silent: { files: { 'AGENTS.md': '@docs/none.md @someone\n', 'CLAUDE.local.md': '@docs/a.md\n', 'docs/a.md': 'x\n' } },
   },
   HN301: {
     fires: { files: rule('paths:\n  - src/**\n  - lib/**/*.ts') },
@@ -92,6 +92,11 @@ const table: Record<RuleId, { fires: Partial<Case>; as: string; silent: Partial<
     as: 'HN306 info cursor .cursor/rules/r.mdc:2 | alwaysApply is true, so Cursor loads this rule for every request and ignores globs',
     silent: { files: cursorRule('globs: src/**\nalwaysApply: false') },
   },
+  HN307: {
+    fires: { files: { '.cursor/rules/r.md': '---\nglobs: src/**\n---\nR\n' } },
+    as: 'HN307 warning grok .cursor/rules/r.md:2 | Grok Build CLI removes globs from the frontmatter and loads this rule in every session',
+    silent: { files: { '.cursor/rules/r.md': '---\nalwaysApply: true\n---\nR\n' } },
+  },
   HN401: {
     fires: { files: { 'AGENTS.override.md': ' \n', 'AGENTS.md': 'A\n' } },
     as: 'HN401 error codex+pi AGENTS.override.md | this file is blank, and it hides AGENTS.md',
@@ -104,7 +109,7 @@ const table: Record<RuleId, { fires: Partial<Case>; as: string; silent: Partial<
   },
   HN403: {
     fires: { files: { 'CLAUDE.md': { link: 'none.md' } } },
-    as: 'HN403 error claude+opencode+pi CLAUDE.md | this link points at nothing, so no instructions load from it',
+    as: 'HN403 error claude+grok+opencode+pi CLAUDE.md | this link points at nothing, so no instructions load from it',
     silent: { files: { 'CLAUDE.md': { link: 'AGENTS.md' }, 'AGENTS.md': 'A\n', 'other.md': { link: 'none.md' }, 'CLAUDE.local.md': { link: 'none.md' } } },
   },
   HN404: {
@@ -119,12 +124,12 @@ const table: Record<RuleId, { fires: Partial<Case>; as: string; silent: Partial<
   },
   HN501: {
     fires: { files: { 'AGENTS.md': 'x'.repeat(16_001) } },
-    as: 'HN501 info claude+codex+cursor+opencode+pi AGENTS.md | 16,001 B always loaded',
+    as: 'HN501 info claude+codex+cursor+grok+opencode+pi AGENTS.md | 16,001 B always loaded',
     silent: { files: { 'AGENTS.md': 'x'.repeat(16_000) } },
   },
   HN502: {
     fires: { files: { 'a/AGENTS.md': 'A\n' } },
-    as: 'HN502 info codex+pi a/AGENTS.md | loads only when started in or below a/',
+    as: 'HN502 info codex+grok+pi a/AGENTS.md | loads only when started in or below a/',
     silent: { files: { 'AGENTS.md': 'A\n', '.claude/worktrees/w/AGENTS.md': 'W\n', '.claude/CLAUDE.md': 'C\n' } },
   },
   HN901: {
@@ -218,10 +223,10 @@ describe('details', () => {
   test('a broken link counts only for tools that would load it', () => {
     const tools = (c: Partial<Case>) => run(c).filter((d) => d.rule === 'HN403').map((d) => `${d.severity} ${d.path} ${d.tools}`);
     const link = { link: 'none.md' };
-    expect(tools({ files: { 'AGENTS.md': link, 'CLAUDE.md': 'C\n' } })).toEqual(['error AGENTS.md codex,cursor,opencode,pi']);
-    expect(tools({ files: { 'AGENTS.md': 'A\n', 'CLAUDE.md': link } })).toEqual(['error CLAUDE.md claude']);
-    expect(tools({ files: { 'a/b/AGENTS.md': link } })).toEqual(['error a/b/AGENTS.md claude,codex,cursor,opencode,pi']);
-    expect(tools({ files: { '.claude/rules': { link: '../none' } } })).toEqual(['error .claude/rules claude']);
+    expect(tools({ files: { 'AGENTS.md': link, 'CLAUDE.md': 'C\n' } })).toEqual(['error AGENTS.md codex,cursor,grok,opencode,pi']);
+    expect(tools({ files: { 'AGENTS.md': 'A\n', 'CLAUDE.md': link } })).toEqual(['error CLAUDE.md claude,grok']);
+    expect(tools({ files: { 'a/b/AGENTS.md': link } })).toEqual(['error a/b/AGENTS.md claude,codex,cursor,grok,opencode,pi']);
+    expect(tools({ files: { '.claude/rules': { link: '../none' } } })).toEqual(['error .claude/rules claude,grok']);
     expect(tools({ files: { '.claude/rules/team': { link: '../../none' }, '.claude/rules/x.txt': link } })).toEqual(['error .claude/rules/team claude']);
     expect(tools({ scope: 'all', files: { 'TEAM.md': link }, home: { '.codex/config.toml': 'project_doc_fallback_filenames = ["TEAM.md"]\n' } })).toEqual(['error TEAM.md codex']);
   });
@@ -270,7 +275,7 @@ describe('details', () => {
     expect(only('HN402', { files: { 'CLAUDE.md': 'x\n', 'AGENTS.md': 'y\n' } }, ['claude'])).toEqual([]);
   });
   test('an unreadable file is one finding for the tools that skip it', () => {
-    expect(only('HN405', { files: { 'AGENTS.md': { unreadable: true } } })).toEqual(['HN405 error claude+codex+cursor+opencode+pi AGENTS.md | cannot be read, so it is skipped']);
+    expect(only('HN405', { files: { 'AGENTS.md': { unreadable: true } } })).toEqual(['HN405 error claude+codex+cursor+grok+opencode+pi AGENTS.md | cannot be read, so it is skipped']);
   });
   test('checking one launch folder', () => {
     const { env, scenario } = inMemory({ files: { 'AGENTS.md': { fill: 30_000 }, 'a/AGENTS.md': { fill: 5000 }, 'b/AGENTS.md': { fill: 5000 } }, expect: [] });

@@ -1,0 +1,195 @@
+{
+  "every name in a folder loads": {
+    "files": {
+      "AGENTS.md": "A\n",
+      "CLAUDE.md": "C\n",
+      "CLAUDE.local.md": "L\n",
+      ".claude/CLAUDE.md": "D\n",
+      "AGENT.md": "S\n",
+      "README.md": "no\n"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "LOADED CLAUDE.local.md on-walk",
+      "LOADED AGENT.md on-walk",
+      "LOADED AGENTS.md on-walk",
+      "LOADED .claude/CLAUDE.md on-walk"
+    ]
+  },
+  "walk goes from the repo root to the launch directory": {
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "pkg/AGENTS.md": "PKG\n",
+      "pkg/sub/AGENTS.md": "SUB\n",
+      "pkg/other/AGENTS.md": "OTHER\n"
+    },
+    "cwd": "pkg/sub",
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED pkg/AGENTS.md on-walk",
+      "LOADED pkg/sub/AGENTS.md on-walk"
+    ]
+  },
+  "outside a git repo only the launch directory is read": {
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "pkg/AGENTS.md": "PKG\n"
+    },
+    "git": "none",
+    "cwd": "pkg",
+    "expect": [
+      "LOADED pkg/AGENTS.md on-walk"
+    ]
+  },
+  "files below the launch directory are not added": {
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "pkg/AGENTS.md": "PKG\n",
+      "pkg/.cursor/rules/r.md": "R\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "CONDITIONAL pkg/.cursor/rules/r.md needs-launch-dir",
+      "CONDITIONAL pkg/AGENTS.md needs-launch-dir"
+    ]
+  },
+  "rules folders": {
+    "files": {
+      ".grok/rules/b.md": "GB\n",
+      ".grok/rules/a.md": "GA\n",
+      ".claude/rules/c.md": "CC\n",
+      ".cursor/rules/d.md": "CD\n",
+      ".cursor/rules/e.mdc": "---\nalwaysApply: true\n---\nMDC\n",
+      ".cursor/rules/sub/f.md": "F\n",
+      ".cursor/rules/note.txt": "T\n",
+      ".cursor/rules/UP.MD": "UP\n"
+    },
+    "expect": [
+      "LOADED .grok/rules/a.md on-walk",
+      "LOADED .grok/rules/b.md on-walk",
+      "LOADED .claude/rules/c.md on-walk",
+      "LOADED .cursor/rules/UP.MD on-walk",
+      "LOADED .cursor/rules/d.md on-walk"
+    ]
+  },
+  "a frontmatter in a rule is removed, not applied": {
+    "files": {
+      ".cursor/rules/g.md": "---\nglobs: src/**\nalwaysApply: false\ndescription: x\n---\nBODY\n",
+      "src/a.ts": "x\n"
+    },
+    "target": "src/a.ts",
+    "expect": [
+      "LOADED .cursor/rules/g.md on-walk"
+    ]
+  },
+  "rules in a folder below the launch directory": {
+    "files": {
+      "pkg/.claude/rules/r.md": "R\n",
+      "pkg/AGENTS.md": "P\n"
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED pkg/AGENTS.md on-walk",
+      "LOADED pkg/.claude/rules/r.md on-walk"
+    ]
+  },
+  "gitignored files are skipped": {
+    "files": {
+      ".gitignore": "secret/\n.cursor/rules/x.md\nlocal.md\n",
+      "AGENTS.md": "ROOT\n",
+      "secret/AGENTS.md": "S\n",
+      ".cursor/rules/x.md": "X\n",
+      ".cursor/rules/y.md": "Y\n"
+    },
+    "cwd": "secret",
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED .cursor/rules/y.md on-walk",
+      "DROPPED .cursor/rules/x.md gitignored",
+      "DROPPED secret/AGENTS.md gitignored"
+    ]
+  },
+  "only the root gitignore counts": {
+    "files": {
+      "pkg/.gitignore": "AGENTS.md\n",
+      "pkg/AGENTS.md": "P\n"
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED pkg/AGENTS.md on-walk"
+    ]
+  },
+  "a blank file loads": {
+    "files": {
+      "AGENTS.md": "  \n",
+      "CLAUDE.md": "C\n"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "a link to nothing is skipped": {
+    "files": {
+      "AGENTS.md": {
+        "link": "none.md"
+      },
+      "CLAUDE.md": "C\n"
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk"
+    ]
+  },
+  "a file reached twice loads once": {
+    "files": {
+      "AGENTS.md": "A\n",
+      "CLAUDE.md": {
+        "link": "AGENTS.md"
+      }
+    },
+    "expect": [
+      "LOADED CLAUDE.md on-walk",
+      "DROPPED AGENTS.md already-loaded"
+    ]
+  },
+  "user files load before project files": {
+    "files": {
+      "AGENTS.md": "ROOT\n"
+    },
+    "scope": "all",
+    "home": {
+      ".grok/AGENTS.md": "UG\n",
+      ".grok/rules/r.md": "UGR\n",
+      ".claude/CLAUDE.md": "UC\n",
+      ".claude/rules/r.md": "UCR\n",
+      ".cursor/AGENTS.md": "UU\n",
+      ".cursor/rules/r.md": "UUR\n"
+    },
+    "expect": [
+      "LOADED ~/.grok/AGENTS.md user-file",
+      "LOADED ~/.grok/rules/r.md user-file",
+      "LOADED ~/.claude/CLAUDE.md user-file",
+      "LOADED ~/.claude/rules/r.md user-file",
+      "LOADED ~/.cursor/AGENTS.md user-file",
+      "LOADED ~/.cursor/rules/r.md user-file",
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "GROK_HOME moves the agent folder": {
+    "files": {
+      "AGENTS.md": "ROOT\n"
+    },
+    "scope": "all",
+    "home": {
+      ".grok/AGENTS.md": "DEFAULT\n",
+      "custom/AGENTS.md": "CUSTOM\n"
+    },
+    "env": {
+      "GROK_HOME": "{{home:custom}}"
+    },
+    "expect": [
+      "LOADED $GROK_HOME/AGENTS.md user-file",
+      "LOADED AGENTS.md on-walk"
+    ]
+  }
+}
