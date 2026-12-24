@@ -18,7 +18,7 @@ const KINDS: Record<ReasonCode, Reason['kind']> = {
   'user-file': 'loaded', 'on-walk': 'loaded', 'on-read': 'loaded', 'glob-match': 'loaded', imported: 'loaded', 'config-listed': 'loaded',
   'needs-launch-dir': 'conditional', 'agent-decides': 'conditional', 'manual-only': 'conditional', 'needs-target': 'conditional', 'needs-approval': 'conditional', 'remote-url': 'conditional',
   overridden: 'by-design', blank: 'by-design', 'not-on-launch-path': 'by-design', untrusted: 'by-design', disabled: 'by-design',
-  'other-file-present': 'by-design', 'glob-no-match': 'by-design', excluded: 'by-design', 'already-loaded': 'by-design',
+  'other-file-present': 'by-design', 'glob-no-match': 'by-design', excluded: 'by-design', gitignored: 'by-design', 'already-loaded': 'by-design',
   'main-checkout': 'by-design', 'file-type': 'by-design',
   cut: 'loss', 'cut-on-read': 'loss', 'blank-shadow': 'loss', 'over-budget': 'loss', oversize: 'loss', unreadable: 'loss',
   'sibling-unreadable': 'loss', missing: 'loss', 'too-deep': 'loss',
@@ -217,7 +217,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   };
 
   /** Every file with the slot's ending below its folder, in path order. */
-  const filesIn = (folder: string, ending: string): { files: string[]; absent: string[] } => {
+  const filesIn = (folder: string, ending: string, { flat = false, caseless = false } = {}): { files: string[]; absent: string[] } => {
     const files: string[] = [];
     const absent: string[] = [];
     const visited = new Set<string>();
@@ -228,10 +228,12 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
       for (const { name } of list(dir).sort((a, b) => byCodeUnit(a.name, b.name))) {
         const path = join(dir, name);
         const kind = fs.stat(path);
-        if (kind === 'dir') visit(path);
-        else if (kind === 'file' && name.endsWith(ending)) files.push(path);
+        const endsRight = (caseless ? name.toLowerCase().endsWith(ending.toLowerCase()) : name.endsWith(ending));
+        if (kind === 'dir') {
+          if (!flat) visit(path);
+        } else if (kind === 'file' && endsRight) files.push(path);
         // A link to nothing. Without an ending it was probably meant to be a folder.
-        else if (kind === null && (name.endsWith(ending) || !name.includes('.'))) absent.push(path);
+        else if (kind === null && (endsRight || (!flat && !name.includes('.')))) absent.push(path);
       }
     };
     const kind = fs.stat(folder);
@@ -257,8 +259,10 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   const choose = (slot: Slot, dir: string): Picked[] => {
     if (!slot.folder) return [pick(slot, namesOf.get(slot)!, dir)];
     const { path, ending } = slot.folder;
-    const folder = join(dir, path);
-    const { files, absent } = filesIn(folder, ending);
+    const base = path.startsWith('~/') ? home : dir;
+    if (base === null) return [];
+    const folder = join(base, path.replace(/^~\//, ''));
+    const { files, absent } = filesIn(folder, ending, slot.folder);
     if (slot.folder.diskOrder && files.length > 1) {
       notes.push(`Files in ${display(folder)} load in the order the disk lists them, which honor cannot see. They are shown sorted by name, and the real order may differ.`);
     }
@@ -289,6 +293,23 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     return picomatch(patterns, { dot: true, windows: false });
   }
 
+  const gitignored = gitignoreTest();
+  /** Only what the repo's root .gitignore and the global one in the home folder say; nested .gitignore files do not count. */
+  function gitignoreTest(): (path: string) => boolean {
+    const root = config.markerRoot;
+    if (!spec.gitignore || root === null) return () => false;
+    const rules = ignore();
+    for (const file of [join(root, '.gitignore'), ...(home ? [join(home, '.gitignore')] : [])]) {
+      try {
+        rules.add(decode(fs.readFile(file)).replace(/^\ufeff/, ''));
+      } catch { /* no such file */ }
+    }
+    return (path) => {
+      const inside = relative(root, path);
+      return !isOutside(inside) && inside !== '' && rules.ignores(inside);
+    };
+  }
+
   // ---- Placing files in the context ----
 
   const placed = new Map<string, string>();
@@ -304,6 +325,10 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     }
     if (excluded(file.path)) {
       drop(slot, file, how.scope, 'excluded', {}, [spec.excludes!.fact], importedFrom);
+      return false;
+    }
+    if (gitignored(file.path)) {
+      drop(slot, file, how.scope, 'gitignored', {}, [spec.gitignore!.fact], importedFrom);
       return false;
     }
     placed.set(key, file.path);
