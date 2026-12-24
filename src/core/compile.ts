@@ -554,6 +554,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
     };
 
     const missing = (path: string): void => {
+      if (!all && !within(root, path)) return;
       if (placed.has(identity(path)) || reported.has(path)) return;
       const scope: Scope = !within(root, path) && ((home && within(home, path)) || (configDir && within(configDir, path))) ? 'user' : 'project';
       drop(listedSlot, { path, bytes: null, cleaned: NOTHING, blank: false, oversize: false, patterns: null }, scope, 'missing', {}, [listed.facts.missing]);
@@ -586,12 +587,15 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
       const isGlob = picomatch.scan(expanded).isGlob;
       let matches: string[] = [];
       if (isAbs) {
-        matches = matchAbsolute(expanded);
+        if (!all && !isGlob && !within(root, expanded)) continue;
+        matches = matchAbsolute(expanded).filter((p) => all || within(root, p));
         if (matches.length === 0 && !isGlob) missing(expanded);
       } else if (projectEnabled) {
         const seen = new Set<string>();
         for (const dir of globUpDirs) {
-          for (const found of matchGlob(dir, expanded)) seen.add(found);
+          for (const found of matchGlob(dir, expanded)) {
+            if (all || within(root, found)) seen.add(found);
+          }
         }
         matches = [...seen];
         if (matches.length === 0 && !isGlob) missing(join(launchDir, expanded));
@@ -599,12 +603,14 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
         matches = matchGlob(configDir, expanded);
         if (matches.length === 0 && !isGlob) missing(join(configDir, expanded));
       }
-      for (const path of matches.sort(byCodeUnit)) {
+      for (const rawPath of matches.sort(byCodeUnit)) {
+        const path = listed.resolveRealPath ? realPath(rawPath) : rawPath;
+        if (!all && !within(root, path)) continue;
         const file = read(listedSlot, path);
         const scope: Scope = !within(root, path) && ((home && within(home, path)) || (configDir && within(configDir, path))) ? 'user' : 'project';
-        if (file.oversize) {
+        if (file.oversize && spec.maxFileBytes) {
           if (!placed.has(identity(path)) && !reported.has(path)) {
-            drop(listedSlot, file, scope, 'oversize', { max: spec.maxFileBytes!.max }, [spec.maxFileBytes!.fact]);
+            drop(listedSlot, file, scope, 'oversize', { max: spec.maxFileBytes.max }, [spec.maxFileBytes.fact]);
           }
         } else if (!file.bytes) {
           if (!placed.has(identity(path)) && !reported.has(path)) drop(listedSlot, file, scope, 'unreadable');

@@ -32,6 +32,9 @@ export interface Cleaning {
   trim?: 'always' | 'at-start';
 }
 
+/** An env var name, or a precedence chain where the first defined var wins (like `??`). */
+export type EnvSwitch = string | string[];
+
 export interface Slot {
   id: string;
   /** Default: 'user' for user slots, 'project' otherwise. Local files are skipped in repo scope. */
@@ -64,9 +67,9 @@ export interface Slot {
   /** Of the files that load on read, these come after all others. */
   lastOnRead?: true;
   /** Environment variables that turn off this entire slot when set to '1' or 'true'. */
-  disabledByEnv?: { vars: string[]; fact: FactId };
+  disabledByEnv?: { vars: EnvSwitch[]; fact: FactId };
   /** Environment variables that turn off specific candidate names in this slot. */
-  disableNamesByEnv?: { vars: string[]; names: string[]; fact: FactId };
+  disableNamesByEnv?: { vars: EnvSwitch[]; names: string[]; fact: FactId };
   fact: FactId;
 }
 
@@ -94,7 +97,7 @@ export interface ConfigFile {
   /** Private to the user although it is inside the project. Skipped in repo scope. */
   local?: true;
   /** Skipped when any of these environment variables is set to '1' or 'true'. */
-  disabledByEnv?: string[];
+  disabledByEnv?: EnvSwitch[];
 }
 
 export interface ToolSpec {
@@ -135,8 +138,10 @@ export interface ToolSpec {
     setting: Setting<string[]>;
     /** When project discovery is disabled, resolve relative entries against configDir. */
     fallbackToConfigDir?: true;
+    /** Resolve matched paths through symlinks before reading and deduplicating. */
+    resolveRealPath?: true;
     /** Environment variables that disable project-relative resolution. */
-    projectDisabledByEnv?: string[];
+    projectDisabledByEnv?: EnvSwitch[];
     clean?: Cleaning;
     facts: { load: FactId; glob: FactId; missing: FactId; remoteUrl: FactId };
   };
