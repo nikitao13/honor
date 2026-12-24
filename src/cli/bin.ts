@@ -14,6 +14,7 @@ process.exitCode = main(process.argv.slice(2), {
   env: process.env,
   platform: process.platform === 'win32' || process.platform === 'darwin' ? process.platform : 'linux',
   tty: process.stdout.isTTY === true,
+  columns: process.stdout.columns,
   out: (text) => process.stdout.write(text),
   err: (text) => process.stderr.write(text),
 });
