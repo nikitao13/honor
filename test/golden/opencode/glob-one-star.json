@@ -1,0 +1,204 @@
+{
+  "tool": {
+    "id": "opencode",
+    "name": "OpenCode",
+    "verifiedVersion": "2.6.7"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "config-listed:docs/.hid.md",
+      "path": "docs/.hid.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "config-listed",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "instructions-glob"
+        ]
+      },
+      "file": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 4,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "config-listed:docs/a.md",
+      "path": "docs/a.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "config-listed",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "instructions-glob"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "config-listed:docs/ab.md",
+      "path": "docs/ab.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 2,
+      "reason": {
+        "code": "config-listed",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "instructions-glob"
+        ]
+      },
+      "file": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 3,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "config-listed:docs/x1.md",
+      "path": "docs/x1.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 3,
+      "reason": {
+        "code": "config-listed",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "instructions-glob"
+        ]
+      },
+      "file": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 3,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "config-listed:docs/xa.md",
+      "path": "docs/xa.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 4,
+      "reason": {
+        "code": "config-listed",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "instructions-glob"
+        ]
+      },
+      "file": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 3,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 15,
+      "estTokens": 5
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "managed config, OPENCODE_CONFIG, and OPENCODE_CONFIG_CONTENT"
+  ],
+  "assumptions": []
+}
