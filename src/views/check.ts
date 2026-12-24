@@ -10,7 +10,7 @@ const LOOK: Record<Severity, { symbol: [string, string]; tone: Tone }> = {
 };
 const INFO_PER_RULE = 10;
 
-export interface CheckView extends CheckResult { specs: ToolSpec[]; scope: string; ignored: number }
+export interface CheckView extends CheckResult { specs: ToolSpec[]; scope: string; ignored: number; extra?: string[] }
 
 export const summarise = (diagnostics: Diagnostic[], ignored: number) => {
   const of = (severity: Severity) => diagnostics.filter((d) => d.severity === severity).length;
@@ -20,7 +20,7 @@ export const summarise = (diagnostics: Diagnostic[], ignored: number) => {
 const plural = (n: number, word: string): string => `${count(n)} ${word}${n === 1 ? '' : 's'}`;
 const toolNames = ({ tools }: Diagnostic): string => (tools.length > 2 ? `${tools.length} tools` : tools.join(', '));
 
-export function checkText({ diagnostics, notes, files, specs, scope, ignored }: CheckView, repoName: string, style: Style): string {
+export function checkText({ diagnostics, notes, files, specs, scope, ignored, extra }: CheckView, repoName: string, style: Style): string {
   const clean = (text: string): string => safe(style, text);
   const mark = (severity: Severity, text = ''): string => {
     const { symbol, tone } = LOOK[severity];
@@ -72,6 +72,7 @@ export function checkText({ diagnostics, notes, files, specs, scope, ignored }: 
 
   if (diagnostics.length > 0) lines.push('');
   for (const note of notes) lines.push(`note: ${clean(note)}`);
+  lines.push(...(extra ?? []));
   lines.push('Not checked: sources honor cannot see; honor --list lists them for each tool');
   return `${lines.join('\n')}\n`;
 }

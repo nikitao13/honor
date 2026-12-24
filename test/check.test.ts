@@ -38,10 +38,12 @@ describe('exit codes', () => {
   });
 });
 
-test('clean output is two lines', () => {
-  expect(run({ 'AGENTS.md': 'A\n', 'CLAUDE.md': '@AGENTS.md\n' }).out).toBe(
-    '✔ clean   2 files, 6 tools\nNot checked: sources honor cannot see; honor --list lists them for each tool\n',
-  );
+test('clean output is followed by the budget and the differences', () => {
+  const { out } = run({ 'AGENTS.md': 'A\n', 'CLAUDE.md': '@AGENTS.md\n' });
+  expect(out.split('\n')[0]).toBe('✔ clean   2 files, 6 tools');
+  expect(out).toContain('Always loaded\n');
+  expect(out).toContain('Differences between tools\n');
+  expect(out.endsWith('Not checked: sources honor cannot see; honor --list lists them for each tool\n')).toBe(true);
 });
 
 describe('settings file', () => {
@@ -99,7 +101,7 @@ describe('settings file', () => {
 test('json', () => {
   const { out } = run({ 'AGENTS.md': { fill: 30_000 }, 'a/AGENTS.md': { fill: 5000 } }, ['--json', '--tool', 'codex']);
   const parsed = JSON.parse(out);
-  expect(Object.keys(parsed)).toEqual(['schema', 'honor', 'command', 'exitCode', 'scope', 'tools', 'launchDirs', 'summary', 'diagnostics', 'notes']);
+  expect(Object.keys(parsed)).toEqual(['schema', 'honor', 'command', 'exitCode', 'scope', 'tools', 'launchDirs', 'summary', 'diagnostics', 'notes', 'budget', 'differences']);
   expect(parsed).toMatchObject({ scope: 'repo', tools: ['codex'], launchDirs: ['.', 'a'], summary: { errors: 1, warnings: 1, info: 2, ignored: 0 } });
   expect(parsed.diagnostics[0]).toMatchObject({ rule: 'HN101', severity: 'error', tools: ['codex'], path: 'a/AGENTS.md', launchDirs: ['a'] });
   expect(out).not.toContain('/w/');

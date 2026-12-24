@@ -11,6 +11,7 @@ import { budgetJson, budgetText } from '../views/budget.ts';
 import { checkText, summarise } from '../views/check.ts';
 import { compileText } from '../views/compile.ts';
 import { diff, diffJson, diffText } from '../views/diff.ts';
+import { summaryJson, summaryLines } from '../views/summary.ts';
 import { whyJson, whyText } from '../views/why.ts';
 import { wrap } from '../views/wrap.ts';
 
@@ -43,7 +44,8 @@ const OWN_FLAGS: Record<string, Mode> = { strict: 'check', 'fail-on-dropped': 'c
 const HELP = `honor shows which agent instructions each coding tool really loads.
 
 Usage
-  honor [options]                  look for instructions that are lost, from every folder that has some
+  honor [options]                  look for lost instructions in every folder, and show
+                                   how much each tool loads and where the tools differ
   honor --list [target]            list what each tool loads, and why the rest is left out
   honor --diff <a,b>               compare which files two tools load
   honor --find <text> [target]     find a rule and see which tools get it
@@ -120,9 +122,11 @@ function run(argv: string[], io: Io): { text: string; code: number } {
     const summary = summarise(kept, ignored);
     const code = summary.errors > 0 || (values['fail-on-dropped'] && kept.some((d) => d.loss)) ? EXIT.errors : values.strict && summary.warnings > 0 ? EXIT.warnings : EXIT.ok;
     const { launchDirs, diagnostics, notes } = result;
+    const compiled = chosen.map((spec) => ({ spec, result: compile(io, spec, scenario) }));
+    const absolute = ({ spec }: { spec: ToolSpec }, path: string) => absolutePath(io, spec, scenario, path);
     const text = values.json
-      ? print(code, { scope: scenario.scope, tools: chosen.map((s) => s.id), launchDirs, summary, diagnostics, notes })
-      : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored }, repoName, style);
+      ? print(code, { scope: scenario.scope, tools: chosen.map((s) => s.id), launchDirs, summary, diagnostics, notes, ...summaryJson(compiled, absolute) })
+      : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored, extra: summaryLines(compiled, absolute, style) }, repoName, style);
     return { code, text };
   }
 

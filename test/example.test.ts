@@ -99,6 +99,21 @@ describe('the documented example', () => {
       · HN502 launch-path-only       3 tools   services/billing/AGENTS.md  loads only when started in or below services/billing/
       · HN502 launch-path-only       grok, pi  src/db/CLAUDE.md  loads only when started in or below src/db/
 
+      Always loaded
+        claude     9,360 B   ~2,340
+        codex     28,900 B   ~7,225  88% of cap
+        cursor    28,900 B   ~7,225
+        grok      31,860 B   ~7,965
+        opencode  28,900 B   ~7,225
+        pi        28,900 B   ~7,225
+
+      Differences between tools
+        no file loads in every tool:
+        CLAUDE.md            loaded by claude, grok; not by codex, cursor, opencode, pi
+        docs/conventions.md  loaded by claude; not by codex, cursor, grok, opencode, pi
+        AGENTS.md            loaded by codex, cursor, grok, opencode, pi; not by claude
+        honor --diff <a,b> compares two tools; honor --find <text> follows one rule
+
       Not checked: sources honor cannot see; honor --list lists them for each tool
       "
     `);
