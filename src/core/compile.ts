@@ -1,6 +1,6 @@
 import ignore from 'ignore';
 import picomatch from 'picomatch';
-import { loadConfig } from './config.ts';
+import { envFlag, loadConfig } from './config.ts';
 import { frontmatterValue, patternsFrom } from './frontmatter.ts';
 import { findImports } from './markdown.ts';
 import { ancestors, basename, byCodeUnit, isOutside, join, parent, relative } from './paths.ts';
@@ -16,8 +16,8 @@ import type {
 const SKIP_DIRS = new Set(['.git', 'node_modules']);
 
 const KINDS: Record<ReasonCode, Reason['kind']> = {
-  'user-file': 'loaded', 'on-walk': 'loaded', 'on-read': 'loaded', 'glob-match': 'loaded', imported: 'loaded',
-  'needs-launch-dir': 'conditional', 'needs-target': 'conditional', 'needs-approval': 'conditional',
+  'user-file': 'loaded', 'on-walk': 'loaded', 'on-read': 'loaded', 'glob-match': 'loaded', imported: 'loaded', 'config-listed': 'loaded',
+  'needs-launch-dir': 'conditional', 'needs-target': 'conditional', 'needs-approval': 'conditional', 'remote-url': 'conditional',
   overridden: 'by-design', blank: 'by-design', 'not-on-launch-path': 'by-design', untrusted: 'by-design', disabled: 'by-design',
   'other-file-present': 'by-design', 'glob-no-match': 'by-design', excluded: 'by-design', 'already-loaded': 'by-design',
   'main-checkout': 'by-design', 'file-type': 'by-design',
@@ -37,7 +37,7 @@ interface Found {
   /** Null when the file does not depend on what is being read. */
   patterns: string[] | null;
 }
-interface Picked { winner: Found | null; others: { file: Found; code: ReasonCode }[] }
+interface Picked { winner: Found | null; others: { file: Found; code: ReasonCode; params?: Params; fact?: FactId }[] }
 
 /** How and why a file reaches the model in this scenario. */
 interface Arrival {
@@ -147,9 +147,10 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
   };
 
   const dropOthers = (slot: Slot, picked: Picked, scope: Scope): void => {
-    for (const { file, code } of picked.others) {
+    for (const { file, code, params, fact } of picked.others) {
       if (reported.has(file.path)) continue;
       if (code === 'oversize') drop(slot, file, scope, code, { max: spec.maxFileBytes!.max }, [spec.maxFileBytes!.fact]);
+      else if (fact) drop(slot, file, scope, code, params ?? {}, [fact]);
       else drop(slot, file, scope, code, picked.winner ? { winner: display(picked.winner.path) } : {});
     }
   };
@@ -159,16 +160,20 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
   const pick = (slot: Slot, names: string[], dir: string): Picked => {
     const picked: Picked = { winner: null, others: [] };
     const seen = new Map<string, string>();
+    const disabledFlag = envFlag(env.env, slot.disableNamesByEnv?.vars);
+    const disabledNames = disabledFlag ? new Set(slot.disableNamesByEnv!.names) : null;
     for (const name of names) {
-      const path = join(dir, name);
-      if (fs.stat(path) !== 'file') continue;
+      const path = name.startsWith('~/') ? (home ? join(home, name.slice(2)) : null) : join(dir, name);
+      if (path === null || fs.stat(path) !== 'file') continue;
       // On a disk that ignores case, two spellings find the same file.
       const same = seen.get(path.toLowerCase());
       if (same !== undefined && same === realPath(path)) continue;
       seen.set(path.toLowerCase(), realPath(path));
 
       const file = read(slot, path);
-      if (file.oversize) {
+      if (disabledNames?.has(name)) {
+        picked.others.push({ file, code: 'disabled', params: { env: disabledFlag! }, fact: slot.disableNamesByEnv!.fact });
+      } else if (file.oversize) {
         picked.others.push({ file, code: 'oversize' });
       } else if (picked.winner) {
         const code = !picked.winner.blank ? 'overridden' : file.blank ? 'blank' : 'blank-shadow';
@@ -228,7 +233,9 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
   const budgets = new Map<Limit, { max: number; used: number }>();
   for (const limit of spec.limits) budgets.set(limit, { max: config.get(limit.max), used: 0 });
   const limitOf = (slot: Slot): Limit | undefined => spec.limits.find((l) => l.slots.includes(slot.id));
-  const offReason = (slot: Slot): { code: ReasonCode; fact: FactId } | null => {
+  const offReason = (slot: Slot): { code: ReasonCode; params?: Params; fact: FactId } | null => {
+    const flag = envFlag(env.env, slot.disabledByEnv?.vars);
+    if (flag) return { code: 'disabled', params: { env: flag }, fact: slot.disabledByEnv!.fact };
     if (config.untrusted) return { code: 'untrusted', fact: spec.trust!.fact };
     if (modeOf(slot) === 'off') return { code: 'disabled', fact: spec.mode!.fact };
     const limit = limitOf(slot);
@@ -428,9 +435,11 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
   const chain = ((): string[] => {
     const { stop } = spec.walk;
     if (stop.at === 'filesystem-root') return stop.inclusive ? up : up.slice(0, -1);
+    if (stop.homeIfInside && home && within(home, launchDir)) return up.slice(0, up.indexOf(home) + 1);
     return config.markerRoot === null ? [launchDir] : up.slice(0, up.indexOf(config.markerRoot) + 1);
   })();
-  const walk = chain.filter((dir) => all || within(root, dir)).reverse();
+  const visibleChain = chain.filter((dir) => all || within(root, dir));
+  const walk = spec.walk.order === 'nearest-first' ? visibleChain : visibleChain.reverse();
   const slots = spec.slots.filter((slot) => all || slot.scope !== 'local');
   const scopeOf = (slot: Slot): Scope => slot.scope ?? 'project';
 
@@ -471,7 +480,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
     const off = offReason(slot);
     const other = off ? null : blocker(slot, others);
     for (const picked of choose(slot, dir)) {
-      if (off) dropAll(slot, picked, scope, off.code, {}, off.fact);
+      if (off) dropAll(slot, picked, scope, off.code, off.params ?? {}, off.fact);
       else if (other) dropAll(slot, picked, scope, 'other-file-present', { winner: display(other.path) }, slot.fallbackFor!.fact);
       else {
         if (picked.winner && inMainCheckout(slot, dir, picked.winner)) drop(slot, picked.winner, scope, 'main-checkout', {}, [slot.mainCheckout!.fact]);
@@ -496,6 +505,114 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
   }
   if (keepsNearest) loaded.push(...loaded.splice(userCount).reverse());
   for (const [limit, files] of shared) spend(limit, files);
+
+  // ---- Files listed in config ----
+
+  if (spec.listedFiles) {
+    const listed = spec.listedFiles;
+    const listedSlot: Slot = { id: 'config-listed', names: [], accept: 'readable', loadsBlank: true, ...(listed.clean && { clean: listed.clean }), fact: listed.facts.load };
+    const projectEnabled = !envFlag(env.env, listed.projectDisabledByEnv);
+    const projectRoot = config.markerRoot ?? launchDir;
+    const globUpDirs = up.slice(0, up.indexOf(projectRoot) + 1).filter((dir) => all || within(root, dir));
+
+    const matchGlob = (baseDir: string, pattern: string): string[] => {
+      if (!picomatch.scan(pattern).isGlob) {
+        const full = join(baseDir, pattern);
+        return fs.stat(full) === 'file' ? [full] : [];
+      }
+      const parts = pattern.split('/');
+      let split = 0;
+      while (split < parts.length && !picomatch.scan(parts[split]!).isGlob) split++;
+      const staticPrefix = parts.slice(0, split).join('/');
+      const globPart = parts.slice(split).join('/');
+      const searchRoot = staticPrefix ? join(baseDir, staticPrefix) : baseDir;
+      if (fs.stat(searchRoot) !== 'dir') return [];
+      const matcher = picomatch(globPart, { dot: true, windows: false });
+      const out: string[] = [];
+      const visit = (dir: string): void => {
+        for (const entry of list(dir).sort((a, b) => byCodeUnit(a.name, b.name))) {
+          const full = join(dir, entry.name);
+          if (entry.kind === 'dir') {
+            visit(full);
+          } else if (entry.kind === 'file' || (entry.kind === 'link' && fs.stat(full) === 'file')) {
+            if (matcher(relative(searchRoot, full))) out.push(full);
+          }
+        }
+      };
+      visit(searchRoot);
+      return out;
+    };
+
+    const matchAbsolute = (pattern: string): string[] => {
+      if (!picomatch.scan(pattern).isGlob) return fs.stat(pattern) === 'file' ? [pattern] : [];
+      const rootMatch = /^(?:\/\/[^/]+\/[^/]+|[A-Za-z]:\/|\/)/.exec(pattern)![0];
+      return matchGlob(rootMatch, pattern.slice(rootMatch.length));
+    };
+
+    const missing = (path: string): void => {
+      if (placed.has(identity(path)) || reported.has(path)) return;
+      const scope: Scope = !within(root, path) && ((home && within(home, path)) || (configDir && within(configDir, path))) ? 'user' : 'project';
+      drop(listedSlot, { path, bytes: null, cleaned: NOTHING, blank: false, oversize: false, patterns: null }, scope, 'missing', {}, [listed.facts.missing]);
+    };
+
+    for (const rawEntry of config.get(listed.setting)) {
+      if (/^https?:\/\//i.test(rawEntry) && URL.canParse(rawEntry)) {
+        conditional.push({
+          id: `${listedSlot.id}:${rawEntry}`,
+          path: rawEntry,
+          outsideRepo: true,
+          scope: 'project',
+          status: 'CONDITIONAL',
+          when: null,
+          order: null,
+          reason: { code: 'remote-url', kind: 'conditional', params: {}, facts: [listed.facts.remoteUrl] },
+          file: sizeOf(0),
+          loaded: sizeOf(0),
+          segments: [],
+        });
+        continue;
+      }
+      const entry = rawEntry.replaceAll('\\', '/');
+      let expanded = entry;
+      if (entry.startsWith('~/')) {
+        if (!home) continue;
+        expanded = join(home, entry.slice(2));
+      }
+      const isAbs = /^(?:\/\/[^/]+\/[^/]+|[A-Za-z]:\/|\/)/.test(expanded);
+      const isGlob = picomatch.scan(expanded).isGlob;
+      let matches: string[] = [];
+      if (isAbs) {
+        matches = matchAbsolute(expanded);
+        if (matches.length === 0 && !isGlob) missing(expanded);
+      } else if (projectEnabled) {
+        const seen = new Set<string>();
+        for (const dir of globUpDirs) {
+          for (const found of matchGlob(dir, expanded)) seen.add(found);
+        }
+        matches = [...seen];
+        if (matches.length === 0 && !isGlob) missing(join(launchDir, expanded));
+      } else if (listed.fallbackToConfigDir && configDir) {
+        matches = matchGlob(configDir, expanded);
+        if (matches.length === 0 && !isGlob) missing(join(configDir, expanded));
+      }
+      for (const path of matches.sort(byCodeUnit)) {
+        const file = read(listedSlot, path);
+        const scope: Scope = !within(root, path) && ((home && within(home, path)) || (configDir && within(configDir, path))) ? 'user' : 'project';
+        if (file.oversize) {
+          if (!placed.has(identity(path)) && !reported.has(path)) {
+            drop(listedSlot, file, scope, 'oversize', { max: spec.maxFileBytes!.max }, [spec.maxFileBytes!.fact]);
+          }
+        } else if (!file.bytes) {
+          if (!placed.has(identity(path)) && !reported.has(path)) drop(listedSlot, file, scope, 'unreadable');
+        } else {
+          place(listedSlot, file, {
+            scope, status: 'LOADED', when: 'start', code: 'config-listed', params: {},
+            facts: [isGlob ? listed.facts.glob : listed.facts.load],
+          });
+        }
+      }
+    }
+  }
 
   // ---- A size budget shared by several files ----
 
@@ -544,7 +661,9 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
   // ---- Files below the launch directory, or elsewhere on the way to the target ----
 
   const below = spec.belowLaunchDir;
-  const further = (target === undefined ? directoriesBelow(launchDir) : directoriesToward(target)).sort(byCodeUnit);
+  const further = target === undefined
+    ? directoriesBelow(launchDir).sort(byCodeUnit)
+    : spec.walk.order === 'nearest-first' ? directoriesToward(target) : directoriesToward(target).sort(byCodeUnit);
   const slotOrder = below.mode === 'on-read' && below.slotOrder ? below.slotOrder : slots.map((s) => s.id);
   const later = [...slots].sort((a, b) => slotOrder.indexOf(a.id) - slotOrder.indexOf(b.id));
 
@@ -664,11 +783,17 @@ export function absolutePath(env: Environment, spec: ToolSpec, scenario: Scenari
 function findConfigDir(env: Environment, spec: ToolSpec, scenario: Scenario): { configDir: string | null; configLabel: string } {
   const none = { configDir: null, configLabel: '' };
   if (scenario.scope === 'repo') return none;
+  const resolveEnv = (value: string): string => {
+    const path = env.platform === 'win32' ? value.replaceAll('\\', '/') : value;
+    return path.startsWith('~/') && env.home ? join(env.home, path.slice(2)) : join(path, '.');
+  };
   const custom = env.env[spec.configDir.env];
-  if (custom) {
-    const path = env.platform === 'win32' ? custom.replaceAll('\\', '/') : custom;
-    const full = path.startsWith('~/') && env.home ? join(env.home, path.slice(2)) : join(path, '.');
-    return { configDir: full, configLabel: `$${spec.configDir.env}` };
+  if (custom) return { configDir: resolveEnv(custom), configLabel: `$${spec.configDir.env}` };
+  if (spec.configDir.xdgSubdir && env.env.XDG_CONFIG_HOME) {
+    return {
+      configDir: join(resolveEnv(env.env.XDG_CONFIG_HOME), spec.configDir.xdgSubdir),
+      configLabel: `$XDG_CONFIG_HOME/${spec.configDir.xdgSubdir}`,
+    };
   }
   if (!env.home) return none;
   return { configDir: join(env.home, spec.configDir.default.replace(/^~\//, '')), configLabel: spec.configDir.default };

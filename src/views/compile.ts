@@ -23,6 +23,8 @@ export function explain(unit: ContextUnit, tool: string): string | null {
     case 'on-walk':
       return cameFrom ?? null;
     case 'imported': return `${cameFrom}${unit.status === 'CONDITIONAL' ? ', and loads only when that file does' : ''}`;
+    case 'config-listed': return `listed in your ${tool} config`;
+    case 'remote-url': return `remote URL in your ${tool} config; honor never fetches from the network`;
     case 'on-read': return unit.status === 'LOADED' ? 'loads when the target is read' : `loads when ${tool} reads a file in ${params.dir}/`;
     case 'glob-match': return `loads when the target is read: it matches ${params.patterns}`;
     case 'needs-target': return `loads when ${tool} reads a file matching ${params.patterns}`;
@@ -40,14 +42,14 @@ export function explain(unit: ContextUnit, tool: string): string | null {
     case 'blank': return 'by design: the file is blank';
     case 'not-on-launch-path': return `by design: not on the launch path; try --cwd ${params.launchDir}`;
     case 'untrusted': return `by design: your ${tool} config marks this project as untrusted`;
-    case 'disabled': return `by design: this is turned off in your ${tool} config`;
+    case 'disabled': return params.env ? `by design: turned off by $${params.env}` : `by design: this is turned off in your ${tool} config`;
     case 'other-file-present': return `by design: ${tool} skips this because ${params.winner} exists`;
     case 'glob-no-match': return `by design: the target does not match ${params.patterns}`;
     case 'excluded': return `by design: excluded in your ${tool} config`;
     case 'already-loaded': return `by design: the same file as ${params.winner}`;
     case 'main-checkout': return 'by design: belongs to the main checkout, and this is a worktree inside it';
     case 'file-type': return `by design: ${cameFrom}, but ${tool} does not import .${params.ending} files`;
-    case 'missing': return `lost: ${cameFrom}, but it does not exist`;
+    case 'missing': return from ? `lost: ${cameFrom}, but it does not exist` : `lost: listed in your ${tool} config, but it does not exist`;
     case 'too-deep': return `lost: ${cameFrom}, more than ${params.max} imports deep`;
     case 'oversize': return `lost: larger than ${bytes(Number(params.max))}, so ${tool} skips it`;
     case 'blank-shadow': return `lost: hidden by ${params.winner}, which is blank`;
@@ -77,8 +79,9 @@ export function compileText(results: { spec: ToolSpec; result: CompiledContext }
     const rows = result.units.map((unit) => {
       const status = `${symbol(unit.status, style)} ${unit.status.padEnd(12)}`;
       const shown = unit.order === null ? unit.file : unit.loaded;
-      const size = unit.reason.code === 'missing' ? '-' : unit.status === 'TRUNCATED' ? `${count(shown.bytes)} of ${bytes(unit.file.bytes)}` : bytes(shown.bytes);
-      const estimate = unit.status === 'DROPPED' ? '-' : tokens(shown.estTokens);
+      const unknownSize = unit.reason.code === 'missing' || unit.reason.code === 'remote-url';
+      const size = unknownSize ? '-' : unit.status === 'TRUNCATED' ? `${count(shown.bytes)} of ${bytes(unit.file.bytes)}` : bytes(shown.bytes);
+      const estimate = unit.status === 'DROPPED' || unit.reason.code === 'remote-url' ? '-' : tokens(shown.estTokens);
       return { unit, status, path: clean(unit.path), size, estimate };
     });
     const width = (pick: (row: (typeof rows)[number]) => string, least: number) => Math.max(least, ...rows.map((r) => pick(r).length));

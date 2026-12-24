@@ -63,6 +63,10 @@ export interface Slot {
   mainCheckout?: { skip: 'all' | 'same-name'; fact: FactId };
   /** Of the files that load on read, these come after all others. */
   lastOnRead?: true;
+  /** Environment variables that turn off this entire slot when set to '1' or 'true'. */
+  disabledByEnv?: { vars: string[]; fact: FactId };
+  /** Environment variables that turn off specific candidate names in this slot. */
+  disableNamesByEnv?: { vars: string[]; names: string[]; fact: FactId };
   fact: FactId;
 }
 
@@ -82,13 +86,15 @@ export type Platform = 'win32' | 'darwin' | 'linux';
 export interface ConfigFile {
   format: 'toml' | 'json';
   /** Relative to `at`, or absolute for 'system'. `%NAME%` expands an environment variable. */
-  path: string | Record<Platform, string>;
-  /** 'walk': every directory from the project root to the launch directory. */
-  at: 'system' | 'config-dir' | 'walk' | 'launch-dir';
+  path: string | string[] | Record<Platform, string>;
+  /** 'walk': from project root to launch dir; 'ancestors': all ancestors to launch dir. */
+  at: 'system' | 'config-dir' | 'walk' | 'ancestors' | 'launch-dir';
   /** Applies only when the project is trusted. */
   needsTrust?: true;
   /** Private to the user although it is inside the project. Skipped in repo scope. */
   local?: true;
+  /** Skipped when any of these environment variables is set to '1' or 'true'. */
+  disabledByEnv?: string[];
 }
 
 export interface ToolSpec {
@@ -96,12 +102,14 @@ export interface ToolSpec {
   name: string;
   verified: { version: string; date: string };
   facts: Record<FactId, Fact>;
-  configDir: { env: string; default: string };
+  configDir: { env: string; xdgSubdir?: string; default: string };
   user: Slot[];
   walk: {
     /** Without a marker only the launch directory is searched. */
-    stop: { at: 'marker'; markers: Setting<string[]> } | { at: 'filesystem-root'; inclusive: boolean };
-    order: 'root-first';
+    stop:
+      | { at: 'marker'; markers: Setting<string[]> | string[]; homeIfInside?: true }
+      | { at: 'filesystem-root'; inclusive: boolean };
+    order: 'root-first' | 'nearest-first';
     /** Which copy counts when links lead to the same file twice. Default: the first in load order. */
     keepsDuplicate?: 'nearest';
     fact: FactId;
@@ -120,6 +128,16 @@ export interface ToolSpec {
     /** An import that leaves the launch directory waits for approval, except from user files. */
     outsideNeedsApproval: true;
     facts: { load: FactId; tooDeep: FactId; missing: FactId; fileType: FactId; approval: FactId };
+  };
+  /** Additional files or globs named in config, loaded after the project walk. */
+  listedFiles?: {
+    setting: Setting<string[]>;
+    /** When project discovery is disabled, resolve relative entries against configDir. */
+    fallbackToConfigDir?: true;
+    /** Environment variables that disable project-relative resolution. */
+    projectDisabledByEnv?: string[];
+    clean?: Cleaning;
+    facts: { load: FactId; glob: FactId; missing: FactId; remoteUrl: FactId };
   };
   /** Patterns for absolute paths that must not load. */
   excludes?: { setting: Setting<string[]>; fact: FactId };
@@ -164,8 +182,8 @@ export type LoadStatus = 'LOADED' | 'CONDITIONAL' | 'DROPPED' | 'TRUNCATED';
 export type Scope = 'user' | 'project' | 'local' | 'nested' | 'import';
 
 export type ReasonCode =
-  | 'user-file' | 'on-walk' | 'on-read' | 'glob-match' | 'imported' | 'cut' | 'cut-on-read'
-  | 'needs-launch-dir' | 'needs-target' | 'needs-approval'
+  | 'user-file' | 'on-walk' | 'on-read' | 'glob-match' | 'imported' | 'config-listed' | 'cut' | 'cut-on-read'
+  | 'needs-launch-dir' | 'needs-target' | 'needs-approval' | 'remote-url'
   | 'overridden' | 'blank' | 'not-on-launch-path' | 'untrusted' | 'disabled' | 'other-file-present' | 'glob-no-match'
   | 'excluded' | 'already-loaded' | 'main-checkout' | 'file-type'
   | 'blank-shadow' | 'over-budget' | 'oversize' | 'unreadable' | 'sibling-unreadable' | 'missing' | 'too-deep';
