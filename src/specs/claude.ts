@@ -1,10 +1,5 @@
 import type { Cleaning, Slot, ToolSpec } from '../core/types.ts';
 
-const MEMORY = 'https://code.claude.com/docs/en/memory';
-
-/** The last release on npm with readable JavaScript. */
-const NPM = 'npm @anthropic-ai/claude-code 2.1.110, cli.js';
-
 const clean: Cleaning = { bom: true, frontmatter: true, htmlComments: true, trim: 'at-start' };
 const file = { accept: 'non-blank', clean, imports: true } as const;
 const patterns = (base: 'slot-folder' | 'launch-dir') => ({
@@ -45,10 +40,9 @@ export const claude: ToolSpec = {
       ref: 'load order',
     },
     'rule-order': {
-      claim: 'Files in a rules folder load in alphabetical order.',
-      evidence: 'assumed',
-      ref: 'observed on NTFS only; other disks may list files in another order',
-      assumption: 'A-CC-1',
+      claim: 'Files in a rules folder load in the order the disk lists them, so the order between them is not predictable. honor shows them sorted by name and says so.',
+      evidence: 'observed',
+      ref: 'rule order follows the disk listing',
     },
     'agents-mode': { claim: 'The instructionFiles setting chooses which project files load.', evidence: 'observed', ref: 'mode: both files' },
     'agents-fallback': {
@@ -68,14 +62,13 @@ export const claude: ToolSpec = {
     },
     'path-case': {
       claim: 'Patterns in paths ignore upper and lower case.',
-      evidence: 'assumed',
-      ref: 'rule patterns; observed on Windows only',
-      assumption: 'A-CC-3',
+      evidence: 'observed',
+      ref: 'path patterns ignore case',
     },
     import: { claim: 'An imported file loads as a separate entry straight after the file that names it.', evidence: 'observed', ref: 'import syntax' },
     'import-depth': { claim: 'Imports are followed for four hops.', evidence: 'observed', ref: 'import depth' },
     'import-missing': { claim: 'An import of a missing file is skipped without a message.', evidence: 'observed', ref: 'import syntax' },
-    'import-type': { claim: 'Only known text files are imported.', evidence: 'assumed', ref: NPM, assumption: 'A-CC-2' },
+    'import-type': { claim: 'Only known text files are imported.', evidence: 'observed', ref: 'imports by file type' },
     'import-approval': {
       claim: 'Importing a file from outside the launch directory needs approval once per project.',
       evidence: 'observed',
@@ -92,7 +85,7 @@ export const claude: ToolSpec = {
     'on-read-cut': {
       claim: 'A file that loads on read is cut after 40,000 to 200,000 characters, depending on the model.',
       evidence: 'assumed',
-      ref: MEMORY,
+      ref: 'large nested file is cut',
       assumption: 'A-CC-4',
     },
     'broken-link': {
@@ -104,14 +97,14 @@ export const claude: ToolSpec = {
   configDir: { env: 'CLAUDE_CONFIG_DIR', default: '~/.claude', desktopApp: 'Claude Desktop' },
   user: [
     { ...file, id: 'user', names: ['CLAUDE.md'], modes: MODES, fact: 'user-file' },
-    { ...rules, id: 'user-rules', folder: { path: 'rules', ending: '.md' }, patterns: patterns('launch-dir'), modes: MODES, fact: 'rule-order' },
+    { ...rules, id: 'user-rules', folder: { path: 'rules', ending: '.md', diskOrder: true }, patterns: patterns('launch-dir'), modes: MODES, fact: 'rule-order' },
   ],
   walk: { stop: { at: 'filesystem-root', inclusive: false }, order: 'root-first', fact: 'walk' },
   slots: [
     { ...file, id: 'claude-md', names: ['CLAUDE.md'], modes: MODES, mainCheckout, fact: 'per-dir' },
     { ...file, id: 'dot-claude-md', names: ['.claude/CLAUDE.md'], modes: MODES, mainCheckout, fact: 'per-dir' },
     {
-      ...rules, id: 'rules', folder: { path: '.claude/rules', ending: '.md' }, patterns: patterns('slot-folder'),
+      ...rules, id: 'rules', folder: { path: '.claude/rules', ending: '.md', diskOrder: true }, patterns: patterns('slot-folder'),
       modes: MODES, mainCheckout, fact: 'rule-order',
     },
     { ...file, id: 'local', scope: 'local', names: ['CLAUDE.local.md'], modes: MODES, fact: 'per-dir' },

@@ -28,6 +28,13 @@ test.each(specs.flatMap((s) => casesFor[s.id]!.map(([name, c]) => [s.id, name, s
   }
 });
 
+test('no two fixtures of a tool share a golden file', () => {
+  for (const [id, list] of Object.entries(casesFor)) {
+    const files = list.map(([name]) => name.replace(/[^\w.]+/g, '-'));
+    expect(files.filter((f, i) => files.indexOf(f) !== i), id).toEqual([]);
+  }
+});
+
 test('every tool with fixtures has a spec', () => {
   expect(specs.map((s) => s.id).sort()).toEqual(Object.keys(casesFor).sort());
 });

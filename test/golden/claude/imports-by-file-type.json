@@ -1,0 +1,5594 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "claude-md:CLAUDE.md",
+      "path": "CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 1030,
+        "estTokens": 258
+      },
+      "loaded": {
+        "bytes": 1030,
+        "estTokens": 258
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 1030,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "claude-md:f.md",
+      "path": "f.md",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.txt",
+      "path": "f.txt",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 2,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.text",
+      "path": "f.text",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 3,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.json",
+      "path": "f.json",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 4,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.yaml",
+      "path": "f.yaml",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 5,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.yml",
+      "path": "f.yml",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 6,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.toml",
+      "path": "f.toml",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 7,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.xml",
+      "path": "f.xml",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 8,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.csv",
+      "path": "f.csv",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 9,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.html",
+      "path": "f.html",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 10,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.htm",
+      "path": "f.htm",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 11,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.css",
+      "path": "f.css",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 12,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.scss",
+      "path": "f.scss",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 13,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.sass",
+      "path": "f.sass",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 14,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.less",
+      "path": "f.less",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 15,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.js",
+      "path": "f.js",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 16,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.ts",
+      "path": "f.ts",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 17,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.tsx",
+      "path": "f.tsx",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 18,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.jsx",
+      "path": "f.jsx",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 19,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.mjs",
+      "path": "f.mjs",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 20,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.cjs",
+      "path": "f.cjs",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 21,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.mts",
+      "path": "f.mts",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 22,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.cts",
+      "path": "f.cts",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 23,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.py",
+      "path": "f.py",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 24,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.pyi",
+      "path": "f.pyi",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 25,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.pyw",
+      "path": "f.pyw",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 26,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.rb",
+      "path": "f.rb",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 27,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.erb",
+      "path": "f.erb",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 28,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.rake",
+      "path": "f.rake",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 29,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.go",
+      "path": "f.go",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 30,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.rs",
+      "path": "f.rs",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 31,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.java",
+      "path": "f.java",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 32,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.kt",
+      "path": "f.kt",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 33,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.kts",
+      "path": "f.kts",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 34,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.scala",
+      "path": "f.scala",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 35,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 9,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.c",
+      "path": "f.c",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 36,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 5,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.cpp",
+      "path": "f.cpp",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 37,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.cc",
+      "path": "f.cc",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 38,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.cxx",
+      "path": "f.cxx",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 39,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.h",
+      "path": "f.h",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 40,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 5,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.hpp",
+      "path": "f.hpp",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 41,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.hxx",
+      "path": "f.hxx",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 42,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.cs",
+      "path": "f.cs",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 43,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.swift",
+      "path": "f.swift",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 44,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 9,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.sh",
+      "path": "f.sh",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 45,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.bash",
+      "path": "f.bash",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 46,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.zsh",
+      "path": "f.zsh",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 47,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.fish",
+      "path": "f.fish",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 48,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.ps1",
+      "path": "f.ps1",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 49,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.bat",
+      "path": "f.bat",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 50,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.cmd",
+      "path": "f.cmd",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 51,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.env",
+      "path": "f.env",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 52,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.ini",
+      "path": "f.ini",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 53,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.cfg",
+      "path": "f.cfg",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 54,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.conf",
+      "path": "f.conf",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 55,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.config",
+      "path": "f.config",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 56,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 10,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 10,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 10,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.properties",
+      "path": "f.properties",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 57,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 14,
+        "estTokens": 4
+      },
+      "loaded": {
+        "bytes": 14,
+        "estTokens": 4
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 14,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.sql",
+      "path": "f.sql",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 58,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.graphql",
+      "path": "f.graphql",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 59,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 11,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 11,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 11,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.gql",
+      "path": "f.gql",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 60,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.proto",
+      "path": "f.proto",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 61,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 9,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.vue",
+      "path": "f.vue",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 62,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.svelte",
+      "path": "f.svelte",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 63,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 10,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 10,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 10,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.astro",
+      "path": "f.astro",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 64,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 9,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.ejs",
+      "path": "f.ejs",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 65,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.hbs",
+      "path": "f.hbs",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 66,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.pug",
+      "path": "f.pug",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 67,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.jade",
+      "path": "f.jade",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 68,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.php",
+      "path": "f.php",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 69,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.pl",
+      "path": "f.pl",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 70,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.pm",
+      "path": "f.pm",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 71,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.lua",
+      "path": "f.lua",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 72,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.r",
+      "path": "f.r",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 73,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 5,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.dart",
+      "path": "f.dart",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 74,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.ex",
+      "path": "f.ex",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 75,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.exs",
+      "path": "f.exs",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 76,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.erl",
+      "path": "f.erl",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 77,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.hrl",
+      "path": "f.hrl",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 78,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.clj",
+      "path": "f.clj",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 79,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.cljs",
+      "path": "f.cljs",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 80,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.cljc",
+      "path": "f.cljc",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 81,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.edn",
+      "path": "f.edn",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 82,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.hs",
+      "path": "f.hs",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 83,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.lhs",
+      "path": "f.lhs",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 84,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.elm",
+      "path": "f.elm",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 85,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.ml",
+      "path": "f.ml",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 86,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.mli",
+      "path": "f.mli",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 87,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.f",
+      "path": "f.f",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 88,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 5,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.f90",
+      "path": "f.f90",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 89,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.f95",
+      "path": "f.f95",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 90,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.for",
+      "path": "f.for",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 91,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.cmake",
+      "path": "f.cmake",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 92,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 9,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.make",
+      "path": "f.make",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 93,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.makefile",
+      "path": "f.makefile",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 94,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 12,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 12,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 12,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.gradle",
+      "path": "f.gradle",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 95,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 10,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 10,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 10,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.sbt",
+      "path": "f.sbt",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 96,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.rst",
+      "path": "f.rst",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 97,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.adoc",
+      "path": "f.adoc",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 98,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.asciidoc",
+      "path": "f.asciidoc",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 99,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 12,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 12,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 12,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.org",
+      "path": "f.org",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 100,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.tex",
+      "path": "f.tex",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 101,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.latex",
+      "path": "f.latex",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 102,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 9,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.lock",
+      "path": "f.lock",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 103,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.log",
+      "path": "f.log",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 104,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.diff",
+      "path": "f.diff",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 105,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:f.patch",
+      "path": "f.patch",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 106,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 9,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:h.MD",
+      "path": "h.MD",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 107,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "import"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.a",
+      "path": "g.a",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "a"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 5,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.bin",
+      "path": "g.bin",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "bin"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.bmp",
+      "path": "g.bmp",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "bmp"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.class",
+      "path": "g.class",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "class"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 9,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.db",
+      "path": "g.db",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "db"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.dll",
+      "path": "g.dll",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "dll"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.dylib",
+      "path": "g.dylib",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "dylib"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 9,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.exe",
+      "path": "g.exe",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "exe"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.gif",
+      "path": "g.gif",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "gif"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.gz",
+      "path": "g.gz",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "gz"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.ico",
+      "path": "g.ico",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "ico"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.jar",
+      "path": "g.jar",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "jar"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.jpeg",
+      "path": "g.jpeg",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "jpeg"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.jpg",
+      "path": "g.jpg",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "jpg"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.mov",
+      "path": "g.mov",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "mov"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.mp3",
+      "path": "g.mp3",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "mp3"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.mp4",
+      "path": "g.mp4",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "mp4"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.o",
+      "path": "g.o",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "o"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 5,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.otf",
+      "path": "g.otf",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "otf"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.pdf",
+      "path": "g.pdf",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "pdf"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.png",
+      "path": "g.png",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "png"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.pyc",
+      "path": "g.pyc",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "pyc"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.so",
+      "path": "g.so",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "so"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.sqlite",
+      "path": "g.sqlite",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "sqlite"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 10,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 10,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.svg",
+      "path": "g.svg",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "svg"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.tar",
+      "path": "g.tar",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "tar"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.ttf",
+      "path": "g.ttf",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "ttf"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.wasm",
+      "path": "g.wasm",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "wasm"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.webp",
+      "path": "g.webp",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "webp"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.woff",
+      "path": "g.woff",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "woff"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 8,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.woff2",
+      "path": "g.woff2",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "woff2"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 9,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:g.zip",
+      "path": "g.zip",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "zip"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    },
+    {
+      "id": "claude-md:i.PNG",
+      "path": "i.PNG",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "file-type",
+        "kind": "by-design",
+        "params": {
+          "ending": "png"
+        },
+        "facts": [
+          "import-type"
+        ]
+      },
+      "file": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 7,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ],
+      "importedFrom": {
+        "path": "CLAUDE.md",
+        "line": 1,
+        "hop": 1
+      }
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 1819,
+      "estTokens": 487
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": []
+}

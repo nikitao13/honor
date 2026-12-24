@@ -2,14 +2,17 @@
  * Compares honor with the installed Claude Code. A mock API on this machine records the request, so no
  * model is called, and a scratch home folder keeps the real settings and sign-in out of it.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { toSlash } from '../src/cli/node-fs.ts';
 import { claude } from '../src/specs/claude.ts';
-import { conform, exec } from './run.ts';
+import { onDisk } from '../test/disk.ts';
+import type { Case } from '../test/harness.ts';
+import { options } from './options.ts';
+import { conform, exec, type Tool } from './run.ts';
 
 type Block = { type: string; text?: string; content?: unknown };
 type Body = { tools?: { name: string }[]; messages?: { role: string; content: string | Block[] }[]; stream?: boolean; model?: string };
@@ -52,7 +55,27 @@ await new Promise<void>((done) => { server.listen(0, '127.0.0.1', done); });
 const { port } = server.address() as AddressInfo;
 let count = 0;
 
-const show = (files: { path: string; text: string }[]): string => files.map((f) => `${f.path}\n${f.text}`).join('\n----\n');
+/** The `.claude/rules` folder a file sits in, or null for any other file. */
+const rulesFolder = (path: string): string | null => {
+  const at = path.indexOf('/.claude/rules/');
+  return at >= 0 && path.endsWith('.md') ? path.slice(0, at) : null;
+};
+
+/** Rule files arrive in the order the disk lists them, so each run of them from one folder is compared in path order. */
+const show = (files: { path: string; text: string }[]): string => {
+  const out: { path: string; text: string }[] = [];
+  for (let i = 0; i < files.length; ) {
+    let end = i + 1;
+    const folder = rulesFolder(files[i]!.path);
+    if (folder !== null) while (end < files.length && rulesFolder(files[end]!.path) === folder) end++;
+    out.push(...files.slice(i, end).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)));
+    i = end;
+  }
+  return out.map((f) => `${f.path}\n${f.text}`).join('\n----\n');
+};
+
+/** The files of the last run in the order the real tool sent them. */
+let lastOrder: string[] = [];
 
 const START = /^<system-reminder>\nCodebase and user instructions are shown below\.[^\n]*\n\n([\s\S]*)\n<\/system-reminder>\s*$/;
 const HEADING = /(?:^|\n\n)Contents of (.+) \((?:project instructions|user's private)[^\n]*\):\n\n/;
@@ -75,7 +98,7 @@ function filesIn(body: Body): { path: string; text: string }[] {
   return out;
 }
 
-await conform({
+const tool: Tool = {
   spec: claude,
   parallel: 6,
   installed: 'claude',
@@ -106,8 +129,32 @@ await conform({
     const main = requests.get(id)!.filter((b) => (b.tools ?? []).length > 0);
     if (main.length === 0) throw new Error('no request reached the mock API');
     if (process.env.DUMP) writeFileSync(join(process.env.DUMP, `${id}.json`), JSON.stringify(main, null, 1));
-    return show(filesIn(main.at(-1)!));
+    const sent = filesIn(main.at(-1)!);
+    lastOrder = sent.map((f) => f.path);
+    return show(sent);
   },
   expected: show,
-});
+};
+await conform(tool);
+
+/** Backs the claim that rule files load in the order the disk lists them, which `show` hides. */
+async function diskOrderProbe(): Promise<void> {
+  const { program } = options(process.argv.slice(2), tool.installed);
+  const names = [...'hgfedcba'].map((c) => `${c}.md`);
+  const c: Case = { files: { 'CLAUDE.md': 'ROOT', ...Object.fromEntries(names.map((n) => [`.claude/rules/${n}`, n])) }, expect: [] };
+  const { base, repo, home } = onDisk(c);
+  try {
+    const env = { PATH: process.env.PATH ?? '', HOME: home };
+    await tool.actual({ base, repo, home, cwd: repo, target: null, env }, program);
+    const real = lastOrder.filter((p) => rulesFolder(p) !== null).map((p) => p.slice(p.lastIndexOf('/') + 1));
+    const listed = (await exec('ls', ['-U', join(repo, '.claude', 'rules')])).stdout.trim().split('\n');
+    const same = JSON.stringify(real) === JSON.stringify(listed);
+    console.log(`${same ? 'same' : 'DIFFERS'}   rule order follows the disk listing (${real.join(' ')}; ls -U: ${listed.join(' ')})`);
+    if (!same) process.exitCode = 1;
+  } finally {
+    rmSync(base, { recursive: true, force: true, maxRetries: 5 });
+  }
+}
+// ls -U needs a Unix shell; the other fixtures already run everywhere.
+if (process.platform !== 'win32' && process.argv.slice(2).filter((a) => a !== '--program').length === 0) await diskOrderProbe();
 server.close();

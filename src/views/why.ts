@@ -1,7 +1,7 @@
 import type { ToolSpec } from '../core/types.ts';
 import { assumptionsIn, type Compiled, type LineFate, type Match, type WhyResult } from '../core/why.ts';
 import { cap, explain, header, symbol, tone } from './compile.ts';
-import { count, paint, type Style, safe } from './style.ts';
+import { assumptionLink, count, paint, type Style, safe } from './style.ts';
 
 const SHOWN = 100;
 
@@ -67,7 +67,7 @@ export function whyText({ matches, filesSearched }: WhyResult, query: string, co
     conditional.length > 0 ? `Conditional for ${conditional.join(', ')}.` : '',
   ];
   lines.push('', summary.filter(Boolean).join(' '));
-  for (const { id, claim } of assumptionsIn(matches, compiled)) lines.push(`assumed (${id}): ${clean(claim)}`);
+  for (const { id, claim } of assumptionsIn(matches, compiled)) lines.push(`assumed (${id}): ${clean(claim)} ${assumptionLink(id)}`);
   for (const note of new Set(compiled.flatMap((c) => c.result.notes))) lines.push(`note: ${clean(note)}`);
   return `${lines.join('\n')}\n`;
 }

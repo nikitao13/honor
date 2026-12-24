@@ -38,7 +38,7 @@ npm run bench           # check on 10,000 files must take under a second (three 
    },
    ```
 
-   Be honest about `evidence`. `docs` and `assumed` facts can never produce an error, and `assumed` needs an id such as `A-XX-1` that is shown to the user.
+   Be honest about `evidence`. `docs` and `assumed` facts can never produce an error, and `assumed` needs an id such as `A-XX-1` that is shown to the user, with a section of that name in `ASSUMPTIONS.md` saying what was checked and why it is still open.
 
 3. **Add fixtures** in `test/fixtures/<tool>.json` and register the file in `test/harness.ts`. `expect` lists each file with its status, reason and, if it matters, the bytes loaded:
 
