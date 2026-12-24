@@ -19,6 +19,14 @@ npm run bench           # check on 10,000 files must take under a second (three 
 | `test/golden/` | Full expected results, written by the tests |
 | `conformance/` | Runs the same fixtures through the real tools |
 
+## Commit and pull request titles
+
+Every commit on `main` and every pull request title is `feat|fix|chore|test: <what changed>`, all lower case, for example `fix: correct import offsets`. Pull requests are squash merged with the pull request title, so commit titles on a branch are free.
+
+* `.github/workflows/commit-titles.yml` checks the pull request title (again whenever it is edited) and every commit pushed to `main`.
+* `npm install` points git at `.githooks`, whose `pre-push` hook checks the commits you push to `main` and ignores other branches. `git push --no-verify` skips it.
+* Both run `scripts/commit-titles.mjs`, which holds the rules.
+
 ## Adding a tool
 
 1. **Find out what it really does.** Documentation is often wrong or out of date. Run the tool on a small repo in which each file holds a unique word, and look at the prompt it sends. An isolated home folder, a dummy key and a local server that records the request are enough; no model is needed. Check at least:

@@ -37,6 +37,8 @@
     "node": ">=22"
   },
   "scripts": {
+    "prepare": "node scripts/setup-hooks.mjs",
+    "check:titles": "node scripts/commit-titles.mjs",
     "typecheck": "tsc --noEmit",
     "build": "node scripts/build.mjs",
     "test": "vitest run",
