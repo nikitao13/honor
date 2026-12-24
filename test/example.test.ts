@@ -37,6 +37,42 @@ const show = (...argv: string[]) => {
 };
 
 describe('the documented example', () => {
+  test('budget', () => {
+    const { code, out } = show('budget');
+    expect(code).toBe(0);
+    expect(out).toMatchInlineSnapshot(`
+      "repo   started at: ./   scope: all
+
+                    ALWAYS              CONDITIONAL        LARGEST ALWAYS-ON FILE
+        claude      10,564 B  ~2,641    1,500 B    ~375    docs/conventions.md   6,400 B
+        codex       28,900 B  ~7,225    5,200 B  ~1,300    AGENTS.md            28,900 B  88% of cap
+        opencode    30,104 B  ~7,526    6,700 B  ~1,675    AGENTS.md            28,900 B
+        pi          28,900 B  ~7,225    6,700 B  ~1,675    AGENTS.md            28,900 B
+
+      ~ marks tokens: bytes / 4, an estimate. Bytes are exact.
+      "
+    `);
+  });
+
+  test('compile --diff', () => {
+    const { code, out } = show('compile', '--diff', 'claude,codex', '--scope', 'repo');
+    expect(code).toBe(0);
+    expect(out).toMatchInlineSnapshot(`
+      "repo   started at: ./   target: none   scope: repo
+
+                                          CLAUDE CODE    CODEX
+        CLAUDE.md                         ● LOADED       - not read
+        docs/conventions.md               ● LOADED       - not read
+        src/db/CLAUDE.md                  ◐ CONDITIONAL  - not read
+        AGENTS.md                         ✖ DROPPED      ● LOADED
+        docs/missing.md                   ✖ DROPPED      - not read
+        services/billing/AGENTS.md        ✖ DROPPED      ◐ CONDITIONAL
+
+      Loaded by both: 0 files.
+      "
+    `);
+  });
+
   test('check', () => {
     const { code, out } = show('check');
     expect(code).toBe(1);
