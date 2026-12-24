@@ -20,10 +20,29 @@ test('the bytes kept are the text the model sees', () => {
 // Also separators the lexer treats in its own way: tabs, lone CRs, and a word right before an @.
 const wild = fc.array(fc.oneof(piece, fc.constantFrom('\t', '\r', 'me', ' ', '\n\t@a.md', '\r@b.md', ' @a.md', 'x@a.md ', '1. ', '|', '\\', '  \n', '\t\t', '\n\t', '    @a.md', '<b>', '</b>', '---', '===\n', '[l](u)', '&amp;')), { maxLength: 60 }).map((parts) => parts.join(''));
 
+// More that the lexer reads in its own way: emphasis, links, escapes, email links, entities and later `@` signs.
+const hard = fc.array(fc.oneof(wild, fc.constantFrom('@', '_', '*@a.md*', '_@b.md_', '@_x_', '<a@b.c>', '<@a.md>', '\\@a.md', '\\\\@a.md', '[@a.md](x)', '@a\\ b.md', '@a.md#h', '@./x', '@~/x', '@@a.md', '@_x_x@a.md', '~~', '[x]: @a.md\n', '> @a.md\n', '1. @a.md\n', '\t- @a.md\n', '"@a.md"')), { maxLength: 40 }).map((parts) => parts.join(''));
+
 test('an import is reported where it is written', () => {
-  fc.assert(fc.property(wild, (text) => {
-    for (const { offset } of findImports(text)) expect(text[offset]).toBe('@');
-  }), { numRuns: 2000 });
+  fc.assert(fc.property(fc.oneof(wild, hard), (text) => {
+    const found = findImports(text);
+    for (const { path, offset } of found) {
+      expect(text[offset]).toBe('@');
+      // The name that follows the `@` is the name that was reported, unless the text escapes part of it.
+      if (!text.includes('\\')) expect(text.startsWith(`@${path.slice(0, 3)}`, offset)).toBe(true);
+    }
+    // They come in the order written, each from its own `@`.
+    const at = found.map((f) => f.offset);
+    expect(at).toEqual([...new Set(at)].sort((a, b) => a - b));
+  }), { numRuns: 3000 });
+});
+
+test('the case that failed once on Windows: an import after a comment and a tab-indented line', () => {
+  const text = '1. <!-- c -->\n\t\n\t@a.md  \n    @a.md';
+  expect(findImports(text).map((i) => i.offset)).toEqual([text.indexOf('@a.md'), text.lastIndexOf('@a.md')]);
+  expect(findImports('@_x_x@a.md [@a.md](x)').map((i) => i.offset)).toEqual([0, 12]);
+  expect(findImports('1. \n\t@a.mdx@a.md [@a.md](x)').map((i) => i.offset)).toEqual([5, 18]);
+  expect(findImports('a <a@b.c> @a.md\\@@b.md').map((i) => i.path)).toEqual(['a.md', 'b.md']);
 });
 
 test('an import after indentation is found at its own place, not at a later copy', () => {

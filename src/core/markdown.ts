@@ -52,80 +52,106 @@ export interface ImportRef {
   offset: number;
 }
 
-const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
 /**
- * Where a token's text stands in the source. The lexer changes white space, so the text of a token can differ from the
- * source, and an exact search would skip to a later copy of it.
+ * Characters that the lexer reads the way it reads `@` (as punctuation, not as part of a word, a delimiter or a block
+ * marker) and that an email link accepts before its `@`. A tag of them goes right before each `@`.
  */
-function locate(raw: string, source: string, from: number): { index: number; length: number } {
-  const exact = source.indexOf(raw, from);
-  if (/^[ \t\n]*$/.test(raw)) return { index: exact, length: raw.length };
-  // The lexer also turns a tab into spaces and drops indentation, so any run of white space may stand for another.
-  // White space at the ends belongs to the neighbouring tokens, so it must not stretch: a tab may stand for spaces at the
-  // start only, and the end stays as written.
-  const [, lead = '', body = '', tail = ''] = /^([ \t\n]*)([^]*?)([ \t\n]*)$/.exec(raw) ?? [];
-  const start = lead === '' ? '' : `${lead.includes('\n') ? '(?:[ \\t]*\\n)+' : ''}[ \\t]*`;
-  const loose = new RegExp(`${start}${escape(body).replace(/[ \t\n]+/g, '[ \\t\\n]*')}${escape(tail)}`, 'g');
-  loose.lastIndex = from;
-  const match = loose.exec(source);
-  return match ? { index: match.index, length: match[0].length } : { index: exact, length: raw.length };
+const DIGITS = ['#', '$', '%', "'", '+', '/', '=', '?', '^', '{', '|', '}', '-', '.'];
+
+const REFERENCE = /(?:^|(\s))@((?:[^\s\\]|\\ )+)/g;
+const tidy = (written: string): string => written.replace(/#.*$/s, '').replaceAll('\\ ', ' ').replace(/[.,;:!?)]+$/, '');
+const importable = (path: string): boolean => {
+  const explicit = path.startsWith('./') || path.startsWith('~/') || (path.startsWith('/') && path !== '/');
+  return explicit || /^[a-zA-Z0-9._-]/.test(path);
+};
+
+/** The references in text that the lexer returned, in the order written, as the lexer sees them. */
+function walk(tokens: Token[], scan: (run: string) => void): void {
+  for (const token of tokens) {
+    if (token.type === 'code' || token.type === 'codespan') continue;
+    if (token.type === 'html') {
+      // What a comment holds is hidden; what stands beside it is text.
+      if (isComment(token)) scan(token.raw.replace(COMMENT, (c) => ' '.repeat(c.length)));
+      continue;
+    }
+    const { items, tokens: inner } = token as { items?: Token[]; tokens?: Token[] };
+    const children = items ?? inner;
+    if (children && children.length > 0) walk(children, scan);
+    else if (token.type === 'text') scan((token as { text: string }).text);
+  }
 }
 
-/** `@path` at the start of a run of text or after a space. Code and comments are skipped. */
+/**
+ * `@path` at the start of a run of text or after a space. Code and comments are skipped.
+ *
+ * The lexer changes white space, drops indentation and decodes entities, so the text it hands back cannot be searched
+ * for in the source, and a search can land on a later copy. So the text is read twice. The first reading gives the
+ * references, exactly as the lexer sees them. In the second, a tag naming each `@` is put right before it; the tag
+ * travels through the lexer in the text, so a reference says which `@` it began at. The second reading is used only when
+ * it finds the same references as the first, which it does unless the tag itself changed what the lexer made of the text.
+ */
 export function findImports(text: string): ImportRef[] {
   if (!text.includes('@')) return [];
-  const original = originalOffsets(text);
-  // The lexer reads a lone CR as a line break too. Both keep the length, except CRLF, which `original` maps back.
-  const source = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
-  const out: ImportRef[] = [];
-  /** Where the last reference was found, so the next one is looked for after it. */
+  const refs: string[] = [];
+  walk(lex(text), (run) => {
+    for (const match of run.matchAll(REFERENCE)) {
+      const path = tidy(match[2]!);
+      if (importable(path)) refs.push(path);
+    }
+  });
+  if (refs.length === 0) return [];
+
+  const at: number[] = [];
+  for (let i = text.indexOf('@'); i >= 0; i = text.indexOf('@', i + 1)) {
+    // An `@` after an odd number of backslashes is escaped, so it starts no reference. A tag in front would be escaped instead.
+    let slashes = 0;
+    while (text[i - 1 - slashes] === '\\') slashes++;
+    if (slashes % 2 === 0) at.push(i);
+  }
+  let width = 1;
+  for (let reach = DIGITS.length; reach < at.length; reach *= DIGITS.length) width++;
+  const tag = (n: number): string => {
+    let out = '';
+    for (let rest = n, i = 0; i < width; i++, rest = Math.floor(rest / DIGITS.length)) out = DIGITS[rest % DIGITS.length]! + out;
+    return out;
+  };
+  let marked = '';
+  let from = 0;
+  at.forEach((index, n) => {
+    marked += text.slice(from, index) + tag(n);
+    from = index;
+  });
+  marked += text.slice(from);
+
+  const value = new Map(DIGITS.map((d, i) => [d, i]));
+  const found: ImportRef[] = [];
+  const digits = `[${DIGITS.map((d) => `\\${d}`).join('')}]{${width}}`;
+  const tagged = new RegExp(`(?:^|(\\s))(${digits})@((?:[^\\s\\\\]|\\\\ )+)`, 'g');
+  walk(lex(marked), (run) => {
+    for (const match of run.matchAll(tagged)) {
+      // A later `@` in the path carries its own tag, which is not part of the name.
+      const pieces = match[3]!.split('@');
+      const path = tidy(pieces.map((piece, i) => (i < pieces.length - 1 ? piece.slice(0, Math.max(0, piece.length - width)) : piece)).join('@'));
+      if (!importable(path)) continue;
+      let number = 0;
+      for (const char of match[2]!) number = number * DIGITS.length + value.get(char)!;
+      found.push({ path, offset: at[number] ?? -1 });
+    }
+  });
+  if (found.length === refs.length && found.every((f, i) => f.path === refs[i] && f.offset >= 0)) return found;
+  return approximate(text, refs);
+}
+
+/**
+ * For the rare text where tagging changed the reading, such as an `@` written as an entity: each reference is put at
+ * the next `@` that is followed by what it names, after the one before it.
+ */
+function approximate(text: string, refs: string[]): ImportRef[] {
   let behind = 0;
-  /**
-   * `aligned`: the run is the source at `start`, letter for letter, so positions can be read off. Otherwise the lexer has
-   * rewritten it, and `start` only says where to begin looking.
-   */
-  const scan = (run: string, start: number, aligned: boolean): void => {
-    for (const match of run.matchAll(/(?:^|(\s))@((?:[^\s\\]|\\ )+)/g)) {
-      const path = match[2]!.replace(/#.*$/s, '').replaceAll('\\ ', ' ').replace(/[.,;:!?)]+$/, '');
-      let found = -1;
-      if (aligned) {
-        found = start + match.index + (match[1]?.length ?? 0);
-      } else {
-        // The lexer drops indentation, so look the reference up again in the source.
-        // A reference after a space must follow a space there too, so `me@a.md` before it is not taken for it. The end of a
-        // comment counts, because the run has its comments blanked out.
-        const wanted = escape(`@${match[2]!}`);
-        const hunt = new RegExp(match[1] === undefined ? wanted : `(?<=(?:\\s|-->)[ \\t]*)${wanted}`, 'g');
-        hunt.lastIndex = Math.max(start, behind);
-        const hit = hunt.exec(source);
-        if (hit) found = hit.index;
-      }
-      if (found >= 0) behind = found + 1;
-      const explicit = path.startsWith('./') || path.startsWith('~/') || (path.startsWith('/') && path !== '/');
-      if (explicit || /^[a-zA-Z0-9._-]/.test(path)) out.push({ path, offset: original(found >= 0 ? found : behind) });
-    }
-  };
-  /** `verbatim`: `parentRaw` stands in the source at `start` exactly as it is. If not, `start` is only a lower bound. */
-  const visit = (tokens: Token[], parentRaw: string, start: number, verbatim: boolean): void => {
-    let position = 0;
-    for (const token of tokens) {
-      const { index: found, length } = locate(token.raw, parentRaw, position);
-      const exact = verbatim && found >= 0 && parentRaw.startsWith(token.raw, found);
-      const at = verbatim ? start + (found < 0 ? position : found) : start;
-      if (found >= 0) position = found + length;
-      if (token.type === 'code' || token.type === 'codespan') continue;
-      if (token.type === 'html') {
-        const rest = isComment(token) ? token.raw.replace(COMMENT, (c) => ' '.repeat(c.length)) : '';
-        scan(rest, at, exact);
-        continue;
-      }
-      const { items, tokens: inner } = token as { items?: Token[]; tokens?: Token[] };
-      const children = items ?? inner;
-      if (children && children.length > 0) visit(children, token.raw, at, exact);
-      else if (token.type === 'text') scan((token as { text: string }).text, at, false);
-    }
-  };
-  visit(lex(text), source, 0, true);
-  return out;
+  return refs.map((path) => {
+    const hit = text.indexOf(`@${path.slice(0, 1)}`, behind);
+    const offset = hit >= 0 ? hit : text.indexOf('@', behind);
+    if (offset >= 0) behind = offset + 1;
+    return { path, offset: offset >= 0 ? offset : Math.max(0, text.lastIndexOf('@')) };
+  });
 }
