@@ -6,7 +6,7 @@ npm run typecheck
 npm test
 npm run build
 npm run check:package   # packs, installs and runs the package
-npm run bench           # check on 10,000 files must take under a second
+npm run bench           # check on 10,000 files must take under a second (three in CI)
 ```
 
 | Folder | Holds |

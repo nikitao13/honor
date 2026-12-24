@@ -95,6 +95,11 @@ export const claude: ToolSpec = {
       ref: MEMORY,
       assumption: 'A-CC-4',
     },
+    'broken-link': {
+      claim: 'A link to a file that does not exist is skipped without a message, and the next candidate is tried.',
+      evidence: 'observed',
+      ref: 'links to nothing are skipped',
+    },
   },
   configDir: { env: 'CLAUDE_CONFIG_DIR', default: '~/.claude', desktopApp: 'Claude Desktop' },
   user: [
@@ -136,6 +141,7 @@ export const claude: ToolSpec = {
   excludes: { setting: { config: 'claudeMdExcludes', default: [], union: true }, fact: 'excludes' },
   sameFile: 'real-path',
   sameFileFact: 'same-file',
+  brokenLinkFact: 'broken-link',
   limits: [],
   maxFileBytes: { max: 4_194_304, fact: 'oversize' },
   onReadLimit: { min: 40_000, max: 200_000, fact: 'on-read-cut' },

@@ -77,6 +77,11 @@ export const opencode: ToolSpec = {
       evidence: 'source',
       ref: PLUGIN_SOURCE,
     },
+    'broken-link': {
+      claim: 'A link to a file that does not exist is skipped without a message, and the next candidate is tried.',
+      evidence: 'observed',
+      ref: 'links to nothing are skipped',
+    },
   },
   configDir: { env: 'OPENCODE_CONFIG_DIR', xdgSubdir: 'opencode', default: '~/.config/opencode' },
   user: [{
@@ -115,6 +120,7 @@ export const opencode: ToolSpec = {
   },
   sameFile: 'path',
   sameFileFact: 'same-file',
+  brokenLinkFact: 'broken-link',
   limits: [],
   maxFileBytes: { max: 524_288, fact: 'oversize' },
   configFiles: [

@@ -1,4 +1,5 @@
-// Times `honor check` on a generated repo with 10,000 files. Fails when it takes a second or more.
+// Times `honor check` on a generated repo with 10,000 files. Fails when it takes a second or more, or three on
+// shared CI machines, whose disks are slow and uneven. That still catches work that grows faster than the repo.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 
 const FILES = 10_000;
 const NESTED = 20;
-const LIMIT_MS = 1000;
+const LIMIT_MS = process.env.CI ? 3000 : 1000;
 const RUNS = 5;
 
 const honor = resolve('dist/honor.mjs');
@@ -20,10 +21,12 @@ try {
   put('.git/HEAD', 'ref: refs/heads/main\n');
   put('CLAUDE.md', '@AGENTS.md\n');
   put('AGENTS.md', 'Root instructions.\n');
+  // Searched from every launch folder, so it has to be walked once and remembered.
+  put('opencode.json', '{"instructions":["**/*.md"]}');
   for (let i = 0; i < NESTED; i++) put(`pkg${i}/AGENTS.md`, `Instructions for package ${i}.\n`);
   // A pattern that matches nothing has to be compared with every file.
   for (let i = 0; i < 10; i++) put(`.claude/rules/rule${i}.md`, `---\npaths: "none${i}/**/*.{ts,tsx}"\n---\nRule.\n`);
-  const own = 3 + NESTED + 10;
+  const own = 4 + NESTED + 10;
   for (let i = 0; i < FILES - own; i++) put(`pkg${i % 100}/src/d${i % 10}/file${i}.ts`, '');
 
   const times = [];

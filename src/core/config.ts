@@ -9,6 +9,8 @@ interface Layer { label: string; table: Table }
 
 export interface Config {
   get<T extends SettingValue>(setting: Setting<T>): T;
+  /** The nearest config file whose list holds the entry. */
+  sourceOf(setting: Setting<string[]>, entry: string): { label: string; fromUser: boolean };
   untrusted: boolean;
   /** Nearest directory holding a marker, or null. */
   markerRoot: string | null;
@@ -172,7 +174,18 @@ export function loadConfig(
     }
   }
 
+  const sourceOf: Config['sourceOf'] = (setting, entry) => {
+    const path = typeof setting.config === 'string' ? [setting.config] : setting.config;
+    const holds = ({ table }: Layer): boolean => {
+      const value = valueAt(table, path);
+      return Array.isArray(value) && value.includes(entry);
+    };
+    const project = projectLayers.findLast(holds);
+    return { label: (project ?? userLayers.findLast(holds))?.label ?? '', fromUser: project === undefined };
+  };
+
   return {
+    sourceOf,
     get: (setting) => resolve(setting.userOnly ? userLayers : [...userLayers, ...projectLayers], setting),
     untrusted: spec.trust !== undefined && levelFor([scenario.launchDir, checkout?.trustRoot]) === spec.trust.untrusted,
     markerRoot,

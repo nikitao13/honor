@@ -12,7 +12,7 @@ export const frontmatterEnd = (text: string): number => BLOCK.exec(text)?.[0].le
 /** Values that YAML would reject, such as `paths: *.ts`, are quoted and tried again. */
 function repaired(yaml: string): string {
   return yaml
-    .split('\n')
+    .split(/\r?\n/)
     .map((line) => {
       const [, key, value] = /^([a-zA-Z_-]+):\s+(.+)$/.exec(line) ?? [];
       if (!key || !value || /^(".*"|'.*')$/.test(value) || !NEEDS_QUOTES.test(value)) return line;

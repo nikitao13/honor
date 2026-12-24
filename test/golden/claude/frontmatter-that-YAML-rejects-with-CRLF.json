@@ -1,0 +1,149 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": "src/a.ts",
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "rules:.claude/rules/braces.md",
+      "path": ".claude/rules/braces.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 0,
+      "reason": {
+        "code": "glob-match",
+        "kind": "loaded",
+        "params": {
+          "patterns": "src/*.ts, lib/*.ts"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 41,
+        "estTokens": 11
+      },
+      "loaded": {
+        "bytes": 8,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 33,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 33,
+          "end": 41,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/braces-other.md",
+      "path": ".claude/rules/braces-other.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "glob-no-match",
+        "kind": "by-design",
+        "params": {
+          "patterns": "docs/*.ts, lib/*.ts"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 47,
+        "estTokens": 12
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 47,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "unloaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.claude/rules/mixed.md",
+      "path": ".claude/rules/mixed.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "glob-no-match",
+        "kind": "by-design",
+        "params": {
+          "patterns": "docs/*.ts"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 49,
+        "estTokens": 13
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 49,
+          "startLine": 1,
+          "endLine": 5,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "onRead": {
+      "bytes": 8,
+      "estTokens": 2
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": []
+}

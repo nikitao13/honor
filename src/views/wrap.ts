@@ -10,9 +10,10 @@ export function wrap(text: string, columns: number): string {
 }
 
 function wrapLine(line: string, most: number): string {
-  const leading = /^ */.exec(line)![0];
+  // Colour codes may come before the spaces. They stay on the first line but add no width.
+  const [leading, spaces] = /^(?:\u001b\[\d+m)*( *)/.exec(line)! as unknown as [string, string];
   // Rows of a table start near the edge; what follows them is indented further.
-  const indent = leading.length >= 4 ? leading.slice(0, most / 2) : `${leading}    `;
+  const indent = spaces.length >= 4 ? spaces.slice(0, most / 2) : `${spaces}    `;
   const out: string[] = [];
   let current = leading;
   let started = false;

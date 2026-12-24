@@ -23,7 +23,7 @@ const table: Record<RuleId, { fires: Partial<Case>; as: string; silent: Partial<
   },
   HN102: {
     fires: { files: { 'AGENTS.md': { fill: 32_768 }, 'a/AGENTS.md': 'A\n' } },
-    as: 'HN102 error codex a/AGENTS.md | the whole file is lost, 2 B, when started in a (32,768 B cap, 32,768 B used by AGENTS.md)',
+    as: 'HN102 error codex a/AGENTS.md | the whole file, 2 B, is lost when started in a (32,768 B cap, 32,768 B used by AGENTS.md)',
     silent: { files: { 'AGENTS.md': { fill: 32_766 }, 'a/AGENTS.md': 'A\n' } },
   },
   HN103: {
@@ -153,6 +153,84 @@ describe('details', () => {
     const trimmed = run({ files: { 'AGENTS.md': { fill: 33_000 - 382 }, 'a/AGENTS.md': { fill: 100 }, 'a/b/AGENTS.md': { fill: 50 } } }, ['codex']);
     expect(trimmed.filter((d) => d.loss)).toEqual([]);
   });
+  test('the advice looks at sizes on disk, not at what was left after a cut', () => {
+    const files = { 'AGENTS.md': { fill: 17_000 }, 'a/AGENTS.md': { fill: 35_000 }, 'a/b/AGENTS.md': { fill: 500 } };
+    expect(run({ files }, ['codex']).find((d) => d.path === 'a/b/AGENTS.md')!.next).toContain('trim a/AGENTS.md by 19,732 B');
+  });
+  test('a smaller file that still fits further down is not blamed', () => {
+    const files = { 'AGENTS.md': { fill: 32_760 }, 'a/AGENTS.md': `${' '.repeat(20)}text\n`, 'a/b/AGENTS.md': 'B\n' };
+    const { env, scenario } = inMemory({ files, expect: [] });
+    const found = check(env, specs.filter((s) => s.id === 'codex'), { root: scenario.root, scope: 'repo', launchDir: '/w/repo/a/b' }).diagnostics;
+    expect(found.find((d) => d.rule === 'HN102')).toMatchObject({
+      path: 'a/AGENTS.md', message: expect.stringContaining('32,760 B used by AGENTS.md)'), next: expect.stringContaining('trim AGENTS.md by 17 B'),
+    });
+  });
+  test('files above the repo count towards the shared limit', () => {
+    const { env, scenario, fs } = inMemory({ files: { 'AGENTS.md': 'root\n', 'a/AGENTS.md': 'A\n' }, git: 'none', home: { '.codex/config.toml': 'project_root_markers = [".top"]\n' }, expect: [] });
+    fs.add('/w/.top', '');
+    fs.add('/w/AGENTS.md', { fill: 32_768 });
+    const found = check(env, specs.filter((s) => s.id === 'codex'), { root: scenario.root, scope: 'all' }).diagnostics.filter((d) => d.rule === 'HN102');
+    expect(found.map((d) => [d.message, d.next.split(',')[0]])).toEqual([
+      ['the whole file, 5 B, is lost (32,768 B cap, 32,768 B used by ../AGENTS.md)', 'trim ../AGENTS.md by 5 B'],
+      ['the whole file, 2 B, is lost when started in a (32,768 B cap, 32,768 B used by ../AGENTS.md)', 'trim ../AGENTS.md by 7 B'],
+    ]);
+  });
+  test('each tool is given its own limit and its own advice', () => {
+    expect(only('HN102', { files: { 'AGENTS.md': { fill: 5 * 1_048_576 } } })).toEqual([
+      'HN102 error claude AGENTS.md | 5,242,880 B is over the 4,194,304 B limit, so the whole file is skipped',
+      'HN102 error opencode AGENTS.md | 5,242,880 B is over the 524,288 B limit, so the whole file is skipped',
+    ]);
+    expect(only('HN102', { files: { 'AGENTS.md': { fill: 40_000 }, 'a/AGENTS.md': { fill: 600_000 } } })).toEqual([
+      'HN102 error opencode a/AGENTS.md | 600,000 B is over the 524,288 B limit, so the whole file is skipped',
+      'HN102 error codex a/AGENTS.md | the whole file, 600,000 B, is lost when started in a (32,768 B cap, 32,768 B used by AGENTS.md)',
+    ]);
+    expect(only('HN501', { files: { 'AGENTS.md': { fill: 40_000 } } }, ['codex', 'pi']).map((l) => l.split(' | ')[1])).toEqual(['32,768 B always loaded', '40,000 B always loaded']);
+  });
+  test.each(['@scope/pkg.js', '@types/three.js', '@components/Button.tsx', '@john.go', '@ops.log'])('%s may be a package, an alias or a handle, so it is only info', (name) => {
+    const found = run({ files: { 'CLAUDE.md': `Ask ${name} first.\n` } }, ['claude']);
+    expect(found).toMatchObject([{ rule: 'HN201', severity: 'info', loss: false, next: expect.stringContaining('backticks') }]);
+  });
+  test.each(['@./gone.js', '@../gone.js', '@gone.md', '@none/gone.md', '@src/gone.ts'])('%s is surely a path, so it is an error', (name) => {
+    const found = run({ files: { 'p/CLAUDE.md': `${name}\n`, 'p/src/a.ts': '' } }, ['claude']);
+    expect(found).toMatchObject([{ rule: 'HN201', severity: 'error', loss: true }]);
+  });
+  test('an alias that starts with a slash is only info, but a document outside the repo is a warning', () => {
+    expect(only('HN204', { files: { 'CLAUDE.md': '@/components/Button.tsx\n' } })[0]).toContain('HN204 info');
+    expect(only('HN204', { files: { 'CLAUDE.md': '@/shared/rules.md\n' } })[0]).toContain('HN204 warning');
+  });
+  test('an import from home is named as it was written', () => {
+    expect(only('HN201', { scope: 'all', files: { 'CLAUDE.md': '@~/none.md\n' } })).toEqual(['HN201 error claude CLAUDE.md:1 | @~/none.md does not exist, and it is skipped silently']);
+  });
+  test('frontmatter holds no imports, and lines still count from the top', () => {
+    expect(only('HN205', { files: { 'AGENTS.md': '---\nx: @a.md\n---\n@a.md\n', 'a.md': 'x\n' } }, ['codex'])).toEqual(['HN205 info codex AGENTS.md:4 | @a.md stays literal text']);
+  });
+  test('a broken link counts only for tools that would load it', () => {
+    const tools = (c: Partial<Case>) => run(c).filter((d) => d.rule === 'HN403').map((d) => `${d.severity} ${d.path} ${d.tools}`);
+    const link = { link: 'none.md' };
+    expect(tools({ files: { 'AGENTS.md': link, 'CLAUDE.md': 'C\n' } })).toEqual(['error AGENTS.md codex,opencode,pi']);
+    expect(tools({ files: { 'AGENTS.md': 'A\n', 'CLAUDE.md': link } })).toEqual(['error CLAUDE.md claude']);
+    expect(tools({ files: { 'a/b/AGENTS.md': link } })).toEqual(['error a/b/AGENTS.md claude,codex,opencode,pi']);
+    expect(tools({ files: { '.claude/rules': { link: '../none' } } })).toEqual(['error .claude/rules claude']);
+    expect(tools({ files: { '.claude/rules/team': { link: '../../none' }, '.claude/rules/x.txt': link } })).toEqual(['error .claude/rules/team claude']);
+    expect(tools({ scope: 'all', files: { 'TEAM.md': link }, home: { '.codex/config.toml': 'project_doc_fallback_filenames = ["TEAM.md"]\n' } })).toEqual(['error TEAM.md codex']);
+  });
+  test('a listed pattern that matches nothing', () => {
+    const config = '{"instructions":["docs/*.md"]}';
+    const dead = (files: Case['files'], more: Partial<Case> = {}) => only('HN301', { files, ...more }, ['opencode']);
+    expect(dead({ 'opencode.json': config, 'a/AGENTS.md': 'A\n' })).toEqual(['HN301 warning opencode opencode.json | docs/*.md matches no files']);
+    expect(dead({ 'a/opencode.json': config, 'a/AGENTS.md': 'A\n' })).toEqual(['HN301 warning opencode a/opencode.json | docs/*.md matches no files when started in a']);
+    expect(dead({ 'opencode.json': config, 'docs/x.md': 'X\n' })).toEqual([]);
+    expect(dead({ 'opencode.json': config, 'a/AGENTS.md': 'A\n', 'a/docs/x.md': 'X\n' })).toEqual([]);
+    expect(dead({ 'opencode.json': '{"instructions":["../docs/*.md", "/etc/*.md"]}' })).toEqual([]);
+    expect(dead({ 'AGENTS.md': 'A\n' }, { scope: 'all', home: { '.config/opencode/opencode.json': config } })).toEqual([]);
+  });
+  test('the same missing file listed in two configs is two findings', () => {
+    const config = '{"instructions":["docs/none.md"]}';
+    expect(only('HN301', { files: { 'a/opencode.json': config, 'b/opencode.json': config, 'a/AGENTS.md': 'A\n', 'b/AGENTS.md': 'B\n' } })).toEqual([
+      'HN301 warning opencode a/docs/none.md | listed in the OpenCode config, but it does not exist when started in a',
+      'HN301 warning opencode b/docs/none.md | listed in the OpenCode config, but it does not exist when started in b',
+    ]);
+  });
   test('a file over the whole-file limit', () => {
     expect(only('HN102', { files: { 'AGENTS.md': { fill: 524_289 } } }, ['opencode'])).toEqual(['HN102 error opencode AGENTS.md | 524,289 B is over the 524,288 B limit, so the whole file is skipped']);
   });
@@ -200,7 +278,8 @@ describe('every fixture of every tool', () => {
     // Without a target nothing is read yet, but a file over every model's limit is sure to be cut.
     const surelyCut = (u: { caveat?: { params: Record<string, number> } }) => u.caveat !== undefined && u.caveat.params.chars! > u.caveat.params.max!;
     const losses = compile(env, spec, start).units.filter((u) => u.reason.kind === 'loss' || surelyCut(u));
-    const lost = diagnostics.filter((d) => d.loss);
+    // Links to nothing are not files, so only check knows about them.
+    const lost = diagnostics.filter((d) => d.loss && d.rule !== 'HN403');
     expect(lost.length > 0).toBe(losses.length > 0);
     for (const unit of losses) {
       const { code, params } = unit.reason;

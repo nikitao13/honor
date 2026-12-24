@@ -1,6 +1,6 @@
 import { cachedFs } from '../core/cached-fs.ts';
-import { compile } from '../core/compile.ts';
-import { type FileIndex, indexFiles } from '../core/file-index.ts';
+import { compile, emptyTrace } from '../core/compile.ts';
+import { type FileIndex, indexFiles, share } from '../core/file-index.ts';
 import { basename, byCodeUnit, join, relative } from '../core/paths.ts';
 import type { Environment, Scenario, ToolSpec } from '../core/types.ts';
 import { diagnose } from './engine.ts';
@@ -30,21 +30,22 @@ export function check(given: Environment, specs: ToolSpec[], options: { root: st
   const ignored = [...new Set(specs.flatMap((s) => (s.belowLaunchDir.mode === 'on-read' ? (s.belowLaunchDir.ignore ?? []) : [])))];
   const visible = (path: string): boolean => !ignored.some((dir) => `/${path}/`.includes(`/${dir}/`));
   const all = indexFiles(env.fs, root);
-  const index: FileIndex = { dirs: all.dirs.filter(visible), files: all.files.filter(visible), brokenLinks: all.brokenLinks.filter(visible) };
+  const index: FileIndex = { ...all, dirs: all.dirs.filter(visible), files: all.files.filter(visible), brokenLinks: all.brokenLinks.filter(visible) };
 
+  const shared = share(all);
   const start = (dir: string): Run[] => specs.map((spec) => {
     const scenario: Scenario = { root, launchDir: join(root, dir), scope };
-    const trace = { imports: [], config: [] };
-    return { spec, scenario, launchDir: dir, trace, result: compile(env, spec, scenario, trace) };
+    const trace = emptyTrace();
+    return { spec, scenario, launchDir: dir, trace, result: compile(env, spec, scenario, trace, shared) };
   });
   const only = options.launchDir === undefined ? undefined : relative(root, options.launchDir) || '.';
   const first = start(only ?? '.');
   const others = only === undefined ? launchDirs(specs, index, first).filter(visible) : [];
   const runs = [...first, ...others.flatMap(start)];
 
-  const repo: Repo = { env, root, scope, specs, index, runs };
+  const repo: Repo = { env, root, scope, specs, index, shared, runs };
   const findings = RULE_SETS.flatMap((rules) => rules(repo)).filter((f) => visible(f.path));
-  const reported = new Set(runs.flatMap((r) => r.trace.config.map((c: { note: string }) => c.note)));
+  const reported = new Set(runs.flatMap((r) => r.trace.config.map((c) => c.note)));
   const files = new Set(runs.flatMap((run) => run.result.units
     .filter((u) => u.reason.code !== 'missing' && u.reason.code !== 'remote-url')
     .map((u) => onDisk(repo, run, u.path))));
