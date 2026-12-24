@@ -43,7 +43,7 @@ export const codex: ToolSpec = {
       ref: `${SOURCE}/config/src/loader/mod.rs`,
     },
   },
-  configDir: { env: 'CODEX_HOME', default: '~/.codex' },
+  configDir: { env: 'CODEX_HOME', default: '~/.codex', desktopApp: 'the ChatGPT desktop app' },
   user: [
     { id: 'user', names: ['AGENTS.override.md', 'AGENTS.md'], accept: 'non-blank', clean: { trim: 'always' }, fact: 'user-file' },
   ],

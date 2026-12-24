@@ -94,7 +94,7 @@ export const claude: ToolSpec = {
       assumption: 'A-CC-4',
     },
   },
-  configDir: { env: 'CLAUDE_CONFIG_DIR', default: '~/.claude' },
+  configDir: { env: 'CLAUDE_CONFIG_DIR', default: '~/.claude', desktopApp: 'Claude Desktop' },
   user: [
     { ...file, id: 'user', names: ['CLAUDE.md'], modes: MODES, fact: 'user-file' },
     { ...rules, id: 'user-rules', folder: { path: 'rules', ending: '.md' }, patterns: patterns('launch-dir'), modes: MODES, fact: 'rule-order' },

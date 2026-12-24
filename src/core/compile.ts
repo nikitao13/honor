@@ -72,6 +72,10 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario): C
   const config = loadConfig(env, spec, scenario, configDir, checkout, display);
   const { notes } = config; // shared: reading a setting later can add a note
   if (all && !configDir) notes.push(`No home directory is known, so user files for ${spec.name} were not checked.`);
+  const { env: variable, default: usual, desktopApp } = spec.configDir;
+  if (desktopApp && configDir && env.env[variable] && !(home && configDir === join(home, usual.replace(/^~\//, '')))) {
+    notes.push(`$${variable} is set here, so honor looked for user files there. If only your terminal sets it, ${desktopApp} may use ${usual} instead.`);
+  }
 
   const loaded: ContextUnit[] = [];
   const conditional: ContextUnit[] = [];

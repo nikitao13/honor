@@ -2,6 +2,7 @@ import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { compile } from '../src/core/compile.ts';
 import type { CompiledContext, Platform } from '../src/core/types.ts';
+import { claude } from '../src/specs/claude.ts';
 import { codex } from '../src/specs/codex.ts';
 import { specs } from '../src/specs/index.ts';
 import { type Case, cases, casesFor, inMemory } from './harness.ts';
@@ -105,6 +106,21 @@ describe('details', () => {
     fs.add('/w/other/AGENTS.md', 'NEW\n');
     const result = compile({ ...env, env: { CODEX_HOME: '/w/other' } }, codex, scenario);
     expect(summary(result)).toEqual(['LOADED $CODEX_HOME/AGENTS.md user-file 3']);
+  });
+
+  test.each([
+    [claude, 'CLAUDE_CONFIG_DIR', 'Claude Desktop', '.claude'],
+    [codex, 'CODEX_HOME', 'the ChatGPT desktop app', '.codex'],
+  ] as const)('warns that a desktop app may not see the variable: case %#', (spec, name, app, folder) => {
+    const { env, scenario } = inMemory({ files: {}, expect: [] });
+    const notes = (value: string | undefined, scope: 'all' | 'repo' = 'all') =>
+      compile({ ...env, env: { [name]: value } }, spec, { ...scenario, scope }).notes;
+    expect(notes('/w/other')).toEqual([
+      `$${name} is set here, so honor looked for user files there. If only your terminal sets it, ${app} may use ~/${folder} instead.`,
+    ]);
+    expect(notes(undefined)).toEqual([]);
+    expect(notes(`${env.home}/${folder}/`), 'same folder as the default').toEqual([]);
+    expect(notes('/w/other', 'repo'), 'user files are not read').toEqual([]);
   });
 
   test('a broken config file is noted and defaults are used', () => {
