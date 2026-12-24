@@ -33,10 +33,23 @@ export function refsIn(repo: Repo, absolute: string): Ref[] {
   if (text === null) return [];
   const body = frontmatterEnd(text);
   const home = repo.scope === 'all' ? repo.env.home : null;
+  // Line numbers for many references in one pass over the text, not a split of everything before each one.
+  const breaks: number[] = [];
+  for (let i = text.indexOf('\n'); i >= 0; i = text.indexOf('\n', i + 1)) breaks.push(i);
+  const lineOf = (offset: number): number => {
+    let low = 0;
+    let high = breaks.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (breaks[middle]! < offset) low = middle + 1;
+      else high = middle;
+    }
+    return low + 1;
+  };
   return findImports(text.slice(body)).flatMap(({ path, offset }): Ref[] => {
     const inHome = path.startsWith('~/');
     if (path.includes('\\') || (inHome && home === null)) return [];
     const to = inHome ? join(home!, path.slice(2)) : join(parent(absolute)!, path);
-    return [{ written: `@${path}`, line: text.slice(0, body + offset).split('\n').length, to }];
+    return [{ written: `@${path}`, line: lineOf(body + offset), to }];
   });
 }
