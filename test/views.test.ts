@@ -48,7 +48,9 @@ describe('narrow terminals', () => {
     const args = argv.filter((a) => a !== undefined);
     const wide = run(args).out;
     const { out } = run(args, { tty: true, columns: 60 });
-    expect(words(out)).toEqual(words(wide));
+    // The check swaps its table for a list when the table does not fit, so there only the names have to stay.
+    if (args.length > 0) expect(words(out)).toEqual(words(wide));
+    else for (const name of words(wide).filter((w) => /\.md|^(Claude|Codex|Grok|app|CLI|OpenCode|Pi)$/.test(w))) expect(out).toContain(name);
     for (const line of plain(out).split('\n')) {
       const oneWord = line.trim().split(/ +/).length <= 1;
       expect(line.length <= 60 || oneWord, line).toBe(true);

@@ -251,8 +251,9 @@ describe('details', () => {
   test('on a disk that ignores case, Agents.md and AGENTS.md are one file', () => {
     const { env, scenario } = inMemory({ files: { 'AGENTS.md': 'A\n' }, expect: [], scope: 'repo' });
     const fs = ignoringCase(env.fs);
-    const result = check({ ...env, fs }, specs, { root: scenario.root, scope: 'repo' });
-    expect(result.files, JSON.stringify(result)).toBe(1);
+    const { diagnostics, atStart } = check({ ...env, fs }, specs, { root: scenario.root, scope: 'repo' });
+    expect(diagnostics).toEqual([]);
+    expect(new Set(atStart.flatMap((r) => r.result.units.map((u) => u.path)))).toEqual(new Set(['AGENTS.md']));
   });
   test('what is in a gitignored folder is not checked, since a fresh checkout does not have it', () => {
     const files = { 'CLAUDE.md': 'C\n', 'vendor/lib/CLAUDE.md': '@docs/none.md\n' };

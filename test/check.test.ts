@@ -38,14 +38,6 @@ describe('exit codes', () => {
   });
 });
 
-test('clean output is followed by the budget and the differences', () => {
-  const { out } = run({ 'AGENTS.md': 'A\n', 'CLAUDE.md': '@AGENTS.md\n' });
-  expect(out.split('\n')[0]).toBe('✔ clean   2 files, 6 tools');
-  expect(out).toContain('Always loaded\n');
-  expect(out).toContain('Differences between tools\n');
-  expect(out.endsWith('Not checked: sources honor cannot see; honor --list lists them for each tool\n')).toBe(true);
-});
-
 describe('settings file', () => {
   test('chooses tools, and the flag beats it', () => {
     const files = { 'AGENTS.md': { fill: 30_000 }, ...rc({ tools: ['claude'] }) };

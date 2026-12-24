@@ -14,6 +14,7 @@ const shared: Omit<Slot, 'id' | 'names' | 'fact'> = {
 export const opencode: ToolSpec = {
   id: 'opencode',
   name: 'OpenCode',
+  short: 'OpenCode',
   verified: { version: '2.6.7', date: '2026-12-24' },
   facts: {
     'user-file': {

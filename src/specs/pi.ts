@@ -12,6 +12,7 @@ const contextFile: Omit<Slot, 'id' | 'fact'> = {
 export const pi: ToolSpec = {
   id: 'pi',
   name: 'Pi',
+  short: 'Pi',
   verified: { version: '1.11.0', date: '2026-12-24' },
   facts: {
     'user-file': {

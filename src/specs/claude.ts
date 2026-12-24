@@ -26,6 +26,7 @@ const TEXT_FILES = `md txt text json yaml yml toml xml csv html htm css scss sas
 export const claude: ToolSpec = {
   id: 'claude',
   name: 'Claude Code',
+  short: 'Claude',
   verified: { version: '2.1.357', date: '2026-12-24' },
   facts: {
     'user-file': { claim: 'CLAUDE.md, then rules, load from the config folder before any project file.', evidence: 'observed', ref: 'load order' },

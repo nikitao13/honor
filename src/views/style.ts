@@ -14,6 +14,7 @@ export const safe = (style: Style, text: string): string =>
   text.replace(style.ascii ? /[^\x20-\x7e]/gu : /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, escape);
 
 export const count = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
+export const plural = (n: number, word: string): string => `${count(n)} ${word}${n === 1 ? '' : 's'}`;
 export const bytes = (n: number): string => `${count(n)} B`;
 export const tokens = (n: number): string => `~${count(n)}`;
 

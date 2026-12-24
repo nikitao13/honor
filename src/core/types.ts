@@ -134,6 +134,8 @@ export interface ConfigFile {
 export interface ToolSpec {
   id: string;
   name: string;
+  /** Heads its column in a table of tools. */
+  short: string;
   verified: { version: string; date: string };
   facts: Record<FactId, Fact>;
   /**

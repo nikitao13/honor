@@ -3,6 +3,7 @@ import pkg from '../../package.json' with { type: 'json' };
 import { cachedFs } from '../core/cached-fs.ts';
 import { absolutePath, compile } from '../core/compile.ts';
 import { ancestors, basename, isOutside, join, parent, relative } from '../core/paths.ts';
+import { decode } from '../core/text.ts';
 import type { Environment, Scenario, ToolSpec } from '../core/types.ts';
 import { why } from '../core/why.ts';
 import { check } from '../lint/check.ts';
@@ -12,7 +13,7 @@ import { budgetJson, budgetText } from '../views/budget.ts';
 import { checkText, summarise } from '../views/check.ts';
 import { compileText } from '../views/compile.ts';
 import { diff, diffJson, diffText } from '../views/diff.ts';
-import { summaryJson, summaryLines } from '../views/summary.ts';
+import { summaryJson, summaryText } from '../views/summary.ts';
 import { whyJson, whyText } from '../views/why.ts';
 import { wrap } from '../views/wrap.ts';
 
@@ -46,7 +47,7 @@ const HELP = `honor shows which agent instructions each coding tool really loads
 
 Usage
   honor [options]                  look for lost instructions in every folder, and show
-                                   how much each tool loads and where the tools differ
+                                   which files each tool loads
   honor --list [target]            list what each tool loads, and why the rest is left out
   honor --diff <a,b>               compare which files two tools load
   honor --find <text> [target]     find a rule and see which tools get it
@@ -56,6 +57,8 @@ Usage
 
 Options
   --tool <list>      tools to show: ${specs.map((s) => s.id).join(', ')} (default: all)
+                     cursor  the Grok Build app, formerly Cursor
+                     grok    the Grok Build terminal program
   --cwd <dir>        folder the agent is started in (default: repo root)
   --root <dir>       repo root (default: nearest folder with .git)
   --scope repo|all   repo ignores home files and anything above the repo
@@ -127,9 +130,16 @@ function run(argv: string[], given: Io): { text: string; code: number } {
     const code = summary.errors > 0 || (values['fail-on-dropped'] && kept.some((d) => d.loss)) ? EXIT.errors : values.strict && summary.warnings > 0 ? EXIT.warnings : EXIT.ok;
     const { launchDirs, diagnostics, notes } = result;
     const absolute = ({ spec }: { spec: ToolSpec }, path: string) => absolutePath(io, spec, scenario, path);
+    const content = (of: { spec: ToolSpec }, path: string): string | null => {
+      try {
+        return decode(io.fs.readFile(absolute(of, path)));
+      } catch {
+        return null;
+      }
+    };
     const text = values.json
       ? print(code, { scope: scenario.scope, tools: chosen.map((s) => s.id), launchDirs, summary, diagnostics, notes, ...summaryJson(found.atStart, absolute) })
-      : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored, extra: summaryLines(found.atStart, absolute, style) }, repoName, style);
+      : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored, loads: summaryText(found.atStart, absolute, content, style, io.tty ? io.columns : undefined) }, repoName, style);
     return { code, text };
   }
 
