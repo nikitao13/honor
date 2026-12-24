@@ -35,13 +35,15 @@ function repeatsUnclearly(pattern: string): boolean {
 
 /** Without regular expressions, so no pattern is slow. Null when it holds more than text, `*`, `**`, `?` and lists in braces. */
 export function linearTest(pattern: string): PathTest | null {
+  // Unlike other patterns that end this way, picomatch wants something after the dot here.
+  if (pattern === '**/*.*') return linearTest('**/*.?*');
   // The last three are ones that picomatch reads in ways of its own.
   if (/[()[\]|\\"!]|\.\.|^\.\/|\{[^{}]*\{|\*{3}|\*\*\{|\}\*\*/.test(pattern)) return null;
   const all = alternatives(pattern);
   if (all === null) return null;
   // As in picomatch, `a/**` matches `a` itself, but `a*/**` only what is below it.
   const onlyBelow = /(?:(?:^|\/)\*|[^*/]\*+)(?:\/\*\*)+$/.test(pattern);
-  const tests = all.map((one) => one.split('/'));
+  const tests = all.map((one) => one.split('/').map((part) => (isGlobstar(part) ? null : (name: string) => matchName(part, name))));
   return (path) => {
     const parts = path.split('/');
     return tests.some((wanted) => matchParts(wanted, parts, onlyBelow));
@@ -66,14 +68,18 @@ function alternatives(pattern: string): string[] | null {
 
 const isGlobstar = (part: string): boolean => /^\*{2,}$/.test(part);
 
-/** On a mismatch only the last star has to give way, both for folders and for characters, so nothing is tried twice. */
-function matchParts(wanted: string[], parts: string[], onlyBelow: boolean): boolean {
+/**
+ * Whether the parts of a path are the wanted ones, where null stands for any number of them. On a mismatch only the last
+ * star has to give way, both for folders and for characters, so nothing is tried twice.
+ */
+export function matchParts(wanted: (PathTest | null)[], parts: string[], onlyBelow = false): boolean {
   let [w, p, star, from] = [0, 0, -1, 0];
   while (p < parts.length) {
-    if (w < wanted.length && isGlobstar(wanted[w]!)) {
+    const test = wanted[w];
+    if (test === null) {
       star = w++;
       from = p;
-    } else if (w < wanted.length && matchName(wanted[w]!, parts[p]!)) {
+    } else if (test?.(parts[p]!)) {
       w++;
       p++;
     } else if (star >= 0) {
@@ -83,8 +89,8 @@ function matchParts(wanted: string[], parts: string[], onlyBelow: boolean): bool
       return false;
     }
   }
-  if (onlyBelow && w > 0 && w < wanted.length && !isGlobstar(wanted[w - 1]!)) return false;
-  while (w < wanted.length && isGlobstar(wanted[w]!)) w++;
+  if (onlyBelow && w > 0 && w < wanted.length && wanted[w - 1] !== null) return false;
+  while (wanted[w] === null) w++;
   return w === wanted.length;
 }
 

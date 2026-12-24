@@ -63,6 +63,20 @@ test('a broken import inside an imported file that has paths', () => {
   expect(found.filter((d) => d.rule === 'HN201')).toMatchObject([{ severity: 'error', loss: true, path: 'docs/a.md', line: 4 }]);
 });
 
+describe('what an excluded rule imports', () => {
+  const files = (head: string): Case['files'] => ({
+    '.claude/settings.json': '{"claudeMdExcludes":["**/r.md"]}', '.claude/rules/r.md': `${head}@../../docs/a.md\n@none.md\n`, 'docs/a.md': 'a\n', 'src/a.ts': '',
+  });
+
+  test.each([['with paths', '---\npaths: src/**\n---\n'], ['without paths', '']])('does not load, %s', (_, head) => {
+    for (const target of [[], ['src/a.ts']]) {
+      const { contexts } = JSON.parse(cli(files(head), '--list', ...target, '--tool', 'claude', '--scope', 'repo', '--json').out);
+      expect(contexts[0].units.map((u: { path: string; status: string }) => `${u.status} ${u.path}`)).toEqual(['DROPPED .claude/rules/r.md']);
+    }
+    expect(run(files(head), ['claude']).filter((d) => d.rule === 'HN201')).toEqual([]);
+  });
+});
+
 test('--tool can be given more than once', () => {
   const files = { 'CLAUDE.md': '@none.md\n' };
   expect(cli(files, '--tool', 'claude', '--tool', 'codex').code).toBe(1);

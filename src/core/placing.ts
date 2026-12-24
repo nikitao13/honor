@@ -68,6 +68,8 @@ export function startPlacing({ scenario: { root }, spec, within, display, identi
   };
 
   const placed = new Map<string, string>();
+  /** Whether the settings leave a file out, by its own path or by the one its link leads to. */
+  const ruledOut = (slot: Slot, file: Found): boolean => excluded(file.path) || (slot.linkedOutside !== undefined && excluded(follow(file.path)));
   /** Folders and paths of the files that count for `sameText`, by their text. */
   const texts = new Map<string, { dir: string; path: string }[]>();
 
@@ -81,7 +83,7 @@ export function startPlacing({ scenario: { root }, spec, within, display, identi
       }
       return false;
     }
-    if (excluded(file.path) || (slot.linkedOutside && excluded(follow(file.path)))) {
+    if (ruledOut(slot, file)) {
       drop(slot, file, how.scope, 'excluded', {}, [spec.excludes!.fact], importedFrom);
       return false;
     }
@@ -177,5 +179,5 @@ export function startPlacing({ scenario: { root }, spec, within, display, identi
     };
   }
 
-  return { loaded, conditional, dropped, reported, placed, unit, drop, dropOthers, place };
+  return { loaded, conditional, dropped, reported, placed, ruledOut, unit, drop, dropOthers, place };
 }
