@@ -1,9 +1,29 @@
 {
   "name": "honor-ctx",
   "version": "0.1.0",
-  "private": true,
   "description": "Shows which agent instructions each coding tool really loads, and what gets silently lost.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nikitao13/honor.git"
+  },
+  "homepage": "https://github.com/nikitao13/honor#readme",
+  "bugs": {
+    "url": "https://github.com/nikitao13/honor/issues"
+  },
+  "keywords": [
+    "agents-md",
+    "claude-md",
+    "claude-code",
+    "codex",
+    "opencode",
+    "pi",
+    "coding-agent",
+    "ai-agents",
+    "lint",
+    "cli",
+    "ci"
+  ],
   "type": "module",
   "bin": {
     "honor": "dist/honor.mjs"
@@ -38,5 +58,9 @@
     "typescript": "^7.1.2",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }
