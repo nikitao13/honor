@@ -1,0 +1,91 @@
+{
+  "tool": {
+    "id": "codex",
+    "name": "Codex",
+    "verifiedVersion": "0.180.0"
+  },
+  "scenario": {
+    "launchDir": "w",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "project:w/AGENTS.md",
+      "path": "w/AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "TRUNCATED",
+      "order": 0,
+      "reason": {
+        "code": "cut",
+        "kind": "loss",
+        "params": {
+          "max": 4,
+          "usedBefore": 0
+        },
+        "facts": [
+          "cap"
+        ]
+      },
+      "file": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 4,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        },
+        {
+          "start": 4,
+          "end": 9,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "cut"
+        }
+      ],
+      "truncation": {
+        "limitId": "project-docs",
+        "unit": "bytes",
+        "max": 4,
+        "usedBefore": 0,
+        "keptBytes": 4,
+        "lostBytes": 5,
+        "cutLine": 1,
+        "totalLines": 1,
+        "splitsCharacter": false
+      }
+    }
+  ],
+  "budgets": [
+    {
+      "id": "project-docs",
+      "unit": "bytes",
+      "max": 4,
+      "used": 4
+    }
+  ],
+  "totals": {
+    "always": {
+      "bytes": 4,
+      "estTokens": 1
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "Codex settings pushed by an organisation, and settings given with -c or --profile"
+  ],
+  "assumptions": []
+}

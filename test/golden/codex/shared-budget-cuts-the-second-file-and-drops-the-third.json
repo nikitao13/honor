@@ -1,0 +1,160 @@
+{
+  "tool": {
+    "id": "codex",
+    "name": "Codex",
+    "verifiedVersion": "0.180.0"
+  },
+  "scenario": {
+    "launchDir": "a/b",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "project:AGENTS.md",
+      "path": "AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 20000,
+        "estTokens": 5000
+      },
+      "loaded": {
+        "bytes": 20000,
+        "estTokens": 5000
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 20000,
+          "startLine": 1,
+          "endLine": 2111,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "project:a/AGENTS.md",
+      "path": "a/AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "TRUNCATED",
+      "order": 1,
+      "reason": {
+        "code": "cut",
+        "kind": "loss",
+        "params": {
+          "max": 32768,
+          "usedBefore": 20000
+        },
+        "facts": [
+          "cap"
+        ]
+      },
+      "file": {
+        "bytes": 20000,
+        "estTokens": 5000
+      },
+      "loaded": {
+        "bytes": 12768,
+        "estTokens": 3192
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 12768,
+          "startLine": 1,
+          "endLine": 1388,
+          "fate": "loaded"
+        },
+        {
+          "start": 12768,
+          "end": 20000,
+          "startLine": 1388,
+          "endLine": 2111,
+          "fate": "cut"
+        }
+      ],
+      "truncation": {
+        "limitId": "project-docs",
+        "unit": "bytes",
+        "max": 32768,
+        "usedBefore": 20000,
+        "keptBytes": 12768,
+        "lostBytes": 7232,
+        "cutLine": 1388,
+        "totalLines": 2111,
+        "splitsCharacter": false
+      }
+    },
+    {
+      "id": "project:a/b/AGENTS.md",
+      "path": "a/b/AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "order": null,
+      "reason": {
+        "code": "over-budget",
+        "kind": "loss",
+        "params": {
+          "max": 32768,
+          "usedBefore": 32768
+        },
+        "facts": [
+          "cap"
+        ]
+      },
+      "file": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 5,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "cut"
+        }
+      ]
+    }
+  ],
+  "budgets": [
+    {
+      "id": "project-docs",
+      "unit": "bytes",
+      "max": 32768,
+      "used": 32768
+    }
+  ],
+  "totals": {
+    "always": {
+      "bytes": 32768,
+      "estTokens": 8192
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "Codex settings pushed by an organisation, and settings given with -c or --profile"
+  ],
+  "assumptions": []
+}

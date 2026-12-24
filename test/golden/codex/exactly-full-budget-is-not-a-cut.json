@@ -1,0 +1,106 @@
+{
+  "tool": {
+    "id": "codex",
+    "name": "Codex",
+    "verifiedVersion": "0.180.0"
+  },
+  "scenario": {
+    "launchDir": "a",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "project:AGENTS.md",
+      "path": "AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 32768,
+        "estTokens": 8192
+      },
+      "loaded": {
+        "bytes": 32768,
+        "estTokens": 8192
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 32768,
+          "startLine": 1,
+          "endLine": 3388,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "project:a/AGENTS.md",
+      "path": "a/AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "order": null,
+      "reason": {
+        "code": "over-budget",
+        "kind": "loss",
+        "params": {
+          "max": 32768,
+          "usedBefore": 32768
+        },
+        "facts": [
+          "cap"
+        ]
+      },
+      "file": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 5,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "cut"
+        }
+      ]
+    }
+  ],
+  "budgets": [
+    {
+      "id": "project-docs",
+      "unit": "bytes",
+      "max": 32768,
+      "used": 32768
+    }
+  ],
+  "totals": {
+    "always": {
+      "bytes": 32768,
+      "estTokens": 8192
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "Codex settings pushed by an organisation, and settings given with -c or --profile"
+  ],
+  "assumptions": []
+}

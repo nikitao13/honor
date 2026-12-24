@@ -1,0 +1,30 @@
+{
+  "name": "honor-ctx",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shows which agent instructions each coding tool really loads, and what gets silently lost.",
+  "type": "module",
+  "bin": {
+    "honor": "dist/honor.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build.mjs",
+    "test": "vitest run",
+    "conformance": "node conformance/codex.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "fast-check": "^5.0.1",
+    "smol-toml": "^1.9.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
