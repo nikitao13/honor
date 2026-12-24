@@ -1,0 +1,77 @@
+{
+  "tool": {
+    "id": "claude",
+    "name": "Claude Code",
+    "verifiedVersion": "2.1.357"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": "a.ts",
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "rules:.claude/rules/p.md",
+      "path": ".claude/rules/p.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 0,
+      "reason": {
+        "code": "glob-match",
+        "kind": "loaded",
+        "params": {
+          "patterns": "**/*.ts"
+        },
+        "facts": [
+          "path-rules"
+        ]
+      },
+      "file": {
+        "bytes": 26,
+        "estTokens": 7
+      },
+      "loaded": {
+        "bytes": 1,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 25,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 25,
+          "end": 26,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "onRead": {
+      "bytes": 1,
+      "estTokens": 1
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "auto memory, files from --add-dir, and instructions set by an organisation"
+  ],
+  "assumptions": []
+}

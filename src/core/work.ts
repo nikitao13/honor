@@ -19,6 +19,8 @@ export interface Work {
   within(dir: string | null, path: string): boolean;
   display(path: string): string;
   realPath(path: string): string;
+  /** Where a linked file, or one in a linked folder, really is. */
+  follow(path: string): string;
   /** The same for two paths that the tool takes for one file. */
   identity(path: string): string;
   trace: Trace | undefined;

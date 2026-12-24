@@ -10,7 +10,7 @@ const KINDS: Record<ReasonCode, Reason['kind']> = {
   'needs-launch-dir': 'conditional', 'agent-decides': 'conditional', 'manual-only': 'conditional', 'needs-target': 'conditional', 'needs-approval': 'conditional', 'remote-url': 'conditional',
   overridden: 'by-design', blank: 'by-design', 'not-on-launch-path': 'by-design', untrusted: 'by-design', disabled: 'by-design',
   'other-file-present': 'by-design', 'glob-no-match': 'by-design', excluded: 'by-design', 'already-loaded': 'by-design', 'same-text': 'by-design',
-  'main-checkout': 'by-design', 'file-type': 'by-design', gitignored: 'by-design',
+  'main-checkout': 'by-design', 'file-type': 'by-design', gitignored: 'by-design', 'linked-outside': 'by-design',
   cut: 'loss', 'cut-on-read': 'loss', 'blank-shadow': 'loss', 'over-budget': 'loss', oversize: 'loss', unreadable: 'loss',
   'sibling-unreadable': 'loss', missing: 'loss', 'too-deep': 'loss',
 };
@@ -18,7 +18,7 @@ const KINDS: Record<ReasonCode, Reason['kind']> = {
 export type Placing = ReturnType<typeof startPlacing>;
 
 /** Collects the files that load, wait or are left out. The two tests rule files out by their path. */
-export function startPlacing({ scenario: { root }, spec, within, display, identity }: Work, excluded: (path: string) => boolean) {
+export function startPlacing({ scenario: { root }, spec, within, display, identity, follow }: Work, excluded: (path: string) => boolean) {
   const loaded: ContextUnit[] = [];
   const conditional: ContextUnit[] = [];
   const dropped: ContextUnit[] = [];
@@ -81,7 +81,7 @@ export function startPlacing({ scenario: { root }, spec, within, display, identi
       }
       return false;
     }
-    if (excluded(file.path)) {
+    if (excluded(file.path) || (slot.linkedOutside && excluded(follow(file.path)))) {
       drop(slot, file, how.scope, 'excluded', {}, [spec.excludes!.fact], importedFrom);
       return false;
     }

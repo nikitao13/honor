@@ -127,7 +127,8 @@ export function loadConfig(
   };
 
   const resolve = <T extends SettingValue>(layers: Layer[], setting: Setting<T>): T => {
-    const path = typeof setting.config === 'string' ? [setting.config] : setting.config;
+    const current = typeof setting.config === 'string' ? [setting.config] : setting.config;
+    const path = setting.olderConfig && layers.every(({ table }) => valueAt(table, current) === undefined) ? setting.olderConfig : current;
     const values: T[] = [];
     for (const { label, table } of layers.toReversed()) {
       const raw = valueAt(table, path);

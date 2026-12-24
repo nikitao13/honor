@@ -10,7 +10,7 @@ import { type Arrival, type Found, NOTHING, type Params, type Waiting, type Work
 
 /** Follows imports. Files with patterns go to `byPattern`. */
 export function followImports(
-  { env, spec, scenario: { root, launchDir }, all, within, display, identity, trace, shared }: Work,
+  { env, spec, scenario: { root, launchDir }, all, within, display, identity, follow, trace, shared }: Work,
   { read }: Candidates,
   { reported, placed, drop, place }: Placing,
   byPattern: Waiting[],
@@ -39,8 +39,10 @@ export function followImports(
     if (refs.length === 0) return;
     const lineOf = lineFinder(decode(file.bytes), file.cleaned.removed);
     const done = new Set<string>();
+    // In a linked file, paths start from the folder that the link leads to.
+    const from = follow(file.path);
     for (const ref of refs) {
-      const asked = resolveImport(file.path, ref.path);
+      const asked = resolveImport(from, ref.path);
       if (asked === null) continue;
       const found = fs.stat(asked);
       const leftOut = found !== 'dir' && within(root, asked) && notInCheckout(relative(root, asked));
@@ -96,10 +98,14 @@ export function followImports(
     return join(parent(from)!, path);
   }
 
+  const waitForApproval = (slot: Slot, file: Found, how: Arrival): void => {
+    waiting.push(() => placeWithImports(slot, file, how));
+  };
+
   /** To be called when everything else is placed. */
   const placeWaiting = (): void => {
     for (let next = waiting.shift(); next; next = waiting.shift()) next();
   };
 
-  return { placeImports, placeWithImports, placeWaiting };
+  return { placeImports, placeWithImports, waitForApproval, placeWaiting };
 }

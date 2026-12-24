@@ -12,9 +12,9 @@ The real cut was seen on four models: `claude-sonnet-5-6`, `claude-haiku-5-5`, `
 
 ## A-CU-2
 
-**`globs` match like gitignore patterns, from the folder that holds `.cursor`.**
+**`globs` start from the folder that holds `.cursor`, and patterns with a slash match like gitignore patterns.**
 
-The rules page names `globs` but not their syntax or base folder. A community thread (`forum.cursor.com/t/nested-skills-vs-nested-agents-md-files-vs-nested-rules-mdc-files/176611`, nobody there is labelled as staff) says nested rules use globs relative to their own folder. The matching style is copied from Claude Code. The app's loader only says that a rule has globs, and the match happens later, so the conformance run does not settle it.
+The rules page says that `*.ts` matches files in the root only and `**/*.ts` in any directory, and `honor` follows that. It does not name the base folder of a nested rule, or every detail of the syntax. A community thread (`forum.cursor.com/t/nested-skills-vs-nested-agents-md-files-vs-nested-rules-mdc-files/176611`, nobody there is labelled as staff) says nested rules use globs relative to their own folder. The rest of the matching style is copied from Claude Code. The app's loader only says that a rule has globs, and the match happens later, so the conformance run does not settle it.
 
 ## A-CU-3
 

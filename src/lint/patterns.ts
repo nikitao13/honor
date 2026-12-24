@@ -1,5 +1,5 @@
-import ignore from 'ignore';
 import { frontmatterEnd, patternEntries, readFrontmatter } from '../core/frontmatter.ts';
+import { patternTest } from '../core/match.ts';
 import { factsOf, onDisk, slotOf, textAt } from './read.ts';
 import type { Slot } from '../core/types.ts';
 import type { Finding, Repo, Run } from './types.ts';
@@ -41,7 +41,7 @@ function listed(repo: Repo): Finding[] {
 
 function inRule(repo: Repo, run: Run, slot: Slot, path: string, base: string): Finding[] {
   const { spec } = run;
-  const { key, lookalikes, fact, gate } = slot.patterns!;
+  const { key, lookalikes, fact, gate, anchored = false } = slot.patterns!;
   const text = textAt(repo, onDisk(repo, run, path));
   if (text === null) return [];
   const { ofKey, ofPattern } = linesIn(text, key);
@@ -97,9 +97,12 @@ function inRule(repo: Repo, run: Run, slot: Slot, path: string, base: string): F
       return [{ ...at, rule: 'HN304', message: `${raw} can never match in ${spec.name}`, next: `write it relative to ${base || 'the repo root'}, without ./ or ../` }];
     }
     if (expanded.length === 0 || /^[!#]/.test(raw)) return [];
-    const matcher = ignore({ ignorecase: true }).add(expanded);
+    const matches = patternTest(expanded, { anchored });
     const mayMatch = expanded.map(quickTest);
-    return files.some((f, i) => mayMatch.some((test) => test(lower[i]!)) && matcher.ignores(f)) ? [] : [{ ...at, rule: 'HN301', message: `${raw} matches no files`, next: 'fix the pattern or delete it' }];
+    return files.some((f, i) => mayMatch.some((test) => test(lower[i]!)) && matches(f)) ? [] : [{
+      ...at, rule: 'HN301', message: `${raw} matches no files`,
+      next: anchored && !raw.includes('/') ? `write **/${raw} if it should match in every folder` : 'fix the pattern or delete it',
+    }];
   });
 }
 

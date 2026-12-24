@@ -1,6 +1,7 @@
 import { absolutePath } from '../core/compile.ts';
 import { frontmatterEnd } from '../core/frontmatter.ts';
 import { findImports } from '../core/markdown.ts';
+import { follow } from '../core/links.ts';
 import { isOutside, join, parent, relative } from '../core/paths.ts';
 import { spelled } from '../core/spelling.ts';
 import { decode, lineFinder } from '../core/text.ts';
@@ -61,6 +62,10 @@ function aloneFinder(text: string): (line: number, offset: number) => boolean {
   };
 }
 
+/** The folder that references in a file start from. For a linked file it is the one the link leads to. */
+export const folderOf = (repo: Repo, absolute: string): string =>
+  parent(follow(repo.env.fs, [repo.root, repo.scope === 'all' ? repo.env.home : null], absolute))!;
+
 /** Every `@path` in the body of a file, with the file it points at. */
 export function refsIn(repo: Repo, absolute: string): Ref[] {
   const text = textAt(repo, absolute);
@@ -71,10 +76,11 @@ export function refsIn(repo: Repo, absolute: string): Ref[] {
   if (refs.length === 0) return [];
   const lineOf = lineFinder(text);
   const isAlone = aloneFinder(text);
+  const folder = folderOf(repo, absolute);
   return refs.flatMap(({ path, offset }): Ref[] => {
     const inHome = path.startsWith('~/');
     if (path.includes('\\') || (inHome && home === null)) return [];
-    const to = inHome ? join(home!, path.slice(2)) : join(parent(absolute)!, path);
+    const to = inHome ? join(home!, path.slice(2)) : join(folder, path);
     const line = lineOf(body + offset);
     return [{ written: `@${path}`, line, to: spelled(repo.env.fs, to), alone: isAlone(line, body + offset) }];
   });

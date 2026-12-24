@@ -15,6 +15,8 @@ export type SettingValue = number | string | string[];
 export interface Setting<T extends SettingValue> {
   /** Top-level key, or the path to a nested one. */
   config: string | string[];
+  /** An earlier name of `config`. It counts only when no file sets the current one. */
+  olderConfig?: string[];
   default: T;
   /** Ignore values that come from files inside the project. */
   userOnly?: true;
@@ -66,6 +68,8 @@ export interface Slot {
     base: 'slot-folder' | 'launch-dir';
     /** Keys that other tools use for the same purpose. This tool ignores them. */
     lookalikes: string[];
+    /** A pattern without a slash matches only files directly in the base folder. By default it matches at any depth, as in .gitignore. */
+    anchored?: true;
     fact: FactId;
     caseFact: FactId;
     /**
@@ -86,8 +90,13 @@ export interface Slot {
   /** Each file is cut on its own at this many bytes of text. */
   cutAt?: { max: number; fact: FactId };
   imports?: true;
-  /** What each value of `ToolSpec.mode` does to this slot. Default: 'on'. */
-  modes?: Record<string, 'on' | 'off' | 'fallback'>;
+  /**
+   * A link that leaves the launch directory waits for approval. One that has patterns, or that is found when a file is
+   * read, never loads.
+   */
+  linkedOutside?: { approval: FactId; never: FactId };
+  /** What each value of `ToolSpec.mode` does to this slot. Default: 'on'. 'on-read': nothing loads at the start. */
+  modes?: Record<string, 'on' | 'off' | 'fallback' | 'on-read'>;
   /** For 'fallback': the slot loads only if none of these has content on the walk. */
   fallbackFor?: { slots: string[]; fact: FactId };
   /** In a worktree nested inside its main checkout: which of the main checkout's files to leave out. */
@@ -158,7 +167,7 @@ export interface ToolSpec {
     /** Files load when the agent reads something in or below their directory. */
     | { mode: 'on-read'; slotOrder?: string[]; ignore?: string[]; fact: FactId };
   /** Selects between behaviours the tool offers. */
-  mode?: { setting: Setting<string>; fact: FactId };
+  mode?: { setting: Setting<string>; /** Any other value counts as the default. */ values: string[]; fact: FactId };
   imports?: {
     maxHops: number;
     /** Files with another ending are skipped. No ending is allowed. */
@@ -228,7 +237,7 @@ export type ReasonCode =
   | 'needs-launch-dir' | 'needs-target' | 'agent-decides' | 'manual-only' | 'needs-approval' | 'remote-url'
   | 'overridden' | 'blank' | 'not-on-launch-path' | 'untrusted' | 'disabled' | 'other-file-present' | 'glob-no-match'
   | 'gitignored' | 'excluded' | 'already-loaded' | 'same-text' | 'main-checkout' | 'file-type'
-  | 'blank-shadow' | 'over-budget' | 'oversize' | 'unreadable' | 'sibling-unreadable' | 'missing' | 'too-deep';
+  | 'blank-shadow' | 'over-budget' | 'oversize' | 'unreadable' | 'sibling-unreadable' | 'missing' | 'too-deep' | 'linked-outside';
 
 export interface Reason {
   code: ReasonCode;

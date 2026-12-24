@@ -221,5 +221,20 @@
     "expect": [
       "CONDITIONAL .cursor/rules/plain.mdc manual-only"
     ]
+  },
+  "a glob without a slash matches only beside .cursor": {
+    "target": "src/a.ts",
+    "files": {
+      ".cursor/rules/deep.mdc": "---\nglobs: \"**/*.ts\"\n---\nR\n",
+      ".cursor/rules/top.mdc": "---\nglobs: \"*.ts\"\n---\nR\n",
+      "src/.cursor/rules/own.mdc": "---\nglobs: \"*.ts\"\n---\nR\n",
+      "src/a.ts": "",
+      "b.ts": ""
+    },
+    "expect": [
+      "LOADED src/.cursor/rules/own.mdc glob-match",
+      "LOADED .cursor/rules/deep.mdc glob-match",
+      "DROPPED .cursor/rules/top.mdc glob-no-match"
+    ]
   }
 }
