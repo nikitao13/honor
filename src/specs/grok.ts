@@ -70,7 +70,7 @@ export const grok: ToolSpec = {
   ],
   walk: { stop: { at: 'marker', markers: ['.git'] }, order: 'root-first', fact: 'walk' },
   slots: [
-    ...PROJECT_NAMES.map((name, i): Slot => ({ ...read, id: `name-${i}`, ...(name.includes('.local.') && { scope: 'local' as const }), names: [name], clean: named, fact: 'names' })),
+    ...PROJECT_NAMES.map((name, i): Slot => ({ ...read, id: `name-${i}`, ...(/claude/i.test(name) && { foreign: true as const }), ...(name.includes('.local.') && { scope: 'local' as const }), names: [name], clean: named, fact: 'names' })),
     ruleFolder('.grok/rules', 'grok-rules', 'rules', true),
     ruleFolder('.claude/rules', 'claude-rules', 'rules'),
     ruleFolder('.cursor/rules', 'cursor-rules', 'rules'),

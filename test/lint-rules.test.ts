@@ -227,6 +227,27 @@ describe('details', () => {
     const files = { '.claude/rules/r.md': '---\npaths: src/**\n---\nR\n', '.cursor/rules/c.md': '---\nglobs: src/**\n---\nR\n', 'src/a.ts': '' };
     expect(only('HN307', { files })).toEqual([]);
   });
+  test('repos that show no sign of Cursor or Grok Build get the findings they got before those tools existed', () => {
+    const before = ['claude', 'codex', 'opencode', 'pi'];
+    const key = (d: Diagnostic) => `${d.rule} ${d.severity} ${d.path}:${d.line}`;
+    const typical: Partial<Case>[] = [
+      { files: { 'CLAUDE.md': 'See @docs/a.md and @AGENTS.md\n', 'AGENTS.md': 'A\n', 'docs/a.md': 'x\n' } },
+      { files: { 'CLAUDE.md': 'C\n', ...rule('paths: "src/**"') } },
+      { files: { 'CLAUDE.md': 'C\n', ...rule('paths: "none/**"') } },
+      { files: { 'AGENTS.md': 'A\n' } },
+      { files: { 'AGENTS.md': 'A\n', 'CLAUDE.md': '@AGENTS.md\n', 'CLAUDE.local.md': '@docs/a.md\n', 'docs/a.md': 'x\n', ...rule('paths: "src/**"') } },
+    ];
+    for (const c of typical) {
+      const now = run(c).filter((d) => d.tools.some((t) => before.includes(t)) || d.tools.length === 0);
+      expect(now.map(key).sort()).toEqual(run(c, before).map(key).sort());
+      expect(run(c).filter((d) => d.tools.length > 0 && d.tools.every((t) => !before.includes(t))).map(key)).toEqual([]);
+    }
+  });
+  test('a note about a file that grok reads for Claude Code shows when grok is the one asked about', () => {
+    const files = { 'CLAUDE.md': '@docs/a.md\n', 'docs/a.md': 'x\n' };
+    expect(only('HN205', { files }, ['grok']).length).toBe(1);
+    expect(only('HN205', { files }).join('\n')).not.toContain('grok');
+  });
   test('frontmatter holds no imports, and lines still count from the top', () => {
     expect(only('HN205', { files: { 'AGENTS.md': '---\nx: @a.md\n---\n@a.md\n', 'a.md': 'x\n' } }, ['codex'])).toEqual(['HN205 info codex AGENTS.md:4 | @a.md stays literal text']);
   });
