@@ -1,7 +1,7 @@
 import type { ToolSpec } from '../core/types.ts';
 import type { CheckResult } from '../lint/check.ts';
 import type { Diagnostic, Severity } from '../lint/types.ts';
-import { count, paint, type Style, safe, type Tone } from './style.ts';
+import { assumptionLink, count, paint, type Style, safe, type Tone } from './style.ts';
 
 const LOOK: Record<Severity, { symbol: [string, string]; tone: Tone }> = {
   error: { symbol: ['✖', 'x'], tone: 'bad' },
@@ -53,7 +53,7 @@ export function checkText({ diagnostics, notes, files, specs, scope, ignored }: 
     );
     for (const id of d.assumptions) {
       const claim = specs.flatMap((s) => Object.values(s.facts)).find((f) => f.assumption === id)?.claim ?? '';
-      lines.push(paint(style, 'dim', `  assumed (${id}): ${clean(claim)}`));
+      lines.push(paint(style, 'dim', `  assumed (${id}): ${clean(claim)} ${assumptionLink(id)}`));
     }
     if (d.cappedBy === 'docs') lines.push(paint(style, 'dim', '  not an error: this behaviour is documented, but was not checked'));
   }
