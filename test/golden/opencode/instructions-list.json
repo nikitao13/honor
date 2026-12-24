@@ -320,7 +320,5 @@
   "notInspectable": [
     "managed config, OPENCODE_CONFIG, and OPENCODE_CONFIG_CONTENT"
   ],
-  "assumptions": [
-    "A-OC-1"
-  ]
+  "assumptions": []
 }
