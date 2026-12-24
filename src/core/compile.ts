@@ -2,7 +2,7 @@ import ignore from 'ignore';
 import picomatch from 'picomatch';
 import { envFlag, loadConfig } from './config.ts';
 import { type Shared, SKIP_DIRS } from './file-index.ts';
-import { frontmatterValue, patternsFrom } from './frontmatter.ts';
+import { patternEntries, patternsFrom, readFrontmatter } from './frontmatter.ts';
 import { findImports } from './markdown.ts';
 import { ancestors, basename, byCodeUnit, isOutside, join, parent, relative } from './paths.ts';
 import {
@@ -16,7 +16,7 @@ import type {
 
 const KINDS: Record<ReasonCode, Reason['kind']> = {
   'user-file': 'loaded', 'on-walk': 'loaded', 'on-read': 'loaded', 'glob-match': 'loaded', imported: 'loaded', 'config-listed': 'loaded',
-  'needs-launch-dir': 'conditional', 'needs-target': 'conditional', 'needs-approval': 'conditional', 'remote-url': 'conditional',
+  'needs-launch-dir': 'conditional', 'agent-decides': 'conditional', 'manual-only': 'conditional', 'needs-target': 'conditional', 'needs-approval': 'conditional', 'remote-url': 'conditional',
   overridden: 'by-design', blank: 'by-design', 'not-on-launch-path': 'by-design', untrusted: 'by-design', disabled: 'by-design',
   'other-file-present': 'by-design', 'glob-no-match': 'by-design', excluded: 'by-design', 'already-loaded': 'by-design',
   'main-checkout': 'by-design', 'file-type': 'by-design',
@@ -35,6 +35,8 @@ interface Found {
   oversize: boolean;
   /** Null when the file does not depend on what is being read. */
   patterns: string[] | null;
+  /** Set when the slot has a gate and the file is not switched on: nothing adds it unless a pattern matches. */
+  hold?: 'agent-decides' | 'manual-only';
 }
 interface Picked {
   winner: Found | null;
@@ -105,8 +107,21 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
       cleaned,
       blank: bytes !== null && cleaned.blank,
       oversize: bytes !== null && spec.maxFileBytes !== undefined && bytes.length > spec.maxFileBytes.max,
-      patterns: bytes && slot.patterns ? patternsFrom(frontmatterValue(decode(bytes).replace(/^\ufeff/, ''), slot.patterns.key)) : null,
+      patterns: null,
     };
+    if (bytes && slot.patterns) {
+      const { key, gate } = slot.patterns;
+      const { fields } = readFrontmatter(decode(bytes).replace(/^\ufeff/, ''));
+      const value = Object.hasOwn(fields, key) ? fields[key] : undefined;
+      if (!gate) {
+        file.patterns = patternsFrom(value);
+      } else if (fields[gate.key] !== true) {
+        // A pattern that covers everything still waits for a file to be read.
+        file.patterns = patternsFrom(value) ?? (patternEntries(value).length > 0 ? ['**'] : null);
+        const described = typeof fields[gate.descriptionKey] === 'string' && (fields[gate.descriptionKey] as string).trim() !== '';
+        if (!file.patterns) file.hold = described ? 'agent-decides' : 'manual-only';
+      }
+    }
     cache.set(`${slot.id}\n${path}`, file);
     return file;
   };
@@ -426,12 +441,19 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   type Waiting = { slot: Slot; file: Found; scope: Scope; base: string; importedFrom?: ContextUnit['importedFrom'] };
   const byPattern: Waiting[] = [];
 
+  /** A file that no rule adds by itself: the model may pick it, or only a person can. */
+  const held = (slot: Slot, file: Found, scope: Scope): void => {
+    place(slot, file, { scope, status: 'CONDITIONAL', when: 'start', code: file.hold!, params: {}, facts: [slot.patterns!.gate!.fact] });
+  };
+
   const start = (slot: Slot, file: Found, scope: Scope, code: ReasonCode, dir: string): void => {
     const base = slot.patterns?.base === 'launch-dir' ? launchDir : dir;
     const arrival: Arrival = { scope, status: 'LOADED', when: 'start', code, params: {}, facts: [slot.fact], base };
     if (file.patterns) {
       byPattern.push({ slot, file, scope, base: arrival.base! });
       placeImports(slot, file, arrival, 1);
+    } else if (file.hold && !file.blank) {
+      held(slot, file, scope);
     } else if (file.blank && !slot.loadsBlank) {
       drop(slot, file, scope, 'blank');
     } else {
@@ -730,6 +752,8 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
         if (file.patterns && reads) {
           nested.push({ slot, file, scope, base: dir });
           placeImports(slot, file, onRead, 1);
+        } else if (file.hold && reads && !file.blank) {
+          held(slot, file, scope);
         } else if (file.blank && !slot.loadsBlank) {
           drop(slot, file, scope, 'blank');
         } else if (!file.bytes) {
