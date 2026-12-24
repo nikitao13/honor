@@ -44,7 +44,6 @@ describe('text output', () => {
         pi        ✖ DROPPED      by design: not on the launch path; try --cwd services/billing
 
       1 match in 1 file. Loaded by cursor, opencode.
-      assumed (A-CU-3): AGENTS.md files and .cursor/rules folders below the launch directory apply when work happens in their folder or below it. https://github.com/nikitao13/honor/blob/main/ASSUMPTIONS.md#a-cu-3
       "
     `);
   });
@@ -60,7 +59,6 @@ describe('text output', () => {
         pi        ● LOADED
 
       1 match in 1 file. Loaded by cursor, opencode, pi.
-      assumed (A-CU-2): AGENTS.md is read in the project root, and its instructions combine with those of folders below it. https://github.com/nikitao13/honor/blob/main/ASSUMPTIONS.md#a-cu-2
       "
     `);
   });
