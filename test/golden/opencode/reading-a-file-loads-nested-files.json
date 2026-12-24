@@ -1,0 +1,140 @@
+{
+  "tool": {
+    "id": "opencode",
+    "name": "OpenCode",
+    "verifiedVersion": "2.6.7"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": "a/b/f.ts",
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "project:AGENTS.md",
+      "path": "AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "project:a/b/AGENTS.md",
+      "path": "a/b/AGENTS.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 1,
+      "reason": {
+        "code": "on-read",
+        "kind": "loaded",
+        "params": {
+          "dir": "a/b"
+        },
+        "facts": [
+          "on-read"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "project:a/CLAUDE.md",
+      "path": "a/CLAUDE.md",
+      "outsideRepo": false,
+      "scope": "nested",
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 2,
+      "reason": {
+        "code": "on-read",
+        "kind": "loaded",
+        "params": {
+          "dir": "a"
+        },
+        "facts": [
+          "on-read"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 2,
+      "estTokens": 1
+    },
+    "onRead": {
+      "bytes": 4,
+      "estTokens": 2
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "managed config, OPENCODE_CONFIG, and OPENCODE_CONFIG_CONTENT"
+  ],
+  "assumptions": []
+}

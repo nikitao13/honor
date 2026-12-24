@@ -1,0 +1,68 @@
+{
+  "tool": {
+    "id": "opencode",
+    "name": "OpenCode",
+    "verifiedVersion": "2.6.7"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "config-listed:x.md",
+      "path": "x.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "config-listed",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "instructions-list"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 2,
+      "estTokens": 1
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "managed config, OPENCODE_CONFIG, and OPENCODE_CONFIG_CONTENT"
+  ],
+  "assumptions": []
+}

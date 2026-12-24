@@ -19,6 +19,7 @@
     "test": "vitest run",
     "conformance:claude": "node conformance/claude.ts",
     "conformance:codex": "node conformance/codex.ts",
+    "conformance:opencode": "node conformance/opencode.ts",
     "conformance:pi": "node conformance/pi.ts"
   },
   "devDependencies": {

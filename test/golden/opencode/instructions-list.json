@@ -1,0 +1,326 @@
+{
+  "tool": {
+    "id": "opencode",
+    "name": "OpenCode",
+    "verifiedVersion": "2.6.7"
+  },
+  "scenario": {
+    "launchDir": "a",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "project:AGENTS.md",
+      "path": "AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "config-listed:~/notes.md",
+      "path": "~/notes.md",
+      "outsideRepo": true,
+      "scope": "user",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "config-listed",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "instructions-list"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "config-listed:a/docs/z.md",
+      "path": "a/docs/z.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 2,
+      "reason": {
+        "code": "config-listed",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "instructions-glob"
+        ]
+      },
+      "file": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 3,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "config-listed:docs/.hid.md",
+      "path": "docs/.hid.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 3,
+      "reason": {
+        "code": "config-listed",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "instructions-glob"
+        ]
+      },
+      "file": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 4,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 4,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "config-listed:docs/a.md",
+      "path": "docs/a.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 4,
+      "reason": {
+        "code": "config-listed",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "instructions-glob"
+        ]
+      },
+      "file": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 3,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "config-listed:docs/b.md",
+      "path": "docs/b.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 5,
+      "reason": {
+        "code": "config-listed",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "instructions-glob"
+        ]
+      },
+      "file": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 3,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "config-listed:up.md",
+      "path": "up.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 6,
+      "reason": {
+        "code": "config-listed",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "instructions-list"
+        ]
+      },
+      "file": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 3,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 3,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "config-listed:https://example.invalid/x.md",
+      "path": "https://example.invalid/x.md",
+      "outsideRepo": true,
+      "scope": "project",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "remote-url",
+        "kind": "conditional",
+        "params": {},
+        "facts": [
+          "instructions-url"
+        ]
+      },
+      "file": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": []
+    },
+    {
+      "id": "config-listed:a/gone.md",
+      "path": "a/gone.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "missing",
+        "kind": "loss",
+        "params": {},
+        "facts": [
+          "instructions-missing"
+        ]
+      },
+      "file": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": []
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 20,
+      "estTokens": 7
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "managed config, OPENCODE_CONFIG, and OPENCODE_CONFIG_CONTENT"
+  ],
+  "assumptions": [
+    "A-OC-1"
+  ]
+}

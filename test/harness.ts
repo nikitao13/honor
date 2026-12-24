@@ -2,6 +2,7 @@ import { posix } from 'node:path';
 import type { Environment, Platform, ReadOnlyFs, Scenario } from '../src/core/types.ts';
 import claudeCases from './fixtures/claude.json' with { type: 'json' };
 import codexCases from './fixtures/codex.json' with { type: 'json' };
+import opencodeCases from './fixtures/opencode.json' with { type: 'json' };
 import piCases from './fixtures/pi.json' with { type: 'json' };
 
 export type Content = string | { fill: number } | { dir: true } | { link: string } | { unreadable: true };
@@ -24,7 +25,7 @@ export interface Case {
 
 const load = (json: unknown): [string, Case][] => Object.entries(json as Record<string, Case>);
 export const casesFor: Record<string, [string, Case][]> = {
-  claude: load(claudeCases), codex: load(codexCases), pi: load(piCases),
+  claude: load(claudeCases), codex: load(codexCases), opencode: load(opencodeCases), pi: load(piCases),
 };
 export const cases = casesFor.codex!;
 

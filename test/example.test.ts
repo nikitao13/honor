@@ -32,7 +32,7 @@ const at = (cwd?: string, target?: string) => {
 describe('the documented example', () => {
   test('totals', () => {
     const totals = Object.entries(at()).map(([id, { totals: t }]) => [id, t.always.bytes, t.conditional.bytes]);
-    expect(totals).toEqual([['claude', 10_564, 1500], ['codex', 28_900, 5200], ['pi', 28_900, 6700]]);
+    expect(totals).toEqual([['claude', 10_564, 1500], ['codex', 28_900, 5200], ['opencode', 30_104, 6700], ['pi', 28_900, 6700]]);
   });
 
   test('text output', () => {
@@ -64,6 +64,17 @@ describe('the documented example', () => {
         ◐ CONDITIONAL  nested   services/billing/AGENTS.md         5,200 B   ~1,300
                        loads only if Codex is started in or below services/billing/
         not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
+
+      OPENCODE                                          always 30,104 B  ~7,526 tok
+        ● LOADED       user     ~/.claude/CLAUDE.md                1,204 B     ~301
+        ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
+        ◐ CONDITIONAL  nested   services/billing/AGENTS.md         5,200 B   ~1,300
+                       loads when OpenCode reads a file in services/billing/
+        ◐ CONDITIONAL  nested   src/db/CLAUDE.md                   1,500 B     ~375
+                       loads when OpenCode reads a file in src/db/
+        ✖ DROPPED      project  CLAUDE.md                          2,960 B        -
+                       by design: replaced by AGENTS.md
+        not checked: managed config, OPENCODE_CONFIG, and OPENCODE_CONFIG_CONTENT
 
       PI                                                always 28,900 B  ~7,225 tok
         ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
