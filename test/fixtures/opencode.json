@@ -350,7 +350,7 @@
       "LOADED node_modules/p/x.md config-listed"
     ]
   },
-  "glob docs/*.md": {
+  "glob one star": {
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -373,7 +373,7 @@
       "LOADED docs/xa.md config-listed"
     ]
   },
-  "glob docs/**/*.md": {
+  "glob double star with ending": {
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -398,7 +398,7 @@
       "LOADED docs/xa.md config-listed"
     ]
   },
-  "glob docs/?.md": {
+  "glob question mark": {
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -417,7 +417,7 @@
       "LOADED docs/a.md config-listed"
     ]
   },
-  "glob docs/x[0-9].md": {
+  "glob number range": {
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -436,7 +436,7 @@
       "LOADED docs/x1.md config-listed"
     ]
   },
-  "glob docs/x[!0-9].md": {
+  "glob negated range": {
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -455,7 +455,7 @@
       "LOADED docs/xa.md config-listed"
     ]
   },
-  "glob docs/{a,b}.*": {
+  "glob braces": {
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -475,7 +475,7 @@
       "LOADED docs/b.txt config-listed"
     ]
   },
-  "glob docs/@(a|b).md": {
+  "glob extglob group": {
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -494,7 +494,7 @@
       "LOADED docs/a.md config-listed"
     ]
   },
-  "glob docs/!(a).md": {
+  "glob negated group": {
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -516,7 +516,7 @@
     ],
     "offline": true
   },
-  "glob docs/*.MD": {
+  "glob upper case ending": {
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -535,7 +535,7 @@
       "LOADED docs/Up.MD config-listed"
     ]
   },
-  "glob *.md": {
+  "glob top level star": {
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -554,7 +554,7 @@
       "LOADED top.md config-listed"
     ]
   },
-  "glob notes/*.md": {
+  "glob other folder": {
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -573,7 +573,7 @@
       "LOADED notes/n.md config-listed"
     ]
   },
-  "glob ./top.md": {
+  "glob dot slash": {
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -592,7 +592,7 @@
       "LOADED top.md config-listed"
     ]
   },
-  "glob docs/**": {
+  "glob double star": {
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -619,7 +619,7 @@
       "LOADED docs/xa.md config-listed"
     ]
   },
-  "glob docs/.*.md": {
+  "glob dotfile": {
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -638,7 +638,7 @@
       "LOADED docs/.hid.md config-listed"
     ]
   },
-  "glob docs/sub/**/d.md": {
+  "glob double star in the middle": {
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",

@@ -64,7 +64,7 @@ export const opencode: ToolSpec = {
     'instructions-glob': {
       claim: 'instructions globs match the same files as the tool does for ordinary patterns. Negated groups such as !(a) are matched differently, and honor says so.',
       evidence: 'observed',
-      ref: 'glob docs/x[!0-9].md',
+      ref: 'glob negated range',
     },
     'instructions-missing': {
       claim: 'A missing path listed in instructions is skipped silently.',
