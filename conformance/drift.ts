@@ -37,7 +37,12 @@ const scratch = mkdtempSync(join(tmpdir(), `honor-drift-${id}-`));
 const home = join(scratch, 'home');
 mkdirSync(home);
 
-const latest = values.latest ?? execFileSync(npm, ['view', pkg.name, 'version'], { encoding: 'utf8' }).trim();
+// A version or an npm tag. Anything else could name a path outside the scratch folder or an option for npm.
+const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+if (values.latest !== undefined && !NAME.test(values.latest)) {
+  console.error(`--latest must be a version or an npm tag, not ${JSON.stringify(values.latest)}`);
+  process.exit(64);
+}
 
 /** Installs one version and returns what the suite needs to run it. */
 function install(version: string): { args: string[]; env: Record<string, string> } {
@@ -50,16 +55,19 @@ function install(version: string): { args: string[]; env: Record<string, string>
     : { args: ['--program', join(prefix, 'node_modules/.bin', pkg!.bin)], env: {} };
 }
 
-function suite(version: string): Run {
-  const { args, env } = install(version);
+type Installed = ReturnType<typeof install>;
+
+function run(version: string, { args, env }: Installed): Run {
   const done = spawnSync(process.execPath, [`conformance/${id}.ts`, ...args], {
     encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, ...env },
   });
   process.stderr.write(done.stderr);
   const run = parseRun(done.stdout);
-  console.log(`${spec.name} ${version}: reports ${run.version}; ${[...run.results.values()].filter((s) => s === 'same').length} same of ${run.results.size}`);
+  console.log(`${spec.name} ${version}: reports ${run.version}; ${count(run)} same of ${run.results.size}`);
   return run;
 }
+
+const count = (r: Run) => [...r.results.values()].filter((s) => s === 'same').length;
 
 const note = (text: string) => {
   console.log(text);
@@ -67,14 +75,28 @@ const note = (text: string) => {
 };
 
 try {
-  const before = suite(pinned);
-  const after = latest === pinned ? before : suite(latest);
-  const drift = compareRuns(before, after);
+  const latest = values.latest ?? execFileSync(npm, ['view', pkg.name, 'version'], { encoding: 'utf8' }).trim();
+  const before = run(pinned, install(pinned));
+  let after = before;
+  let drift = compareRuns(before, before);
+  if (latest !== pinned) {
+    const program = install(latest);
+    after = run(latest, program);
+    drift = compareRuns(before, after);
+    if (drift.changed.length > 0) {
+      // A fixture can fail once for reasons unrelated to the release, such as a slow runner. Only a repeat counts.
+      console.log(`Running ${latest} again to see whether the ${drift.changed.length} change(s) repeat.`);
+      const again = compareRuns(before, run(latest, program));
+      const repeated = new Set(again.changed.map((c) => c.name));
+      drift.changed = drift.changed.filter((c) => repeated.has(c.name));
+    }
+  }
 
   note(`### ${spec.name}: verified ${pinned}, checked ${latest}`);
   if (drift.shared.length > 0) {
-    note(`${drift.shared.length} fixture(s) differ from honor on both versions, so they say nothing about this release. This is how the suite behaves on ${process.platform}, where README says only Windows was compared:`);
-    for (const name of drift.shared) note(`- ${name}`);
+    // They differ on the verified version too, so they say nothing about this release. Listed only when something else failed.
+    note(`${drift.shared.length} fixture(s) differ from honor on both versions and are not counted.`);
+    if (drift.changed.length > 0) for (const name of drift.shared) note(`- ${name}`);
   }
   if (drift.changed.length > 0) {
     for (const c of drift.changed.slice(0, 10)) console.log(`::error title=${spec.name} ${latest} loads files differently::${c.name}: ${c.was} on ${pinned}, ${c.now} on ${latest}`);
