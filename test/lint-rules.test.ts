@@ -248,6 +248,20 @@ describe('details', () => {
     expect(only('HN205', { files }, ['grok']).length).toBe(1);
     expect(only('HN205', { files }).join('\n')).not.toContain('grok');
   });
+  test('on a disk that ignores case, Agents.md and AGENTS.md are one file', () => {
+    const { env, scenario } = inMemory({ files: { 'AGENTS.md': 'A\n' }, expect: [], scope: 'repo' });
+    const real = env.fs;
+    // Looks up names without regard to case, and keeps the spelling that was asked for, as macOS and Windows do.
+    const folded = (path: string): string => {
+      const at = path.lastIndexOf('/');
+      const list = at >= 0 ? real.readdir(path.slice(0, at) || '/') : [];
+      const hit = list.find((e) => e.name.toLowerCase() === path.slice(at + 1).toLowerCase());
+      return hit ? `${path.slice(0, at)}/${hit.name}` : path;
+    };
+    const fs = { readdir: (p: string) => real.readdir(p), stat: (p: string) => real.stat(folded(p)), readFile: (p: string) => real.readFile(folded(p)), realpath: (p: string) => p };
+    const result = check({ ...env, fs }, specs, { root: scenario.root, scope: 'repo' });
+    expect(result.files, JSON.stringify(result)).toBe(1);
+  });
   test('frontmatter holds no imports, and lines still count from the top', () => {
     expect(only('HN205', { files: { 'AGENTS.md': '---\nx: @a.md\n---\n@a.md\n', 'a.md': 'x\n' } }, ['codex'])).toEqual(['HN205 info codex AGENTS.md:4 | @a.md stays literal text']);
   });
