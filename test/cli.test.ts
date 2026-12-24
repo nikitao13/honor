@@ -1,0 +1,178 @@
+import { describe, expect, test } from 'vitest';
+import { type Io, main } from '../src/cli/main.ts';
+import { type Case, cases, inMemory } from './harness.ts';
+
+const example: Case = {
+  home: { '.codex/AGENTS.md': 'GLOBAL\n' },
+  files: { 'AGENTS.md': { fill: 28900 }, 'services/billing/AGENTS.md': { fill: 5200 }, 'services/billing/invoice.py': '', 'other/x': '' },
+  expect: [],
+};
+
+function run(argv: string[], c: Case = example, extra: Partial<Io> = {}) {
+  const { fs } = inMemory(c);
+  const out: string[] = [];
+  const err: string[] = [];
+  const code = main(argv, {
+    fs, cwd: '/w/repo', home: '/w/home', env: {}, platform: 'linux', tty: false,
+    out: (text) => out.push(text), err: (text) => err.push(text), ...extra,
+  });
+  return { code, out: out.join(''), err: err.join('') };
+}
+
+describe('compile text', () => {
+  test('started at the repo root', () => {
+    const { code, out, err } = run(['compile', '--tool', 'codex']);
+    expect(err).toBe('');
+    expect(code).toBe(0);
+    expect(out).toMatchInlineSnapshot(`
+      "repo   started at: ./   target: none   scope: all
+
+      CODEX                                             always 28,906 B  ~7,227 tok
+        ● LOADED       user     ~/.codex/AGENTS.md                     6 B       ~2
+        ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
+        ◐ CONDITIONAL  nested   services/billing/AGENTS.md         5,200 B   ~1,300
+                       loads only if Codex is started in or below services/billing/
+        not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
+
+      ~tok = bytes / 4, an estimate. Bytes are exact.
+      "
+    `);
+  });
+
+  test('started deeper, with a target', () => {
+    const { out } = run(['compile', 'services/billing/invoice.py', '--cwd', 'services/billing']);
+    expect(out).toMatchInlineSnapshot(`
+      "repo   started at: services/billing   target: services/billing/invoice.py   scope: all
+
+      CODEX                                                   always 32,774 B  ~8,194 tok
+        ● LOADED       user     ~/.codex/AGENTS.md                           6 B       ~2
+        ● LOADED       project  AGENTS.md                               28,900 B   ~7,225
+        ▲ TRUNCATED    project  services/billing/AGENTS.md      3,868 of 5,200 B     ~967
+                       cut at line 442 of 590: 32,768 B cap, 28,900 B already used
+        not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
+
+      ~tok = bytes / 4, an estimate. Bytes are exact.
+      "
+    `);
+  });
+
+  test('a tool that loads nothing says what it looks for', () => {
+    expect(run(['compile'], { files: { 'CLAUDE.md': 'X\n' }, expect: [] }).out).toContain('nothing found; looks for AGENTS.override.md, AGENTS.md');
+  });
+
+  test('every fixture renders without gaps', () => {
+    for (const [, c] of cases) expect(run(['compile'], c).out).not.toMatch(/undefined|NaN|\[object/);
+  });
+
+  test('--ascii prints ASCII only', () => {
+    for (const [, c] of cases) expect(run(['compile', '--ascii'], c).out).toMatch(/^[\x20-\x7e\n]*$/);
+  });
+
+  test('control characters in file names cannot reach the terminal', () => {
+    const { out } = run(['compile'], { files: { 'a\u001b[2J\nb/AGENTS.md': 'X\n' }, expect: [] });
+    expect(out).toContain('a\\u001b[2J\\u000ab/AGENTS.md');
+    expect(out).not.toContain('\u001b');
+  });
+});
+
+describe('colour', () => {
+  const coloured = (argv: string[], extra: Partial<Io>) => run(['compile', ...argv], example, extra).out.includes('\u001b[');
+  test('follows the terminal, NO_COLOR and the flag', () => {
+    expect(coloured([], { tty: true })).toBe(true);
+    expect(coloured([], { tty: false })).toBe(false);
+    expect(coloured([], { tty: true, env: { NO_COLOR: '1' } })).toBe(false);
+    expect(coloured(['--color', 'always'], { env: { NO_COLOR: '1' } })).toBe(true);
+    expect(coloured(['--color', 'never'], { tty: true })).toBe(false);
+  });
+});
+
+describe('compile json', () => {
+  test('is one document with a version and no absolute paths', () => {
+    const { code, out } = run(['compile', '--json', '--cwd', 'services/billing']);
+    const parsed = JSON.parse(out);
+    expect(code).toBe(0);
+    expect(Object.keys(parsed)).toEqual(['schema', 'honor', 'command', 'exitCode', 'contexts']);
+    expect(parsed).toMatchObject({ schema: 1, command: 'compile', exitCode: 0 });
+    expect(parsed.contexts[0].scenario).toEqual({ launchDir: 'services/billing', target: null, scope: 'all' });
+    expect(out).not.toContain('/w/');
+  });
+
+  test('failures are valid JSON too', () => {
+    const { code, out, err } = run(['compile', '--json', '--nope']);
+    expect(code).toBe(64);
+    expect(JSON.parse(out)).toMatchObject({ schema: 1, exitCode: 64, error: expect.stringContaining('--nope') });
+    expect(err).toBe('');
+  });
+});
+
+describe('scope', () => {
+  const scope = (argv: string[], env = {}) => JSON.parse(run(['compile', '--json', ...argv], example, { env }).out).contexts[0].scenario.scope;
+  test('defaults to all, or repo in CI', () => {
+    expect(scope([])).toBe('all');
+    expect(scope([], { CI: 'true' })).toBe('repo');
+    expect(scope(['--scope', 'all'], { CI: 'true' })).toBe('all');
+  });
+
+  test('repo scope reads nothing above the repo', () => {
+    const c: Case = { files: { 'AGENTS.md': 'ROOT\n', 'a/AGENTS.md': 'A\n' }, expect: [] };
+    const paths = (s: string) =>
+      JSON.parse(run(['compile', '--json', '--root', 'a', '--cwd', 'a', '--scope', s], c).out).contexts[0].units.map((u: { path: string }) => u.path);
+    expect(paths('all')).toEqual(['../AGENTS.md', 'AGENTS.md']);
+    expect(paths('repo')).toEqual(['AGENTS.md']);
+  });
+});
+
+describe('locations', () => {
+  const launch = (argv: string[], extra: Partial<Io> = {}) => JSON.parse(run(['compile', '--json', ...argv], example, extra).out).contexts[0].scenario;
+  test('the launch directory defaults to the repo root, wherever honor runs', () => {
+    expect(launch([], { cwd: '/w/repo/services' }).launchDir).toBe('.');
+  });
+  test('paths are relative to where honor runs', () => {
+    expect(launch(['invoice.py', '--cwd', '.'], { cwd: '/w/repo/services/billing' })).toMatchObject({
+      launchDir: 'services/billing', target: 'services/billing/invoice.py',
+    });
+  });
+  test('the repo is found from --cwd', () => {
+    expect(launch(['--cwd', 'repo/services'], { cwd: '/w' }).launchDir).toBe('services');
+  });
+});
+
+describe('exit codes', () => {
+  test.each([
+    [64, [], 'command'],
+    [64, ['frobnicate'], 'frobnicate'],
+    [64, ['check'], 'not available yet'],
+    [64, ['compile', '--diff', 'a,b'], '--diff'],
+    [64, ['compile', 'a', 'b'], 'one target'],
+    [64, ['compile', '--tool', 'claude'], 'not supported yet'],
+    [64, ['compile', '--tool', 'vim'], 'vim'],
+    [64, ['compile', '--scope', 'mine'], 'mine'],
+    [64, ['compile', '--color', 'red'], 'red'],
+    [64, ['compile', '--root', 'services', '--cwd', 'other'], 'inside'],
+    [66, ['compile', 'missing.py'], 'missing.py'],
+    [66, ['compile', '--cwd', 'missing'], 'missing'],
+    [66, ['compile', '--cwd', 'AGENTS.md'], 'not a directory'],
+  ])('%i for %j', (code, argv, message) => {
+    const result = run(argv);
+    expect(result.code).toBe(code);
+    expect(result.err).toContain(message);
+    expect(result.out).toBe('');
+  });
+
+  test('a crash is 70, never a finding', () => {
+    const { fs } = inMemory(example);
+    fs.stat = () => { throw new Error('boom'); };
+    expect(run(['compile'], example, { fs })).toMatchObject({ code: 70, err: expect.stringContaining('boom') });
+  });
+
+  test('help and version', () => {
+    expect(run(['--help'])).toMatchObject({ code: 0, out: expect.stringContaining('honor compile') });
+    expect(run(['compile', '--help']).code).toBe(0);
+    expect(run(['--version']).out).toMatch(/^\d+\.\d+\.\d+\n$/);
+  });
+});
+
+test('rows add up to the total in the header', () => {
+  const { out } = run(['compile', '--tool', 'codex']);
+  expect(out).toMatch(/~\/\.codex\/AGENTS\.md +6 B/);
+});

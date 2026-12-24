@@ -1,0 +1,475 @@
+{
+  "three-level walk loads root first": {
+    "home": {
+      ".codex/AGENTS.md": "GLOBAL\n"
+    },
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "a/AGENTS.md": "A\n",
+      "a/b/AGENTS.md": "B\n",
+      "a/b/c/AGENTS.md": "C\n"
+    },
+    "cwd": "a/b",
+    "expect": [
+      "LOADED ~/.codex/AGENTS.md user-file 6",
+      "LOADED AGENTS.md on-walk 5",
+      "LOADED a/AGENTS.md on-walk 2",
+      "LOADED a/b/AGENTS.md on-walk 2",
+      "CONDITIONAL a/b/c/AGENTS.md needs-launch-dir 0"
+    ]
+  },
+  "override replaces its sibling": {
+    "files": {
+      "AGENTS.md": "NORMAL\n",
+      "AGENTS.override.md": "OVERRIDE\n"
+    },
+    "expect": [
+      "LOADED AGENTS.override.md on-walk 9",
+      "DROPPED AGENTS.md overridden 0"
+    ]
+  },
+  "blank project override loses the real file": {
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "sub/AGENTS.md": "REAL\n",
+      "sub/AGENTS.override.md": " \n"
+    },
+    "cwd": "sub",
+    "expect": [
+      "LOADED AGENTS.md on-walk 5",
+      "DROPPED sub/AGENTS.md blank-shadow 0",
+      "DROPPED sub/AGENTS.override.md blank 0"
+    ]
+  },
+  "blank user override falls through": {
+    "home": {
+      ".codex/AGENTS.md": "  GLOBAL\n\n",
+      ".codex/AGENTS.override.md": " \n"
+    },
+    "files": {
+      "AGENTS.md": "ROOT\n"
+    },
+    "expect": [
+      "LOADED ~/.codex/AGENTS.md user-file 6",
+      "LOADED AGENTS.md on-walk 5",
+      "DROPPED ~/.codex/AGENTS.override.md blank 0"
+    ]
+  },
+  "user override replaces the user file": {
+    "home": {
+      ".codex/AGENTS.md": "GLOBAL\n",
+      ".codex/AGENTS.override.md": "MINE\n"
+    },
+    "files": {},
+    "expect": [
+      "LOADED ~/.codex/AGENTS.override.md user-file 4",
+      "DROPPED ~/.codex/AGENTS.md overridden 0"
+    ]
+  },
+  "shared budget cuts the second file and drops the third": {
+    "files": {
+      "AGENTS.md": {
+        "fill": 20000
+      },
+      "a/AGENTS.md": {
+        "fill": 20000
+      },
+      "a/b/AGENTS.md": "LAST\n"
+    },
+    "cwd": "a/b",
+    "expect": [
+      "LOADED AGENTS.md on-walk 20000",
+      "TRUNCATED a/AGENTS.md cut 12768",
+      "DROPPED a/b/AGENTS.md over-budget 0"
+    ]
+  },
+  "exactly full budget is not a cut": {
+    "files": {
+      "AGENTS.md": {
+        "fill": 32768
+      },
+      "a/AGENTS.md": "LAST\n"
+    },
+    "cwd": "a",
+    "expect": [
+      "LOADED AGENTS.md on-walk 32768",
+      "DROPPED a/AGENTS.md over-budget 0"
+    ]
+  },
+  "cut inside a multi-byte character": {
+    "files": {
+      "AGENTS.md": {
+        "fill": 32764
+      },
+      "a/AGENTS.md": "é€€\n"
+    },
+    "cwd": "a",
+    "expect": [
+      "LOADED AGENTS.md on-walk 32764",
+      "TRUNCATED a/AGENTS.md cut 4"
+    ]
+  },
+  "large user file is free": {
+    "home": {
+      ".codex/AGENTS.md": {
+        "fill": 40000
+      }
+    },
+    "files": {
+      "AGENTS.md": {
+        "fill": 32768
+      }
+    },
+    "expect": [
+      "LOADED ~/.codex/AGENTS.md user-file 39999",
+      "LOADED AGENTS.md on-walk 32768"
+    ]
+  },
+  "blank file costs no budget": {
+    "files": {
+      "AGENTS.md": {
+        "fill": 32760
+      },
+      "a/AGENTS.md": "\n\n\n",
+      "a/b/AGENTS.md": "12345678"
+    },
+    "cwd": "a/b",
+    "expect": [
+      "LOADED AGENTS.md on-walk 32760",
+      "LOADED a/b/AGENTS.md on-walk 8",
+      "DROPPED a/AGENTS.md blank 0"
+    ]
+  },
+  "file cut down to whitespace is lost but costs nothing": {
+    "files": {
+      "AGENTS.md": {
+        "fill": 32760
+      },
+      "a/AGENTS.md": "          TEXT",
+      "a/b/AGENTS.md": "12345678"
+    },
+    "cwd": "a/b",
+    "expect": [
+      "LOADED AGENTS.md on-walk 32760",
+      "LOADED a/b/AGENTS.md on-walk 8",
+      "DROPPED a/AGENTS.md over-budget 0"
+    ]
+  },
+  "no marker searches only the launch directory": {
+    "git": "none",
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "a/AGENTS.md": "A\n"
+    },
+    "cwd": "a",
+    "expect": [
+      "LOADED a/AGENTS.md on-walk 2"
+    ]
+  },
+  "git file marks the root": {
+    "git": "file",
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "a/AGENTS.md": "A\n"
+    },
+    "cwd": "a",
+    "expect": [
+      "LOADED AGENTS.md on-walk 5",
+      "LOADED a/AGENTS.md on-walk 2"
+    ]
+  },
+  "custom marker from user config": {
+    "home": {
+      ".codex/config.toml": "project_root_markers = [\".top\"]\n"
+    },
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "a/.top": "",
+      "a/AGENTS.md": "A\n",
+      "a/b/AGENTS.md": "B\n"
+    },
+    "cwd": "a/b",
+    "expect": [
+      "LOADED a/AGENTS.md on-walk 2",
+      "LOADED a/b/AGENTS.md on-walk 2"
+    ]
+  },
+  "empty marker list turns the walk off": {
+    "home": {
+      ".codex/config.toml": "project_root_markers = []\n"
+    },
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "a/AGENTS.md": "A\n"
+    },
+    "cwd": "a",
+    "expect": [
+      "LOADED a/AGENTS.md on-walk 2"
+    ]
+  },
+  "project config cannot change markers": {
+    "home": {
+      ".codex/config.toml": "[projects.'{{repo}}']\ntrust_level = \"trusted\"\n"
+    },
+    "files": {
+      ".codex/config.toml": "project_root_markers = []\n",
+      "AGENTS.md": "ROOT\n",
+      "a/AGENTS.md": "A\n"
+    },
+    "cwd": "a",
+    "expect": [
+      "LOADED AGENTS.md on-walk 5",
+      "LOADED a/AGENTS.md on-walk 2"
+    ]
+  },
+  "file below launch directory with a target": {
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "a/AGENTS.md": "A\n",
+      "a/x.txt": "x",
+      "z/AGENTS.md": "Z\n"
+    },
+    "target": "a/x.txt",
+    "expect": [
+      "LOADED AGENTS.md on-walk 5",
+      "DROPPED a/AGENTS.md not-on-launch-path 0"
+    ]
+  },
+  "untrusted project loads only the user file": {
+    "home": {
+      ".codex/AGENTS.md": "GLOBAL\n",
+      ".codex/config.toml": "[projects.'{{repo}}']\ntrust_level = \"untrusted\"\n"
+    },
+    "files": {
+      "AGENTS.md": "ROOT\n"
+    },
+    "expect": [
+      "LOADED ~/.codex/AGENTS.md user-file 6",
+      "DROPPED AGENTS.md untrusted 0"
+    ]
+  },
+  "zero cap turns project files off": {
+    "home": {
+      ".codex/AGENTS.md": "GLOBAL\n",
+      ".codex/config.toml": "project_doc_max_bytes = 0\n"
+    },
+    "files": {
+      "AGENTS.md": "ROOT\n"
+    },
+    "expect": [
+      "LOADED ~/.codex/AGENTS.md user-file 6",
+      "DROPPED AGENTS.md disabled 0"
+    ]
+  },
+  "trusted project config beats user config": {
+    "home": {
+      ".codex/config.toml": "project_doc_max_bytes = 100\n[projects.'{{repo}}']\ntrust_level = \"trusted\"\n"
+    },
+    "files": {
+      ".codex/config.toml": "project_doc_max_bytes = 4\n",
+      "AGENTS.md": "ABCDEFGH\n"
+    },
+    "expect": [
+      "TRUNCATED AGENTS.md cut 4"
+    ]
+  },
+  "nearest project config wins": {
+    "home": {
+      ".codex/config.toml": "[projects.'{{repo}}']\ntrust_level = \"trusted\"\n"
+    },
+    "files": {
+      ".codex/config.toml": "project_doc_max_bytes = 100\n",
+      "a/.codex/config.toml": "project_doc_max_bytes = 6\n",
+      "AGENTS.md": "ABCDEFGH\n"
+    },
+    "cwd": "a",
+    "expect": [
+      "TRUNCATED AGENTS.md cut 6"
+    ]
+  },
+  "project config is ignored without trust": {
+    "files": {
+      ".codex/config.toml": "project_doc_max_bytes = 4\n",
+      "AGENTS.md": "ABCDEFGH\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk 9"
+    ]
+  },
+  "configured fallback names": {
+    "home": {
+      ".codex/config.toml": "project_doc_fallback_filenames = [\"\", \"..\", \"x/y.md\", \"TEAM.md\", \"CLAUDE.md\", \"TEAM.md\"]\n"
+    },
+    "files": {
+      "CLAUDE.md": "CLAUDE\n",
+      "TEAM.md": "TEAM\n",
+      "a/AGENTS.md": "A\n",
+      "a/CLAUDE.md": "CLAUDE\n"
+    },
+    "cwd": "a",
+    "expect": [
+      "LOADED TEAM.md on-walk 5",
+      "LOADED a/AGENTS.md on-walk 2",
+      "DROPPED CLAUDE.md overridden 0",
+      "DROPPED a/CLAUDE.md overridden 0"
+    ]
+  },
+  "directory named like an instruction file is skipped": {
+    "files": {
+      "AGENTS.override.md": {
+        "dir": true
+      },
+      "AGENTS.md": "ROOT\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk 5"
+    ]
+  },
+  "byte-order mark and CRLF are kept": {
+    "files": {
+      "AGENTS.md": "﻿ROOT\r\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk 9"
+    ]
+  },
+  "a lone byte-order mark is not blank": {
+    "files": {
+      "AGENTS.md": "﻿"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk 3"
+    ]
+  },
+  "symlinked file is followed": {
+    "files": {
+      "AGENTS.md": {
+        "link": "docs/real.md"
+      },
+      "docs/real.md": "REAL\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk 5"
+    ]
+  },
+  "one unreadable file loses every project file": {
+    "offline": true,
+    "home": {
+      ".codex/AGENTS.md": "GLOBAL\n"
+    },
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "a/AGENTS.md": {
+        "unreadable": true
+      }
+    },
+    "cwd": "a",
+    "expect": [
+      "LOADED ~/.codex/AGENTS.md user-file 6",
+      "DROPPED AGENTS.md sibling-unreadable 0",
+      "DROPPED a/AGENTS.md unreadable 0"
+    ]
+  },
+  "repo scope ignores home and assumes trust": {
+    "offline": true,
+    "scope": "repo",
+    "home": {
+      ".codex/AGENTS.md": "GLOBAL\n",
+      ".codex/config.toml": "project_doc_max_bytes = 2\n"
+    },
+    "files": {
+      ".codex/config.toml": "project_doc_max_bytes = 4\n",
+      "AGENTS.md": "ABCDEFGH\n"
+    },
+    "expect": [
+      "TRUNCATED AGENTS.md cut 4"
+    ]
+  },
+  "empty git directory marks the root for files but not for config": {
+    "git": "empty",
+    "home": {
+      ".codex/config.toml": "[projects.'{{repo}}']\ntrust_level = \"trusted\"\n"
+    },
+    "files": {
+      ".codex/config.toml": "project_doc_max_bytes = 4\n",
+      "AGENTS.md": "ABCDEFGH\n",
+      "a/AGENTS.md": "A\n"
+    },
+    "cwd": "a",
+    "expect": [
+      "LOADED AGENTS.md on-walk 9",
+      "LOADED a/AGENTS.md on-walk 2"
+    ]
+  },
+  "linked worktree inherits trust": {
+    "git": "none",
+    "home": {
+      ".codex/config.toml": "[projects.'{{repo:main}}']\ntrust_level = \"trusted\"\n"
+    },
+    "files": {
+      "main/.git/HEAD": "ref: refs/heads/main\n",
+      "main/.git/worktrees/w/HEAD": "ref: refs/heads/w\n",
+      "main/.git/worktrees/w/commondir": "../..\n",
+      "main/.git/worktrees/w/gitdir": "{{repo:w/.git}}\n",
+      "w/.git": "gitdir: {{repo:main/.git/worktrees/w}}\n",
+      "w/.codex/config.toml": "project_doc_max_bytes = 4\n",
+      "w/AGENTS.md": "ABCDEFGH\n"
+    },
+    "cwd": "w",
+    "expect": [
+      "TRUNCATED w/AGENTS.md cut 4"
+    ]
+  },
+  "linked worktree inherits distrust": {
+    "git": "none",
+    "home": {
+      ".codex/config.toml": "[projects.'{{repo:main}}']\ntrust_level = \"untrusted\"\n"
+    },
+    "files": {
+      "main/.git/HEAD": "ref: refs/heads/main\n",
+      "main/.git/worktrees/w/HEAD": "ref: refs/heads/w\n",
+      "main/.git/worktrees/w/commondir": "../..\n",
+      "main/.git/worktrees/w/gitdir": "{{repo:w/.git}}\n",
+      "w/.git": "gitdir: {{repo:main/.git/worktrees/w}}\n",
+      "w/.codex/config.toml": "project_doc_max_bytes = 4\n",
+      "w/AGENTS.md": "ABCDEFGH\n"
+    },
+    "cwd": "w",
+    "expect": [
+      "DROPPED w/AGENTS.md untrusted 0"
+    ]
+  },
+  "worktree with a broken link gets no trust": {
+    "git": "none",
+    "home": {
+      ".codex/config.toml": "[projects.'{{repo:main}}']\ntrust_level = \"untrusted\"\n"
+    },
+    "files": {
+      "main/.git/HEAD": "ref: refs/heads/main\n",
+      "main/.git/worktrees/w/HEAD": "ref: refs/heads/w\n",
+      "main/.git/worktrees/w/commondir": "../..\n",
+      "main/.git/worktrees/w/gitdir": "{{repo:elsewhere/.git}}\n",
+      "w/.git": "gitdir: {{repo:main/.git/worktrees/w}}\n",
+      "w/.codex/config.toml": "project_doc_max_bytes = 4\n",
+      "w/AGENTS.md": "ABCDEFGH\n"
+    },
+    "cwd": "w",
+    "expect": [
+      "LOADED w/AGENTS.md on-walk 9"
+    ]
+  },
+  "trust for the launch directory beats the repo": {
+    "home": {
+      ".codex/config.toml": "[projects.'{{repo}}']\ntrust_level = \"untrusted\"\n[projects.'{{repo:a}}']\ntrust_level = \"trusted\"\n"
+    },
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "a/AGENTS.md": "A\n"
+    },
+    "cwd": "a",
+    "expect": [
+      "LOADED AGENTS.md on-walk 5",
+      "LOADED a/AGENTS.md on-walk 2"
+    ]
+  }
+}

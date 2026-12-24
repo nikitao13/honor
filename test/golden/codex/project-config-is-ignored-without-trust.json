@@ -1,0 +1,72 @@
+{
+  "tool": {
+    "id": "codex",
+    "name": "Codex",
+    "verifiedVersion": "0.180.0"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "project:AGENTS.md",
+      "path": "AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "loaded": {
+        "bytes": 9,
+        "estTokens": 3
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 9,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [
+    {
+      "id": "project-docs",
+      "unit": "bytes",
+      "max": 32768,
+      "used": 9
+    }
+  ],
+  "totals": {
+    "always": {
+      "bytes": 9,
+      "estTokens": 3
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [
+    ".codex/config.toml was ignored because Codex does not trust this project yet."
+  ],
+  "notInspectable": [
+    "Codex settings pushed by an organisation, and settings given with -c or --profile"
+  ],
+  "assumptions": []
+}

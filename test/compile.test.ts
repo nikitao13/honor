@@ -1,0 +1,168 @@
+import * as fc from 'fast-check';
+import { describe, expect, test } from 'vitest';
+import { compile } from '../src/core/compile.ts';
+import type { CompiledContext, Platform } from '../src/core/types.ts';
+import { codex } from '../src/specs/codex.ts';
+import { type Case, cases, inMemory } from './harness.ts';
+
+const run = (c: Case, platform?: Platform): CompiledContext => {
+  const { env, scenario } = inMemory(c, platform);
+  return compile(env, codex, scenario);
+};
+const summary = (r: CompiledContext): string[] =>
+  r.units.map((u) => `${u.status} ${u.path} ${u.reason.code} ${u.loaded.bytes}`);
+const named = (name: string): Case => cases.find(([n]) => n === name)![1];
+
+describe('codex fixtures', () => {
+  test.each(cases)('%s', async (name, c) => {
+    const result = run(c);
+    expect(summary(result)).toEqual(c.expect);
+    await expect(JSON.stringify(result, null, 2) + '\n').toMatchFileSnapshot(`golden/codex/${name.replaceAll(' ', '-')}.json`);
+  });
+
+  test.each(cases)('same result on every platform: %s', (_, c) => {
+    const linux = JSON.stringify(run(c, 'linux'));
+    expect(JSON.stringify(run(c, 'win32'))).toBe(linux);
+    expect(JSON.stringify(run(c, 'darwin'))).toBe(linux);
+  });
+});
+
+describe('details', () => {
+  test('explains a cut', () => {
+    const unit = run(named('shared budget cuts the second file and drops the third')).units[1]!;
+    expect(unit.truncation).toMatchObject({ max: 32768, usedBefore: 20000, keptBytes: 12768, lostBytes: 7232, splitsCharacter: false });
+    const kept = new TextDecoder().decode(new TextEncoder().encode(fillText(20000)).slice(0, 12768));
+    expect(unit.truncation!.cutLine).toBe(kept.split('\n').length);
+    expect(unit.truncation!.totalLines).toBe(fillText(20000).split('\n').length - 1);
+  });
+
+  test('notices a split character', () => {
+    const unit = run(named('cut inside a multi-byte character')).units[1]!;
+    expect(unit.truncation!.splitsCharacter).toBe(true);
+  });
+
+  test('only a lost file counts as a loss', () => {
+    const kinds = (name: string) => run(named(name)).units.filter((u) => u.status === 'DROPPED').map((u) => u.reason.kind);
+    expect(kinds('override replaces its sibling')).toEqual(['by-design']);
+    expect(kinds('blank project override loses the real file')).toEqual(['loss', 'by-design']);
+    expect(kinds('shared budget cuts the second file and drops the third')).toEqual(['loss']);
+    expect(kinds('file below launch directory with a target')).toEqual(['by-design']);
+  });
+
+  test('says when it assumed the project is trusted', () => {
+    expect(run(named('repo scope ignores home and assumes trust')).notes.join()).toMatch(/trusted/);
+    expect(run(named('override replaces its sibling')).notes).toEqual([]);
+  });
+
+  test('reads trust keys written in another case on Windows only', () => {
+    const c = structuredClone(named('trusted project config beats user config'));
+    c.home!['.codex/config.toml'] = "project_doc_max_bytes = 100\n[projects.'c:\\W\\REPO']\ntrust_level = \"trusted\"\n[projects.'/W/REPO']\ntrust_level = \"trusted\"\n";
+    expect(summary(run(c, 'win32'))).toEqual(['TRUNCATED AGENTS.md cut 4']);
+    expect(summary(run(c, 'linux'))).toEqual(['LOADED AGENTS.md on-walk 9']);
+  });
+
+  test('finds trust through a linked launch directory', () => {
+    const c = structuredClone(named('trusted project config beats user config'));
+    const { env, scenario, fs } = inMemory(c);
+    fs.add('/w/link', { link: 'repo' });
+    const linked = { ...scenario, root: '/w/link', launchDir: '/w/link' };
+    expect(summary(compile(env, codex, linked))).toEqual(['TRUNCATED AGENTS.md cut 4']);
+  });
+
+  test('a file above the repo root is marked', () => {
+    const { env, scenario } = inMemory({ files: { 'AGENTS.md': 'ROOT\n', 'a/AGENTS.md': 'A\n' }, cwd: 'a', expect: [] });
+    const result = compile(env, codex, { ...scenario, root: '/w/repo/a' });
+    expect(result.units.map((u) => [u.path, u.outsideRepo])).toEqual([['../AGENTS.md', true], ['AGENTS.md', false]]);
+  });
+
+  test('an unreadable user file falls through', () => {
+    const result = run({ home: { '.codex/AGENTS.override.md': { unreadable: true }, '.codex/AGENTS.md': 'G\n' }, files: {}, expect: [] });
+    expect(summary(result)).toEqual(['LOADED ~/.codex/AGENTS.md user-file 1', 'DROPPED ~/.codex/AGENTS.override.md unreadable 0']);
+  });
+
+  test('uses the config directory named by the environment', () => {
+    const { env, scenario, fs } = inMemory({ files: {}, home: { '.codex/AGENTS.md': 'OLD\n' }, expect: [] });
+    fs.add('/w/other/AGENTS.md', 'NEW\n');
+    const result = compile({ ...env, env: { CODEX_HOME: '/w/other' } }, codex, scenario);
+    expect(summary(result)).toEqual(['LOADED $CODEX_HOME/AGENTS.md user-file 3']);
+  });
+
+  test('a broken config file is noted and defaults are used', () => {
+    const result = run({ home: { '.codex/config.toml': 'project_doc_max_bytes = = 4' }, files: { 'AGENTS.md': 'ROOT\n' }, expect: [] });
+    expect(summary(result)).toEqual(['LOADED AGENTS.md on-walk 5']);
+    expect(result.notes.join()).toMatch(/~\/\.codex\/config\.toml/);
+  });
+
+  test('a setting of the wrong type is noted and the default is used', () => {
+    const result = run({ home: { '.codex/config.toml': 'project_doc_max_bytes = "4"' }, files: { 'AGENTS.md': 'ABCDEFGH\n' }, expect: [] });
+    expect(summary(result)).toEqual(['LOADED AGENTS.md on-walk 9']);
+    expect(result.notes.join()).toMatch(/project_doc_max_bytes/);
+  });
+
+  test('ignores dependency and git directories when looking below the launch directory', () => {
+    const result = run({ files: { 'node_modules/x/AGENTS.md': 'X\n', '.git/AGENTS.md': 'X\n', 'src/AGENTS.md': 'S\n' }, expect: [] });
+    expect(summary(result)).toEqual(['CONDITIONAL src/AGENTS.md needs-launch-dir 0']);
+  });
+
+  test('totals add up', () => {
+    const { totals } = run(named('three-level walk loads root first'));
+    expect(totals).toEqual({ always: { bytes: 15, estTokens: 6 }, conditional: { bytes: 2, estTokens: 1 } });
+  });
+
+  test('never emits an absolute path', () => {
+    for (const [, c] of cases) for (const p of ['linux', 'win32'] as const) expect(JSON.stringify(run(c, p))).not.toMatch(/\/w\/|C:/);
+  });
+});
+
+function fillText(n: number): string {
+  const { fs } = inMemory({ files: { f: { fill: n } }, expect: [] });
+  return new TextDecoder().decode(fs.readFile('/w/repo/f'));
+}
+
+describe('properties', () => {
+  const chain = fc.array(fc.oneof(fc.string({ unit: 'binary', maxLength: 60 }), fc.constantFrom('', ' \n', '\r\n\t', '€€€')), { minLength: 1, maxLength: 6 });
+  const build = (texts: string[], cap: number): Case => {
+    const files: Case['files'] = {};
+    texts.forEach((t, i) => { files['d/'.repeat(i) + 'AGENTS.md'] = t; });
+    return { files, cwd: 'd/'.repeat(texts.length - 1).slice(0, -1), home: { '.codex/config.toml': `project_doc_max_bytes = ${cap}\n` }, expect: [] };
+  };
+
+  test('segments cover each file exactly and budgets hold', () => {
+    fc.assert(fc.property(chain, fc.integer({ min: 1, max: 150 }), (texts, cap) => {
+      const result = run(build(texts, cap));
+      let used = 0;
+      for (const u of result.units) {
+        let at = 0;
+        let loaded = 0;
+        for (const s of u.segments) {
+          expect(s.start).toBe(at);
+          expect(s.end).toBeGreaterThan(s.start);
+          if (s.fate === 'loaded') loaded += s.end - s.start;
+          at = s.end;
+        }
+        expect(at).toBe(u.file.bytes);
+        expect(loaded).toBe(u.loaded.bytes);
+        expect(u.status === 'TRUNCATED').toBe(u.truncation !== undefined);
+        used += u.loaded.bytes;
+      }
+      expect(used).toBeLessThanOrEqual(cap);
+      expect(result.budgets[0]!.used).toBe(used);
+    }));
+  });
+
+  test('raising the cap never loads less', () => {
+    fc.assert(fc.property(chain, fc.integer({ min: 1, max: 150 }), fc.integer({ min: 0, max: 50 }), (texts, cap, extra) => {
+      const total = (n: number) => run(build(texts, n)).totals.always.bytes;
+      expect(total(cap + extra)).toBeGreaterThanOrEqual(total(cap));
+    }));
+  });
+
+  test('directory listing order does not matter', () => {
+    for (const [, c] of cases) {
+      const { env, scenario, fs } = inMemory(c);
+      const before = JSON.stringify(compile(env, codex, scenario));
+      fs.reversed = true;
+      expect(JSON.stringify(compile(env, codex, scenario))).toBe(before);
+    }
+  });
+});
