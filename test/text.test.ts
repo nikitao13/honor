@@ -23,6 +23,16 @@ test('an import is reported where it is written', () => {
   }), { numRuns: 2000 });
 });
 
+test('an import after indentation is found at its own place, not at a later copy', () => {
+  const text = '\ufeff<div>\n    @a.md    \r\n@a.md';
+  expect(findImports(text).map((i) => i.offset)).toEqual([text.indexOf('@a.md'), text.lastIndexOf('@a.md')]);
+});
+
+test('two equal imports in one line are two positions', () => {
+  const text = 'see @a.md and @a.md';
+  expect(findImports(text).map((i) => i.offset)).toEqual([4, 14]);
+});
+
 test('invalid UTF-8 keeps its byte positions', () => {
   const bytes = Uint8Array.from([0xef, 0xbb, 0xbf, 0xff, 0xe2, 0x82, 0x41, 0x20]);
   expect(clean(bytes, { bom: true, trim: 'always' }).removedBytes).toEqual([[0, 3], [7, 8]]);
