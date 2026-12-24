@@ -28,6 +28,8 @@ export function explain(unit: ContextUnit, tool: string): string | null {
     case 'on-read': return unit.status === 'LOADED' ? 'loads when the target is read' : `loads when ${tool} reads a file in ${params.dir}/`;
     case 'glob-match': return `loads when the target is read: it matches ${params.patterns}`;
     case 'needs-target': return `loads when ${tool} reads a file matching ${params.patterns}`;
+    case 'agent-decides': return `the model chooses whether to read it from its description; ${tool} never adds it by itself`;
+    case 'manual-only': return `${tool} adds it only when someone @-mentions it; it has no globs and is not always applied`;
     case 'needs-approval': return `${cameFrom}; it is outside the launch folder, so ${tool} asks first`;
     case 'cut-on-read': {
       const cut = unit.truncation!;

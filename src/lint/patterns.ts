@@ -40,7 +40,7 @@ function listed(repo: Repo): Finding[] {
 
 function inRule(repo: Repo, run: Run, path: string, base: string): Finding[] {
   const { spec } = run;
-  const { key, lookalikes, fact } = spec.slots.find((s) => s.patterns)!.patterns!;
+  const { key, lookalikes, fact, gate } = spec.slots.find((s) => s.patterns)!.patterns!;
   const text = textAt(repo, onDisk(repo, run, path));
   if (text === null) return [];
   const head = text.split('\n');
@@ -51,16 +51,35 @@ function inRule(repo: Repo, run: Run, path: string, base: string): Finding[] {
   const about = { tool: spec.id, path, launchDir: '.', facts: factsOf(spec, [fact]) };
 
   const { state, fields } = readFrontmatter(text);
+  const never = gate ? `so this rule is never added by itself` : null;
   if (state === 'bad') {
     return [{
-      ...about, rule: 'HN302', line: 1, message: `the frontmatter cannot be parsed, so ${spec.name} always loads this rule`,
+      ...about, rule: 'HN302', line: 1, message: `the frontmatter cannot be parsed, ${never ?? `so ${spec.name} always loads this rule`}`,
       next: 'fix the YAML between the --- lines',
     }];
   }
-  if (!Object.hasOwn(fields, key)) {
+  if (gate && fields[gate.key] === true) {
+    return !Object.hasOwn(fields, key) || patternEntries(fields[key]).length === 0 ? [] : [{
+      ...about, rule: 'HN306', line: lineOf(`${key}:`), facts: factsOf(spec, [gate.fact]),
+      message: `${gate.key} is true, so ${spec.name} loads this rule for every request and ignores ${key}`,
+      next: `set ${gate.key} to false to limit it to ${key}, or delete ${key}`,
+    }];
+  }
+  if (!Object.hasOwn(fields, key) || (gate && patternEntries(fields[key]).length === 0)) {
     const used = lookalikes.find((name) => ![undefined, null, '', true].includes(fields[name] as string));
-    return used === undefined ? [] : [{
-      ...about, rule: 'HN303', line: lineOf(`${used}:`), message: `${spec.name} ignores ${used}, so it always loads this rule`, next: `use ${key} instead`,
+    if (used !== undefined) {
+      return [{ ...about, rule: 'HN303', line: lineOf(`${used}:`), message: `${spec.name} ignores ${used}, ${never ?? 'so it always loads this rule'}`, next: `use ${key} instead` }];
+    }
+    const described = gate && typeof fields[gate.descriptionKey] === 'string' && (fields[gate.descriptionKey] as string).trim() !== '';
+    if (!gate || described) return gate ? [{
+      ...about, rule: 'HN305', line: 1, severity: 'info', facts: factsOf(spec, [gate.fact]),
+      message: `only the model's reading of its description decides whether ${spec.name} uses this rule`,
+      next: `add ${key}, or set ${gate.key} to true if it must always apply`,
+    }] : [];
+    return [{
+      ...about, rule: 'HN305', line: 1, facts: factsOf(spec, [gate.fact]),
+      message: `no ${gate.key}, ${key} or ${gate.descriptionKey}, so ${spec.name} uses this rule only when someone @-mentions it`,
+      next: `set ${gate.key} to true, or add ${key}`,
     }];
   }
 

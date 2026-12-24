@@ -63,6 +63,11 @@ export interface Slot {
     lookalikes: string[];
     fact: FactId;
     caseFact: FactId;
+    /**
+     * Frontmatter flag that makes the file load at the start whatever its patterns say. Without it, a file with
+     * patterns waits for a match, one with a description is left to the model, and any other is never added.
+     */
+    gate?: { key: string; descriptionKey: string; fact: FactId };
   };
   imports?: true;
   /** What each value of `ToolSpec.mode` does to this slot. Default: 'on'. */
@@ -198,7 +203,7 @@ export type Scope = 'user' | 'project' | 'local' | 'nested' | 'import';
 
 export type ReasonCode =
   | 'user-file' | 'on-walk' | 'on-read' | 'glob-match' | 'imported' | 'config-listed' | 'cut' | 'cut-on-read'
-  | 'needs-launch-dir' | 'needs-target' | 'needs-approval' | 'remote-url'
+  | 'needs-launch-dir' | 'needs-target' | 'agent-decides' | 'manual-only' | 'needs-approval' | 'remote-url'
   | 'overridden' | 'blank' | 'not-on-launch-path' | 'untrusted' | 'disabled' | 'other-file-present' | 'glob-no-match'
   | 'excluded' | 'already-loaded' | 'main-checkout' | 'file-type'
   | 'blank-shadow' | 'over-budget' | 'oversize' | 'unreadable' | 'sibling-unreadable' | 'missing' | 'too-deep';

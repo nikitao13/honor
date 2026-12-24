@@ -46,6 +46,7 @@ describe('the documented example', () => {
                     ALWAYS              CONDITIONAL        LARGEST ALWAYS-ON FILE
         claude      10,564 B  ~2,641    1,500 B    ~375    docs/conventions.md   6,400 B
         codex       28,900 B  ~7,225    5,200 B  ~1,300    AGENTS.md            28,900 B  88% of cap
+        cursor      28,900 B  ~7,225    5,200 B  ~1,300    AGENTS.md            28,900 B
         opencode    30,104 B  ~7,526    6,700 B  ~1,675    AGENTS.md            28,900 B
         pi          28,900 B  ~7,225    6,700 B  ~1,675    AGENTS.md            28,900 B
 
@@ -77,7 +78,7 @@ describe('the documented example', () => {
     const { code, out } = show('check');
     expect(code).toBe(1);
     expect(out).toMatchInlineSnapshot(`
-      "repo   4 tools   scope: repo
+      "repo   5 tools   scope: repo
 
       ✖ 2 errors  ▲ 1 warning  · 5 info
 
@@ -93,7 +94,7 @@ describe('the documented example', () => {
 
       · HN204 import-needs-approval  claude     CLAUDE.md:12  @docs/conventions.md waits for approval when started in services/billing or src/db
       · HN402 separate-files                    CLAUDE.md  differs from AGENTS.md, and neither imports the other
-      · HN501 large-file             3 tools    AGENTS.md  28,900 B always loaded
+      · HN501 large-file             4 tools    AGENTS.md  28,900 B always loaded
       · HN502 launch-path-only       codex, pi  services/billing/AGENTS.md  loads only when started in or below services/billing/
       · HN502 launch-path-only       pi         src/db/CLAUDE.md  loads only when started in or below src/db/
 
@@ -105,7 +106,7 @@ describe('the documented example', () => {
 
   test('totals', () => {
     const totals = Object.entries(at()).map(([id, { totals: t }]) => [id, t.always.bytes, t.conditional.bytes]);
-    expect(totals).toEqual([['claude', 10_564, 1500], ['codex', 28_900, 5200], ['opencode', 30_104, 6700], ['pi', 28_900, 6700]]);
+    expect(totals).toEqual([['claude', 10_564, 1500], ['codex', 28_900, 5200], ['cursor', 28_900, 5200], ['opencode', 30_104, 6700], ['pi', 28_900, 6700]]);
   });
 
   test('text output', () => {
@@ -137,6 +138,16 @@ describe('the documented example', () => {
         ◐ CONDITIONAL  nested   services/billing/AGENTS.md         5,200 B   ~1,300
                        loads only if Codex is started in or below services/billing/
         not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
+
+      CURSOR                                            always 28,900 B  ~7,225 tok
+        ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
+        ◐ CONDITIONAL  nested   services/billing/AGENTS.md         5,200 B   ~1,300
+                       loads when Cursor reads a file in services/billing/
+        assumed (A-CU-2): AGENTS.md is read in the project root, and its instructions combine with those of folders below it.
+        assumed (A-CU-3): AGENTS.md files and .cursor/rules folders below the launch directory apply when work happens in their folder or below it.
+        not checked: user rules and team rules, which are set in the app or a dashboard
+        not checked: a legacy .cursorrules file, which the rules page does not mention
+        not checked: plain .md files in .cursor/rules, which the rules page says are ignored in one of its two interfaces and read in the other
 
       OPENCODE                                          always 30,104 B  ~7,526 tok
         ● LOADED       user     ~/.claude/CLAUDE.md                1,204 B     ~301

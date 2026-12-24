@@ -39,10 +39,12 @@ describe('text output', () => {
       services/billing/AGENTS.md:104   "Round half to even, after tax."
         claude    ✖ DROPPED      by design: Claude Code skips this because CLAUDE.md exists
         codex     ✖ DROPPED      by design: not on the launch path; try --cwd services/billing
+        cursor    ● LOADED       loads when the target is read
         opencode  ● LOADED       loads when the target is read
         pi        ✖ DROPPED      by design: not on the launch path; try --cwd services/billing
 
-      1 match in 1 file. Loaded by opencode.
+      1 match in 1 file. Loaded by cursor, opencode.
+      assumed (A-CU-3): AGENTS.md files and .cursor/rules folders below the launch directory apply when work happens in their folder or below it.
       "
     `);
   });
@@ -53,10 +55,12 @@ describe('text output', () => {
       services/billing/AGENTS.md:104   "Round half to even, after tax."
         claude    ✖ DROPPED      by design: Claude Code skips this because CLAUDE.md exists
         codex     ✖ DROPPED      lost: past the cut at line 88 (32,768 B cap, 28,900 B already used)
+        cursor    ● LOADED
         opencode  ● LOADED
         pi        ● LOADED
 
-      1 match in 1 file. Loaded by opencode, pi.
+      1 match in 1 file. Loaded by cursor, opencode, pi.
+      assumed (A-CU-2): AGENTS.md is read in the project root, and its instructions combine with those of folders below it.
       "
     `);
   });
@@ -67,6 +71,7 @@ describe('text output', () => {
       docs/conventions.md:12   "Use conventional commits."
         claude    ◐ CONDITIONAL  imported by CLAUDE.md, line 12; it is outside the launch folder, so Claude Code asks first
         codex     - not read
+        cursor    - not read
         opencode  - not read
         pi        - not read
 
@@ -116,7 +121,7 @@ describe('search', () => {
   test('a file several tools know is searched once', () => {
     const { matches } = JSON.parse(run(['rule', '--json'], { files: { 'AGENTS.md': 'rule\n', 'CLAUDE.md': '@AGENTS.md\n' }, expect: [] }).out);
     expect(matches).toHaveLength(1);
-    expect(matches[0].tools.map((t: { status: string }) => t.status)).toEqual(['LOADED', 'LOADED', 'LOADED', 'LOADED']);
+    expect(matches[0].tools.map((t: { status: string }) => t.status)).toEqual(['LOADED', 'LOADED', 'LOADED', 'LOADED', 'LOADED']);
   });
   test('a long line is shortened around the match', () => {
     const line = one(`${'a '.repeat(300)}needle${' b'.repeat(300)}\n`, 'needle').split('\n')[2]!;
