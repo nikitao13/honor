@@ -15,6 +15,15 @@ export interface Config {
   notes: string[];
 }
 
+export function envFlag(env: Readonly<Record<string, string | undefined>>, vars?: string[]): string | null {
+  if (!vars) return null;
+  for (const name of vars) {
+    const raw = env[name]?.trim().toLowerCase();
+    if (raw === '1' || raw === 'true') return name;
+  }
+  return null;
+}
+
 const isTable = (value: unknown): value is Table => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function parseFile(format: ConfigFile['format'], text: string): Table {
@@ -68,14 +77,15 @@ export function loadConfig(
   // Files outside the project apply without trust, and decide what is trusted.
   const userLayers: Layer[] = [];
   const userPaths = new Set<string>();
-  const inProject = (file: ConfigFile): boolean => file.at === 'walk' || file.at === 'launch-dir';
+  const inProject = (file: ConfigFile): boolean => file.at === 'walk' || file.at === 'ancestors' || file.at === 'launch-dir';
   for (const file of all ? spec.configFiles.filter((f) => !inProject(f)) : []) {
-    const found = locate(env, file, configDir);
-    if (!found) continue;
-    userPaths.add(found.path);
-    const label = found.label ?? display(found.path);
-    const table = read(file, found.path, label);
-    if (table) userLayers.push({ label, table });
+    if (envFlag(env.env, file.disabledByEnv)) continue;
+    for (const found of locate(env, file, configDir)) {
+      userPaths.add(found.path);
+      const label = found.label ?? display(found.path);
+      const table = read(file, found.path, label);
+      if (table) userLayers.push({ label, table });
+    }
   }
 
   const trust = new Map<string, string>();
@@ -122,7 +132,7 @@ export function loadConfig(
   };
 
   const { stop } = spec.walk;
-  const markers = stop.at === 'marker' ? resolve(userLayers, stop.markers) : [];
+  const markers = stop.at === 'marker' ? (Array.isArray(stop.markers) ? stop.markers : resolve(userLayers, stop.markers)) : [];
   const walk = ancestors(scenario.launchDir);
   const markerRoot = walk.find((dir) => markers.some((m) => fs.stat(join(dir, m)) !== null)) ?? null;
   // Config uses the stricter checkout test unless the markers were customised.
@@ -130,24 +140,26 @@ export function loadConfig(
   const configRoot = (usesDefault ? checkout?.root : markerRoot) ?? scenario.launchDir;
 
   const projectLayers: Layer[] = [];
-  const dirs = walk
-    .slice(0, walk.indexOf(configRoot) + 1)
-    .filter((dir) => all || !isOutside(relative(scenario.root, dir)))
-    .reverse();
+  const visible = (dirs: string[]) => dirs.filter((dir) => all || !isOutside(relative(scenario.root, dir))).reverse();
+  const walkDirs = visible(walk.slice(0, walk.indexOf(configRoot) + 1));
+  const ancestorDirs = visible(walk);
   for (const file of spec.configFiles.filter(inProject)) {
-    if (file.local && !all) continue;
-    for (const dir of file.at === 'walk' ? dirs : [scenario.launchDir]) {
-      const path = join(dir, pathOf(file, env));
-      if (userPaths.has(path) || fs.stat(path) !== 'file') continue;
-      const label = display(path);
-      if (file.needsTrust && !all) {
-        notes.push(`${label} was applied as if the project were trusted, because home files are not read in repo scope.`);
-      } else if (file.needsTrust && levelFor([dir, configRoot, checkout?.trustRoot]) !== spec.trust?.trusted) {
-        notes.push(`${label} was ignored because ${spec.name} does not trust this project yet.`);
-        continue;
+    if ((file.local && !all) || envFlag(env.env, file.disabledByEnv)) continue;
+    const dirs = file.at === 'walk' ? walkDirs : file.at === 'ancestors' ? ancestorDirs : [scenario.launchDir];
+    for (const dir of dirs) {
+      for (const rel of pathsOf(file, env)) {
+        const path = join(dir, rel);
+        if (userPaths.has(path) || fs.stat(path) !== 'file') continue;
+        const label = display(path);
+        if (file.needsTrust && !all) {
+          notes.push(`${label} was applied as if the project were trusted, because home files are not read in repo scope.`);
+        } else if (file.needsTrust && levelFor([dir, configRoot, checkout?.trustRoot]) !== spec.trust?.trusted) {
+          notes.push(`${label} was ignored because ${spec.name} does not trust this project yet.`);
+          continue;
+        }
+        const table = read(file, path, label);
+        if (table) projectLayers.push({ label, table });
       }
-      const table = read(file, path, label);
-      if (table) projectLayers.push({ label, table });
     }
   }
 
@@ -159,17 +171,23 @@ export function loadConfig(
   };
 }
 
-const pathOf = (file: ConfigFile, env: Environment): string =>
-  typeof file.path === 'string' ? file.path : file.path[env.platform];
+const pathsOf = (file: ConfigFile, env: Environment): string[] =>
+  typeof file.path === 'string' ? [file.path] : Array.isArray(file.path) ? file.path : [file.path[env.platform]];
 
-function locate(env: Environment, file: ConfigFile, configDir: string | null): { path: string; label?: string } | null {
-  const raw = pathOf(file, env);
-  if (file.at !== 'system') return configDir ? { path: join(configDir, raw) } : null;
-  let missing = false;
-  const path = raw.replace(/%(\w+)%/g, (_, name: string) => {
-    const value = env.env[name];
-    if (!value) missing = true;
-    return (value ?? '').replaceAll('\\', '/');
-  });
-  return missing ? null : { path: join('/', path), label: raw };
+function locate(env: Environment, file: ConfigFile, configDir: string | null): { path: string; label?: string }[] {
+  const out: { path: string; label?: string }[] = [];
+  for (const raw of pathsOf(file, env)) {
+    if (file.at !== 'system') {
+      if (configDir) out.push({ path: join(configDir, raw) });
+      continue;
+    }
+    let missing = false;
+    const path = raw.replace(/%(\w+)%/g, (_, name: string) => {
+      const value = env.env[name];
+      if (!value) missing = true;
+      return (value ?? '').replaceAll('\\', '/');
+    });
+    if (!missing) out.push({ path: join('/', path), label: raw });
+  }
+  return out;
 }

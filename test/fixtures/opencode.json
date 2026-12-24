@@ -219,7 +219,9 @@
     },
     "cwd": "a",
     "expect": [
-      "LOADED a/AGENTS.md on-walk"
+      "LOADED a/AGENTS.md on-walk",
+      "DROPPED CLAUDE.md disabled",
+      "DROPPED ~/.claude/CLAUDE.md disabled"
     ]
   },
   "project files switched off": {
@@ -233,7 +235,8 @@
       "AGENTS.md": "R\n"
     },
     "expect": [
-      "LOADED ~/.config/opencode/AGENTS.md user-file"
+      "LOADED ~/.config/opencode/AGENTS.md user-file",
+      "DROPPED AGENTS.md disabled"
     ]
   },
   "custom config folder": {
@@ -247,6 +250,80 @@
     "files": {},
     "expect": [
       "LOADED $OPENCODE_CONFIG_DIR/AGENTS.md user-file"
+    ]
+  },
+  "XDG_CONFIG_HOME fallback": {
+    "env": {
+      "XDG_CONFIG_HOME": "{{home:xdg}}"
+    },
+    "home": {
+      "xdg/opencode/AGENTS.md": "XDG\n",
+      ".config/opencode/AGENTS.md": "OLD\n"
+    },
+    "files": {},
+    "expect": [
+      "LOADED $XDG_CONFIG_HOME/opencode/AGENTS.md user-file"
+    ]
+  },
+  "CLAUDE.md prompt switch": {
+    "env": {
+      "OPENCODE_DISABLE_CLAUDE_CODE_PROMPT": "true"
+    },
+    "home": {
+      ".claude/CLAUDE.md": "UC\n"
+    },
+    "files": {
+      "CLAUDE.md": "C\n"
+    },
+    "expect": [
+      "DROPPED CLAUDE.md disabled",
+      "DROPPED ~/.claude/CLAUDE.md disabled"
+    ]
+  },
+  "instructions fall back to config dir when project config is off": {
+    "env": {
+      "OPENCODE_DISABLE_PROJECT_CONFIG": "1"
+    },
+    "home": {
+      ".config/opencode/opencode.json": "{\"instructions\":[\"extra.md\"]}",
+      ".config/opencode/extra.md": "EX\n"
+    },
+    "files": {
+      "opencode.json": "{\"instructions\":[\"proj.md\"]}",
+      "proj.md": "P\n",
+      "AGENTS.md": "R\n"
+    },
+    "expect": [
+      "LOADED ~/.config/opencode/extra.md config-listed",
+      "DROPPED AGENTS.md disabled"
+    ]
+  },
+  "symlinked file loads at both paths on the walk": {
+    "cwd": "a",
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "a/AGENTS.md": {
+        "link": "../AGENTS.md"
+      }
+    },
+    "expect": [
+      "LOADED a/AGENTS.md on-walk",
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "repo scope ignores home": {
+    "offline": true,
+    "scope": "repo",
+    "under": true,
+    "home": {
+      ".config/opencode/AGENTS.md": "U\n",
+      "AGENTS.md": "H\n"
+    },
+    "files": {
+      "AGENTS.md": "R\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk"
     ]
   }
 }

@@ -3,7 +3,7 @@ import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { nodeFs, toSlash } from '../src/cli/node-fs.ts';
-import { compile } from '../src/core/compile.ts';
+import { absolutePath, compile } from '../src/core/compile.ts';
 import type { CompiledContext, ContextUnit, Environment, ReadOnlyFs, Scenario, ToolSpec } from '../src/core/types.ts';
 import { onDisk } from '../test/disk.ts';
 import { type Case, casesFor, expand, inMemory } from '../test/harness.ts';
@@ -57,13 +57,8 @@ async function check(tool: Tool, c: Case): Promise<string | null> {
     const memory = inMemory(c, environment.platform);
     if (JSON.stringify(compile(memory.env, tool.spec, memory.scenario)) !== JSON.stringify(result)) return 'disk and in-memory results differ';
 
-    const variable = own[tool.spec.configDir.env];
-    const absolute = (path: string): string =>
-      path.startsWith('~/') ? toSlash(home) + path.slice(1)
-        : variable && path.startsWith('$') ? toSlash(variable) + path.slice(path.indexOf('/'))
-          : toSlash(join(repo, path));
     const loaded = result.units.filter((u) => u.order !== null).map((unit) => {
-      const path = absolute(unit.path);
+      const path = absolutePath(environment, tool.spec, scenario, unit.path);
       const bytes = nodeFs.readFile(path);
       const kept = unit.segments.filter((s) => s.fate === 'loaded').map((s) => bytes.subarray(s.start, s.end));
       return { path, unit, text: new TextDecoder('utf-8', { ignoreBOM: true }).decode(Buffer.concat(kept)) };

@@ -37,7 +37,7 @@ export function why(env: Environment, scenario: Scenario, compiled: Compiled[], 
   const files = new Map<string, { path: string; outsideRepo: boolean; units: Map<string, ContextUnit> }>();
   for (const { spec, result } of compiled) {
     for (const unit of result.units) {
-      if (unit.reason.code === 'missing') continue;
+      if (unit.reason.code === 'missing' || unit.reason.code === 'remote-url') continue;
       const absolute = absolutePath(env, spec, scenario, unit.path);
       const file = files.get(absolute) ?? { path: unit.path, outsideRepo: unit.outsideRepo, units: new Map() };
       file.units.set(spec.id, unit);
