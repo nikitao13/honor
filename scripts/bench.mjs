@@ -1,4 +1,4 @@
-// Times `honor check` on a generated repo with 10,000 files. Fails when it takes a second or more, or three on
+// Times `honor` on a generated repo with 10,000 files. Fails when it takes a second or more, or three on
 // shared CI machines, whose disks are slow and uneven. That still catches work that grows faster than the repo.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -32,7 +32,7 @@ try {
   const times = [];
   for (let i = 0; i < RUNS; i++) {
     const start = performance.now();
-    const { status, stderr, stdout } = spawnSync(process.execPath, [honor, 'check', '--json'], { cwd: root, encoding: 'utf8' });
+    const { status, stderr, stdout } = spawnSync(process.execPath, [honor, '--json'], { cwd: root, encoding: 'utf8' });
     times.push(performance.now() - start);
     const { summary, launchDirs } = JSON.parse(stdout);
     if (status !== 0 || summary.warnings !== 10 || launchDirs.length !== NESTED + 1) throw new Error(`unexpected result: exit ${status} ${stderr} ${JSON.stringify(summary)}`);

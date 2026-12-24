@@ -6,7 +6,7 @@ function run(files: Case['files'], argv: string[] = [], extra: Partial<Io> = {})
   const { fs } = inMemory({ files, expect: [] });
   let out = '';
   let err = '';
-  const code = main(['check', ...argv], {
+  const code = main([...argv], {
     fs, cwd: '/w/repo', home: '/w/home', env: {}, platform: 'linux', tty: false, out: (t) => { out += t; }, err: (t) => { err += t; }, ...extra,
   });
   return { code, out, err };
@@ -38,10 +38,12 @@ describe('exit codes', () => {
   });
 });
 
-test('clean output is two lines', () => {
-  expect(run({ 'AGENTS.md': 'A\n', 'CLAUDE.md': '@AGENTS.md\n' }).out).toBe(
-    '✔ clean   2 files, 6 tools\nNot checked: sources honor cannot see; honor compile lists them for each tool\n',
-  );
+test('clean output is followed by the budget and the differences', () => {
+  const { out } = run({ 'AGENTS.md': 'A\n', 'CLAUDE.md': '@AGENTS.md\n' });
+  expect(out.split('\n')[0]).toBe('✔ clean   2 files, 6 tools');
+  expect(out).toContain('Always loaded\n');
+  expect(out).toContain('Differences between tools\n');
+  expect(out.endsWith('Not checked: sources honor cannot see; honor --list lists them for each tool\n')).toBe(true);
 });
 
 describe('settings file', () => {
@@ -92,14 +94,14 @@ describe('settings file', () => {
 
   test('only check reads it', () => {
     const { fs } = inMemory({ files: rc('{'), expect: [] });
-    expect(main(['compile'], { fs, cwd: '/w/repo', home: null, env: {}, platform: 'linux', tty: false, out: () => {}, err: () => {} })).toBe(0);
+    expect(main(['--list'], { fs, cwd: '/w/repo', home: null, env: {}, platform: 'linux', tty: false, out: () => {}, err: () => {} })).toBe(0);
   });
 });
 
 test('json', () => {
   const { out } = run({ 'AGENTS.md': { fill: 30_000 }, 'a/AGENTS.md': { fill: 5000 } }, ['--json', '--tool', 'codex']);
   const parsed = JSON.parse(out);
-  expect(Object.keys(parsed)).toEqual(['schema', 'honor', 'command', 'exitCode', 'scope', 'tools', 'launchDirs', 'summary', 'diagnostics', 'notes']);
+  expect(Object.keys(parsed)).toEqual(['schema', 'honor', 'command', 'exitCode', 'scope', 'tools', 'launchDirs', 'summary', 'diagnostics', 'notes', 'budget', 'differences']);
   expect(parsed).toMatchObject({ scope: 'repo', tools: ['codex'], launchDirs: ['.', 'a'], summary: { errors: 1, warnings: 1, info: 2, ignored: 0 } });
   expect(parsed.diagnostics[0]).toMatchObject({ rule: 'HN101', severity: 'error', tools: ['codex'], path: 'a/AGENTS.md', launchDirs: ['a'] });
   expect(out).not.toContain('/w/');
@@ -135,7 +137,7 @@ test('the order of a folder listing does not matter', () => {
   const { env, fs } = inMemory({ files: { 'CLAUDE.md': '@none.md\n', 'b/AGENTS.md': 'B\n', 'a/AGENTS.md': 'A\n', 'a/CLAUDE.md': 'C\n' }, expect: [] });
   const show = () => {
     let out = '';
-    main(['check', '--json'], { ...env, cwd: '/w/repo', tty: false, out: (t) => { out += t; }, err: () => {} });
+    main(['--json'], { ...env, cwd: '/w/repo', tty: false, out: (t) => { out += t; }, err: () => {} });
     return out;
   };
   const before = show();

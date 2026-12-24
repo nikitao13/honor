@@ -11,6 +11,7 @@ import { budgetJson, budgetText } from '../views/budget.ts';
 import { checkText, summarise } from '../views/check.ts';
 import { compileText } from '../views/compile.ts';
 import { diff, diffJson, diffText } from '../views/diff.ts';
+import { summaryJson, summaryLines } from '../views/summary.ts';
 import { whyJson, whyText } from '../views/why.ts';
 import { wrap } from '../views/wrap.ts';
 
@@ -35,36 +36,37 @@ class Failure extends Error {
 }
 const usage = (message: string): Failure => new Failure(EXIT.usage, message);
 
-const COMMANDS = ['compile', 'why', 'check', 'budget'];
+type Mode = 'check' | 'list' | 'diff' | 'find' | 'budget';
 
-/** Flags that only one command understands. */
-const OWN_FLAGS: Record<string, string> = { strict: 'check', 'fail-on-dropped': 'check', diff: 'compile' };
+/** Flags that only one mode understands. */
+const OWN_FLAGS: Record<string, Mode> = { strict: 'check', 'fail-on-dropped': 'check' };
 
 const HELP = `honor shows which agent instructions each coding tool really loads.
 
 Usage
-  honor compile [target] [options]      list what each tool loads, and why the rest is left out
-  honor compile [target] --diff a,b     compare which files two tools load
-  honor budget [options]                how much each tool always loads
-  honor why <text> [target] [options]   find a rule and see which tools get it
-  honor check [options]                 look for instructions that are lost, from every folder that has some
+  honor [options]                  look for lost instructions in every folder, and show
+                                   how much each tool loads and where the tools differ
+  honor --list [target]            list what each tool loads, and why the rest is left out
+  honor --diff <a,b>               compare which files two tools load
+  honor --find <text> [target]     find a rule and see which tools get it
+  honor --budget                   how much each tool always loads
 
-  target             a file or folder being worked on
+  target             a file or folder being worked on (with --list and --find)
 
 Options
   --tool <list>      tools to show: ${specs.map((s) => s.id).join(', ')} (default: all)
   --cwd <dir>        folder the agent is started in (default: repo root)
   --root <dir>       repo root (default: nearest folder with .git)
   --scope repo|all   repo ignores home files and anything above the repo
-                     (default: repo for check; otherwise all, or repo when CI is set)
-  --strict           check: exit 2 when there are warnings
-  --fail-on-dropped  check: exit 1 on any loss, even one reported as a warning
+                     (default: repo for the check; otherwise all, or repo when CI is set)
+  --strict           exit 2 when the check has warnings
+  --fail-on-dropped  exit 1 on any loss, even one reported as a warning
   --json             print JSON
   --color auto|always|never
   --ascii            use plain ASCII symbols
   --version, --help
 
-Exit codes: 0 ok, 1 check found errors, 2 check --strict found warnings, 3 why found no match,
+Exit codes: 0 ok, 1 the check found errors, 2 --strict and the check found warnings, 3 --find found no match,
   64 bad arguments, 66 path not found or unusable, 70 internal error
 `;
 
@@ -90,22 +92,21 @@ function run(argv: string[], io: Io): { text: string; code: number } {
   if (values.version) return ok(`${pkg.version}\n`);
   if (values.help) return ok(HELP);
 
-  const [command, ...given] = positionals;
-  if (command === undefined) throw usage('no command given; try honor compile, or honor --help');
-  if (!COMMANDS.includes(command)) throw usage(`unknown command ${command}; try honor --help`);
+  const modes = (['list', 'diff', 'find', 'budget'] as const).filter((m) => values[m] !== undefined);
+  if (modes.length > 1) throw usage(`${modes.map((m) => `--${m}`).join(' and ')} cannot be used together`);
+  const command: Mode = modes[0] ?? 'check';
   for (const [flag, owner] of Object.entries(OWN_FLAGS)) {
-    if (flag in values && owner !== command) throw usage(`--${flag} belongs to honor ${owner}`);
+    if (flag in values && owner !== command) throw usage(`--${flag} only applies to the check, which runs when no other mode is given`);
   }
-  const query = command === 'why' ? (given.shift() ?? '') : null;
-  if (query !== null && (query.trim() === '' || /[\r\n]/.test(query))) throw usage('why needs the text to look for, on one line');
-  const [target, ...rest] = given;
-  if (command === 'check' && target !== undefined) throw usage('check takes no target; it looks at every folder with instruction files');
-  if (rest.length > 0) throw usage(`${command} takes at most one target${query === null ? '' : '; put quotes around the text to look for'}`);
+  const query = command === 'find' ? values.find! : null;
+  if (query !== null && (query.trim() === '' || /[\r\n]/.test(query))) throw usage('--find needs the text to look for, on one line');
+  const [target, ...rest] = positionals;
+  if (target !== undefined && command !== 'list' && command !== 'find') throw usage(`a target only works with --list or --find`);
+  if (rest.length > 0) throw usage(`only one target is allowed${query === null ? '' : '; put quotes around the text to look for'}`);
 
   const colour = oneOf('--color', values.color ?? 'auto', ['auto', 'always', 'never']);
-  if (command === 'budget' && target !== undefined) throw usage('budget takes no target');
-  if (values.diff !== undefined && values.tool !== undefined) throw usage('--diff names its own two tools, so leave out --tool');
-  const pair = values.diff === undefined ? null : choosePair(values.diff);
+  if (command === 'diff' && values.tool !== undefined) throw usage('--diff names its own two tools, so leave out --tool');
+  const pair = command === 'diff' ? choosePair(values.diff!) : null;
   const flagged = pair ?? (values.tool === undefined ? null : chooseTools(values.tool));
   const scenario = findScenario(io, { ...values, target, scope: values.scope ?? (command === 'check' ? 'repo' : undefined) });
   const auto = io.tty && !io.env.NO_COLOR && io.env.TERM !== 'dumb';
@@ -121,9 +122,11 @@ function run(argv: string[], io: Io): { text: string; code: number } {
     const summary = summarise(kept, ignored);
     const code = summary.errors > 0 || (values['fail-on-dropped'] && kept.some((d) => d.loss)) ? EXIT.errors : values.strict && summary.warnings > 0 ? EXIT.warnings : EXIT.ok;
     const { launchDirs, diagnostics, notes } = result;
+    const compiled = chosen.map((spec) => ({ spec, result: compile(io, spec, scenario) }));
+    const absolute = ({ spec }: { spec: ToolSpec }, path: string) => absolutePath(io, spec, scenario, path);
     const text = values.json
-      ? print(code, { scope: scenario.scope, tools: chosen.map((s) => s.id), launchDirs, summary, diagnostics, notes })
-      : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored }, repoName, style);
+      ? print(code, { scope: scenario.scope, tools: chosen.map((s) => s.id), launchDirs, summary, diagnostics, notes, ...summaryJson(compiled, absolute) })
+      : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored, extra: summaryLines(compiled, absolute, style) }, repoName, style);
     return { code, text };
   }
 
@@ -152,7 +155,7 @@ function parse(argv: string[]) {
     return parseArgs({
       args: argv,
       allowPositionals: true,
-      options: { tool: text, diff: text, cwd: text, root: text, scope: text, color: text, json: flag, ascii: flag, strict: flag, 'fail-on-dropped': flag, version: flag, help: { ...flag, short: 'h' } },
+      options: { tool: text, diff: text, find: text, list: flag, budget: flag, cwd: text, root: text, scope: text, color: text, json: flag, ascii: flag, strict: flag, 'fail-on-dropped': flag, version: flag, help: { ...flag, short: 'h' } },
     });
   } catch (error) {
     throw usage((error as Error).message);

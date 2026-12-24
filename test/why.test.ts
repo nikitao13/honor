@@ -23,7 +23,7 @@ function run(argv: string[], c: Case = example) {
   let out = '';
   let err = '';
   const io: Io = { ...env, cwd: '/w/repo', tty: false, out: (t) => { out += t; }, err: (t) => { err += t; } };
-  const code = main(['why', ...argv], io);
+  const code = main(['--find', ...argv], io);
   return { code, out, err };
 }
 const one = (content: string, query: string, extra: Partial<Case> = {}, ...argv: string[]) =>
@@ -147,7 +147,7 @@ describe('json', () => {
   test('no match', () => {
     const { code, out } = run(['nothing like this', '--json']);
     expect(code).toBe(3);
-    expect(JSON.parse(out)).toMatchObject({ command: 'why', exitCode: 3, matches: [], filesSearched: 6 });
+    expect(JSON.parse(out)).toMatchObject({ command: 'find', exitCode: 3, matches: [], filesSearched: 6 });
   });
 });
 

@@ -2,7 +2,7 @@ import { homedir } from 'node:os';
 import { main } from './main.ts';
 import { nodeFs, toSlash } from './node-fs.ts';
 
-// A closed pipe, as in `honor compile | head`, is not an error.
+// A closed pipe, as in `honor --list | head`, is not an error.
 process.stdout.on('error', (error: NodeJS.ErrnoException) => {
   process.exitCode = error.code === 'EPIPE' ? 0 : 70;
 });
