@@ -39,7 +39,7 @@ describe('a nested AGENTS.md that Claude skips', () => {
   });
 
   test('`honor check` says to run honor on its own', () => {
-    expect(cli(files, 'check')).toMatchObject({ code: 64, out: 'honor: there is no check command; run honor without it to check\n' });
+    expect(cli(files, 'check')).toMatchObject({ code: 64, out: 'honor: there is no check command; use honor --check\n' });
   });
 
   test.each<[string, Case['files']]>([

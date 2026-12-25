@@ -12,7 +12,7 @@ const code = built.outputFiles![0]!.text;
 
 test('the shipped file only reads files, apart from the job summary', () => {
   const imports = Object.values(built.metafile!.outputs).flatMap((o) => o.imports.map((i) => i.path));
-  expect([...new Set(imports)].sort()).toEqual(['node:fs', 'node:os', 'node:util']);
+  expect([...new Set(imports)].sort()).toEqual(['node:fs', 'node:os', 'node:readline', 'node:util']);
 
   const names = [...code.matchAll(/import\s*\{([^}]*)\}\s*from\s*["']node:fs["']/g)].flatMap((m) => m[1]!.split(',').map((n) => n.trim()));
   expect(names.sort()).toEqual(['appendFileSync', 'readFileSync', 'readdirSync', 'realpathSync', 'statSync']);

@@ -47,12 +47,15 @@ node dist/honor.mjs --root path/to/your/repo
 
 | Command | What it shows |
 |---|---|
-| `honor` | Lost instructions in every folder, and which files each tool loads |
+| `honor` | A menu of everything below, in a terminal. In CI, hooks and pipes it runs the check |
+| `honor --check` | Lost instructions in every folder, and which files each tool loads |
 | `honor --list [target]` | Everything each tool loads, and why the rest is left out |
 | `honor --find "some text"` | Which tools get a certain rule |
 | `honor --diff claude,codex` | How two tools differ |
 | `honor --budget` | How much each tool always loads |
 | `honor --explain HN201` | What a finding means and how to fix it |
+
+In the menu, pick a command and press Enter. Check, List and Budget run at once; Compare, Find and Explain first ask for what they need. `p` leaves out your personal files, `?` shows every flag and Esc quits. Any flag skips the menu, so use `honor --check` in scripts.
 
 <details>
 <summary><b>Targets, start folders and personal files</b></summary>
@@ -61,7 +64,7 @@ node dist/honor.mjs --root path/to/your/repo
 
 - **`target`** is the file being worked on, for rules that depend on it. `--list` and `--find` take one.
 - **`--cwd <dir>`** is the folder the agent is started in. It matters because Codex and Pi never load files below it.
-- **`--scope all`** includes your personal files, such as `~/.claude/CLAUDE.md`. The check leaves them out by default.
+- **`--scope all`** includes your personal files, such as `~/.claude/CLAUDE.md`. The check leaves them out by default; the menu includes them until you turn them off.
 
 `honor --help` lists every option.
 
@@ -153,7 +156,7 @@ repos:
 - uses: actions/setup-node@v4
   with:
     node-version: 24
-- run: npx --yes honor-ctx@0.1
+- run: npx --yes honor-ctx@0.1 --check
 ```
 
 The package is a command-line tool only. It has no `main` or `exports`, so there is nothing to `import`.
