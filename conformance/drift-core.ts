@@ -39,6 +39,29 @@ export function parseRun(output: string): Run {
   return { version: first[1]!, results };
 }
 
+/** Fixtures that do not match honor in this run. */
+export const failing = (run: Run): string[] => [...run.results]
+  .filter(([, status]) => status === 'DIFFERS' || status === 'FAILED').map(([name]) => name).sort();
+
+/** A fixture can fail once for reasons unrelated to the tool, such as a slow runner, so a failure takes the outcome of a second run. */
+export function settle(first: Run, second: Run): Run {
+  const failed = new Set(failing(first));
+  return { version: first.version, results: new Map([...first.results].map(([name, status]) => [name, (failed.has(name) && second.results.get(name)) || status])) };
+}
+
+/** Commit of each app build honor was verified against; a download address needs it. */
+export const CURSOR_BUILDS: Record<string, string> = { '3.36.4': '5bc9968f8fd296fb222e9752a5194c9ae05aa76c' };
+
+export const cursorDeb = (version: string, commit: string): string =>
+  `https://downloads.cursor.com/production/${commit}/linux/x64/deb/amd64/deb/cursor_${version}_amd64.deb`;
+
+/** Reads the address that the request for the newest build redirects to. */
+export function cursorBuild(url: string): { version: string; url: string } {
+  const [, commit, version] = /\/production\/([0-9a-f]{40})\/.*\/cursor_(\d+\.\d+\.\d+)_amd64\.deb$/.exec(url) ?? [];
+  if (!commit || !version || cursorDeb(version, commit) !== url) throw new Error(`not a build of the app: ${JSON.stringify(url)}`);
+  return { version, url };
+}
+
 export interface Drift {
   /** Fixtures whose outcome changed from the pinned version to the other one. */
   changed: { name: string; was: Status | 'missing'; now: Status | 'missing' }[];

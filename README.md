@@ -312,7 +312,7 @@ Every behaviour is written down with its evidence, and the same test repos run t
 | Grok Build app, formerly Cursor | 3.36.4 | The loader it ships |
 | Pi | 1.11.0 | The loader it ships |
 
-These comparisons ran on Windows. A daily [workflow](.github/workflows/tool-drift.yml) repeats them on the newest release of each tool except Grok Build, and fails when a result changes.
+These comparisons ran on Windows. Each pull request repeats them on the versions above, on Linux, and OpenCode on Windows too. A daily [workflow](.github/workflows/tool-drift.yml) also runs them on the newest release of each tool, and fails when a result changes or differs from `honor`.
 
 **Not covered:** OpenCode 1.x (the npm package `opencode-ai`, still widely used), the `grok` terminal program, and settings that an organisation pushes. `honor --list` names what it cannot see for each tool.
 

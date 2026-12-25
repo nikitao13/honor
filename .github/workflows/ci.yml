@@ -35,3 +35,27 @@ jobs:
       - run: npm run check:package
       - run: npm run check:hook
       - run: npm run bench
+
+  # Each suite on the version honor was verified against. No model is called and no secrets are used.
+  # OpenCode runs on Windows too, where it matches `instructions` globs without regard to case.
+  conformance:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        tool: [claude, codex, cursor, opencode, pi]
+        include:
+          - os: windows-latest
+            tool: opencode
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node conformance/drift.ts ${{ matrix.tool }} --verified-only
