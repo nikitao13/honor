@@ -63,7 +63,7 @@ export const opencode: ToolSpec = {
       ref: 'instructions list',
     },
     'instructions-glob': {
-      claim: 'instructions globs match the same files as the tool does for ordinary patterns. Negated groups such as !(a) are matched differently, and honor says so.',
+      claim: 'instructions globs match the same files as the tool does for ordinary patterns. On Windows they ignore case. Negated groups such as !(a) are matched differently, and honor says so.',
       evidence: 'observed',
       ref: 'glob negated range',
     },
@@ -109,6 +109,7 @@ export const opencode: ToolSpec = {
     setting: { config: 'instructions', default: [], union: true },
     fallbackToConfigDir: true,
     resolveRealPath: true,
+    globIgnoresCaseOn: ['win32'],
     projectDisabledByEnv: DISABLE_PROJECT,
     clean: { bom: true },
     facts: {

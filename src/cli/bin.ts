@@ -1,3 +1,4 @@
+import { appendFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { main } from './main.ts';
 import { nodeFs, toSlash } from './node-fs.ts';
@@ -17,4 +18,12 @@ process.exitCode = main(process.argv.slice(2), {
   columns: process.stdout.columns,
   out: (text) => process.stdout.write(text),
   err: (text) => process.stderr.write(text),
+  // The one file honor ever writes to: the job summary that GitHub Actions names, for --format github.
+  writeSummary: (markdown) => {
+    try {
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY!, markdown);
+    } catch (error) {
+      process.stderr.write(`honor: could not write the job summary: ${(error as Error).message}\n`);
+    }
+  },
 });

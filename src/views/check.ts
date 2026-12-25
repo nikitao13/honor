@@ -62,7 +62,7 @@ export function checkText({ diagnostics, notes, launchDirs, specs, scope, ignore
     lines.push(`${tick} ${paint(style, 'bold', 'No problems')}  ${paint(style, 'dim', style.ascii ? '-' : '·')}  ${loads.differ ? paint(style, 'warn', loads.title) : loads.title}`);
   } else {
     lines.push(clean(`${repoName}   ${plural(specs.length, 'tool')}   scope: ${scope}`), '');
-    lines.push(`${mark('error', ` ${plural(total.errors, 'error')}`)}  ${mark('warning', ` ${plural(total.warnings, 'warning')}`)}  ${mark('info', ` ${count(total.info)} info`)}${hidden}`);
+    lines.push(`${total.errors > 0 ? mark('error', ` ${plural(total.errors, 'error')}`) : plural(0, 'error')}  ${mark('warning', ` ${plural(total.warnings, 'warning')}`)}  ${mark('info', ` ${count(total.info)} info`)}${hidden}`);
   }
 
   const width = (list: Diagnostic[], pick: (d: Diagnostic) => string): number => Math.max(0, ...list.map((d) => pick(d).length));
@@ -96,7 +96,10 @@ export function checkText({ diagnostics, notes, launchDirs, specs, scope, ignore
     if (more > 0) lines.push(`${mark('info')} ${rule} ${count(more)} more; --json lists them all`);
   }
 
-  if (diagnostics.length > 0) lines.push('', paint(style, loads.differ ? 'warn' : 'bold', loads.title));
+  // "The same" must not read as an all-clear beside a finding that says something is lost.
+  const lost = loads.same === true && diagnostics.some((d) => d.loss);
+  const title = lost ? `${loads.title}, but not everything arrives: see above` : loads.title;
+  if (diagnostics.length > 0) lines.push('', paint(style, loads.differ || lost ? 'warn' : 'bold', title));
   lines.push(...loads.lines, '');
   for (const note of notes) lines.push(`note: ${clean(note)}`);
   if (diagnostics.length === 0 && ignored > 0) lines.push(`${plural(ignored, 'finding')} ignored by .honorrc.json`);

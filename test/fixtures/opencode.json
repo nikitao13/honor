@@ -351,6 +351,7 @@
     ]
   },
   "glob one star": {
+    "differsOnWindows": true,
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -374,6 +375,7 @@
     ]
   },
   "glob double star with ending": {
+    "differsOnWindows": true,
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -495,6 +497,7 @@
     ]
   },
   "glob negated group": {
+    "differsOnWindows": true,
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -517,6 +520,7 @@
     "offline": true
   },
   "glob upper case ending": {
+    "differsOnWindows": true,
     "files": {
       "docs/a.md": "A\n",
       "docs/b.txt": "B\n",
@@ -534,6 +538,24 @@
     "expect": [
       "LOADED docs/Up.MD config-listed"
     ]
+  },
+  "glob folder in another case": {
+    "differsOnWindows": true,
+    "files": {
+      "docs/a.md": "A\n",
+      "docs/b.txt": "B\n",
+      "docs/ab.md": "AB\n",
+      "docs/x1.md": "X1\n",
+      "docs/xa.md": "XA\n",
+      "docs/.hid.md": "HID\n",
+      "docs/sub/c.md": "C\n",
+      "docs/sub/deep/d.md": "D\n",
+      "docs/Up.MD": "UP\n",
+      "notes/n.md": "N\n",
+      "top.md": "TOP\n",
+      "opencode.json": "{\"instructions\": [\"DOC*/a.md\"]}"
+    },
+    "expect": []
   },
   "glob top level star": {
     "files": {

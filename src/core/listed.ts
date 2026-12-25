@@ -39,14 +39,16 @@ export function placeListed(
     const top = all || within(root, searchRoot) ? searchRoot : within(searchRoot, root) ? root : null;
     if (top === null || fs.stat(top) !== 'dir') return [];
     if (/!\(/.test(globPart)) notes.push(`The pattern ${JSON.stringify(globPart)} uses !( ), which honor does not match exactly as the tool does.`);
-    const key = `${searchRoot}\n${globPart}`;
+    const ignoreCase = listed.globIgnoresCaseOn?.includes(env.platform) === true;
+    const key = `${searchRoot}\n${globPart}\n${ignoreCase}`;
     const known = shared?.globs.get(key);
     if (known) {
       known.unlisted.forEach((dir) => list(dir)); // adds the notes
       return [...known.files];
     }
     // picomatch reads [!0-9] as the characters ! 0-9; the tools read it as "not 0-9".
-    const matcher = globTest(globPart.replace(/\[!/g, '[^'));
+    const fold = (text: string): string => (ignoreCase ? text.toLowerCase() : text);
+    const matcher = globTest(fold(globPart.replace(/\[!/g, '[^')));
     if (!matcher) return null;
     const out: string[] = [];
     const unlisted: string[] = [];
@@ -57,7 +59,7 @@ export function placeListed(
         if (entry.kind === 'dir') {
           visit(full);
         } else if (entry.kind === 'file' || (entry.kind === 'link' && fs.stat(full) === 'file')) {
-          if (matcher(relative(searchRoot, full))) out.push(full);
+          if (matcher(fold(relative(searchRoot, full)))) out.push(full);
         }
       }
     };

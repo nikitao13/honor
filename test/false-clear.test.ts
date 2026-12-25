@@ -6,6 +6,7 @@ import { build } from 'esbuild';
 import { describe, expect, test } from 'vitest';
 import { options } from '../scripts/esbuild.mjs';
 import { main } from '../src/cli/main.ts';
+import { compile } from '../src/core/compile.ts';
 import { check } from '../src/lint/check.ts';
 import type { Diagnostic } from '../src/lint/types.ts';
 import { specs } from '../src/specs/index.ts';
@@ -29,7 +30,16 @@ describe('a nested AGENTS.md that Claude skips', () => {
     expect(run(files).filter((d) => d.rule === 'HN406')).toMatchObject([{ severity: 'warning', loss: true, tools: ['claude'], path: 'packages/api/AGENTS.md' }]);
     expect(cli(files, '--fail-on-dropped').code).toBe(1);
     expect(cli(files, '--strict').code).toBe(2);
-    expect(cli(files).out).toContain('All 5 tools load the same instructions at the start');
+    expect(cli(files).out).toContain('All 5 tools load the same instructions at the start, but not everything arrives: see above');
+  });
+
+  test('a count of no errors has no error mark', () => {
+    expect(cli(files).out).toMatch(/^0 errors {2}▲ 1 warning /m);
+    expect(cli({ 'CLAUDE.md': '@none.md\n' }).out).toMatch(/^✖ 1 error /m);
+  });
+
+  test('`honor check` says to run honor on its own', () => {
+    expect(cli(files, 'check')).toMatchObject({ code: 64, out: 'honor: there is no check command; run honor without it to check\n' });
   });
 
   test.each<[string, Case['files']]>([
@@ -104,3 +114,15 @@ test('a failing check still fails when the reader of its output goes away', asyn
     rmSync(base, { recursive: true, force: true, maxRetries: 5 });
   }
 }, 30_000);
+
+describe('OpenCode instruction globs on Windows', () => {
+  const listed = (platform: 'linux' | 'win32', pattern: string) => {
+    const { env, scenario } = inMemory({ files: { 'docs/Up.MD': 'up\n', 'opencode.json': JSON.stringify({ instructions: [pattern] }) }, expect: [] }, platform);
+    return compile(env, specs.find((s) => s.id === 'opencode')!, scenario).units.map((u) => u.path);
+  };
+
+  test.each(['docs/*.md', 'DOC*/up.md'])('%s ignores case there, and only there', (pattern) => {
+    expect(listed('win32', pattern)).toEqual(['docs/Up.MD']);
+    expect(listed('linux', pattern)).toEqual([]);
+  });
+});

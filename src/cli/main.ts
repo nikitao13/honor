@@ -142,6 +142,7 @@ function run(argv: string[], given: Io): { text: string; code: number } {
   const query = command === 'find' ? values.find! : null;
   if (query !== null && (query.trim() === '' || /[\r\n]/.test(query))) throw usage('--find needs the text to look for, on one line');
   const [target, ...rest] = positionals;
+  if (target === 'check' && command === 'check') throw usage('there is no check command; run honor without it to check');
   if (target !== undefined && command !== 'list' && command !== 'find') throw usage(`a target only works with --list or --find`);
   if (rest.length > 0) throw usage(`only one target is allowed${query === null ? '' : '; put quotes around the text to look for'}`);
 
