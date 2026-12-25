@@ -55,6 +55,8 @@ node dist/honor.mjs --root path/to/your/repo
 | `honor --budget` | How much each tool always loads |
 | `honor --explain HN201` | What a finding means and how to fix it |
 
+In the menu, pick a command and press Enter. Check, List and Budget run at once; Compare, Find and Explain first ask for what they need. `p` leaves out your personal files, `?` shows every flag and Esc quits. Any flag skips the menu, so use `honor --check` in scripts.
+
 <details>
 <summary><b>Targets, start folders and personal files</b></summary>
 
@@ -154,7 +156,7 @@ repos:
 - uses: actions/setup-node@v4
   with:
     node-version: 24
-- run: npx --yes honor-ctx@0.1
+- run: npx --yes honor-ctx@0.1 --check
 ```
 
 The package is a command-line tool only. It has no `main` or `exports`, so there is nothing to `import`.
