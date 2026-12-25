@@ -20,10 +20,10 @@ const time = (work: () => unknown): number => {
  * Text that is 8 times as long may take about 8 times as long, and 64 times when the cost is quadratic. Comparing the two
  * on one machine works however slow it is. A pause can only make a measurement longer, so the fastest of a few counts.
  */
-function expectSteadyGrowth(size: number, work: (size: number) => unknown): void {
+function expectSteadyGrowth(size: number, work: (size: number) => unknown, noise = NOISE_MS): void {
   const fastest = (n: number, tries: number): number => Math.min(...Array.from({ length: tries }, () => time(() => work(n))));
   const small = fastest(size, 5);
-  const allowed = Math.max(small * GROWTH * 2, NOISE_MS);
+  const allowed = Math.max(small * GROWTH * 2, noise);
   let large = Infinity;
   for (let i = 0; i < 3 && large > allowed; i++) large = Math.min(large, time(() => work(size * GROWTH)));
   expect(large, `${size} took ${small} ms, ${size * GROWTH} took ${large} ms`).toBeLessThanOrEqual(allowed);
@@ -56,7 +56,8 @@ test('a file with thousands of imports', () => {
 test('a comment in a file with thousands of CRLF lines', () => {
   const found = (lines: number) => checkFile(`<!-- x -->\r\n${'word\r\n'.repeat(lines)}@none.md\r\n`);
   expect(found(1000).map((d) => `${d.rule} ${d.line}`)).toEqual(['HN201 1002']);
-  expectSteadyGrowth(2500, found);
+  // A shared Windows runner once took 8 ms for 2500 lines and 138 ms for 20000. Quadratic cost would take about 500 ms.
+  expectSteadyGrowth(2500, found, 250);
 }, 60_000);
 
 test('a line of many @ signs in a file that may only point to others', () => {
