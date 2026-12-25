@@ -68,7 +68,8 @@ runs:
         [ "$HONOR_STRICT" = "true" ] && args+=(--strict)
         [ "$HONOR_FAIL_ON_DROPPED" = "true" ] && args+=(--fail-on-dropped)
         set +e
-        node "${{ github.action_path }}/dist/honor.mjs" "${args[@]}"
+        # The summary is written below, so honor is not given the file and writes no second one.
+        GITHUB_STEP_SUMMARY= node "${{ github.action_path }}/dist/honor.mjs" "${args[@]}"
         code=$?
         set -e
         if [ "$HONOR_FORMAT" = "github" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then

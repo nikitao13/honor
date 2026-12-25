@@ -9,6 +9,8 @@ import piCases from './fixtures/pi.json' with { type: 'json' };
 export type Content = string | { fill: number } | { dir: true } | { link: string } | { unreadable: true };
 
 export interface Case {
+  /** The tool treats this repo differently on Windows. Its expectation is the one for Linux. */
+  differsOnWindows?: true;
   home?: Record<string, Content>;
   files: Record<string, Content>;
   /** Kind of `.git` at the repo root. Default: a directory with a HEAD file. */

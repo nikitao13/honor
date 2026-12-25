@@ -12,4 +12,4 @@ only the latest published version of `honor-ctx` receives security fixes.
 
 ## scope
 
-honor runs locally and only reads: it walks the folders you point it at, and loads instruction files, to report what each coding tool would load. it makes no network calls and writes no files. relevant reports include reading files outside the project root, following links or imports out of the repository, a crafted instruction file that crashes or hangs the check, or anything that makes honor run code from the files it reads.
+honor runs locally and only reads: it walks the folders you point it at, and loads instruction files, to report what each coding tool would load. it makes no network calls. the only thing it writes is the github job summary: with `--format github` it appends to the file `$GITHUB_STEP_SUMMARY` names. relevant reports include reading files outside the project root, following links or imports out of the repository, a crafted instruction file that crashes or hangs the check, or anything that makes honor run code from the files it reads.

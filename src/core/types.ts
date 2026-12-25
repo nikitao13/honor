@@ -186,6 +186,8 @@ export interface ToolSpec {
     /** Environment variables that disable project-relative resolution. */
     projectDisabledByEnv?: EnvSwitch[];
     clean?: Cleaning;
+    /** Systems on which the tool matches the globs without regard to case. */
+    globIgnoresCaseOn?: Environment['platform'][];
     facts: { load: FactId; glob: FactId; missing: FactId; remoteUrl: FactId };
   };
   /** Patterns for absolute paths that must not load. */

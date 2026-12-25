@@ -22,7 +22,7 @@
 - **Claude Code** skips a nested `AGENTS.md` once the repo has a `CLAUDE.md`.
 - **A broken `@import`** disappears without a message.
 
-`honor` works out what each tool does with your files. It is **offline and read-only**: no model, no network, no writes, no dependencies. The same files always give the same answer.
+`honor` works out what each tool does with your files. It is **offline and read-only**: no model, no network, no writes (except the job summary in `--format github`), no dependencies. The same files always give the same answer.
 
 **Covers** Claude Code, Codex, Grok Build (the app, formerly Cursor), OpenCode 2 and Pi.
 

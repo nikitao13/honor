@@ -51,7 +51,8 @@ describe.each(specs.map((s) => [s.id, s] as const))('%s fixtures', (id, spec) =>
 
   test.each(casesFor[id]!)('same result on every platform: %s', (_, c) => {
     const linux = JSON.stringify(run(c, 'linux', spec));
-    expect(JSON.stringify(run(c, 'win32', spec))).toBe(linux);
+    if (c.differsOnWindows) expect(JSON.stringify(run(c, 'win32', spec))).not.toBe(linux);
+    else expect(JSON.stringify(run(c, 'win32', spec))).toBe(linux);
     expect(JSON.stringify(run(c, 'darwin', spec))).toBe(linux);
   });
 });
