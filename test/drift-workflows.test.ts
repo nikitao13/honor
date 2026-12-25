@@ -1,0 +1,52 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, test } from 'vitest';
+import { parse } from 'yaml';
+import { CURSOR_BUILDS, cursorBuild, failing, parseRun, settle } from '../conformance/drift-core.ts';
+import { specs } from '../src/specs/index.ts';
+
+const run = (rows: string[]) => parseRun(['T 1.0.0; spec verified against 1.0.0', ...rows, '1 same, 0 different or failed, 0 skipped'].join('\n'));
+
+describe('fixtures that differ from honor at the verified version', () => {
+  test('are the DIFFERS and FAILED ones', () => {
+    expect(failing(run(['same     a', 'skipped  b', 'DIFFERS  x', '    d', 'FAILED   y', '    c']))).toEqual(['c', 'd']);
+  });
+  test('one that passes on a second run does not count', () => {
+    const first = run(['DIFFERS  x', '    a', 'DIFFERS  x', '    b', 'same     c']);
+    const second = run(['same     a', 'FAILED   y', '    b', 'DIFFERS  x', '    c']);
+    expect(failing(settle(first, second))).toEqual(['b']);
+    expect(settle(first, second).results.get('c')).toBe('same');
+  });
+});
+
+describe('the app download', () => {
+  const commit = '5bc9968f8fd296fb222e9752a5194c9ae05aa76c';
+  const url = `https://downloads.cursor.com/production/${commit}/linux/x64/deb/amd64/deb/cursor_3.36.4_amd64.deb`;
+
+  test('reads the version from the address the newest build redirects to', () => {
+    expect(cursorBuild(url)).toEqual({ version: '3.36.4', url });
+  });
+  test('rejects any other address', () => {
+    expect(() => cursorBuild(url.replace('downloads.cursor.com', 'example.com'))).toThrow(/not a build/);
+    expect(() => cursorBuild('')).toThrow(/not a build/);
+  });
+  test('the verified version has a known build', () => {
+    const { version } = specs.find((s) => s.id === 'cursor')!.verified;
+    expect(CURSOR_BUILDS[version]).toMatch(/^[0-9a-f]{40}$/);
+  });
+});
+
+describe('workflows', () => {
+  const job = (file: string, name: string) => (parse(readFileSync(`.github/workflows/${file}`, 'utf8')) as {
+    jobs: Record<string, { strategy: { matrix: { os?: string[]; tool: string[]; include?: { os: string; tool: string }[] } } }>;
+  }).jobs[name]!.strategy.matrix;
+  const tools = specs.map((s) => s.id).sort();
+
+  test('the daily drift run covers every tool', () => {
+    expect([...job('tool-drift.yml', 'drift').tool].sort()).toEqual(tools);
+  });
+  test('pull requests run every suite, and OpenCode on Windows too', () => {
+    const matrix = job('ci.yml', 'conformance');
+    expect([...matrix.tool].sort()).toEqual(tools);
+    expect(matrix.include).toContainEqual({ os: 'windows-latest', tool: 'opencode' });
+  });
+});

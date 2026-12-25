@@ -1,33 +1,92 @@
 /**
  * Installs the version of a tool that honor was verified against and the latest release, runs the same
- * conformance suite on both and fails when a fixture comes out differently. Run it as
- * `node conformance/drift.ts <claude|codex|opencode|pi> [--latest <version or tag>]`.
+ * conformance suite on both and fails when a fixture differs from honor on the verified version or comes
+ * out differently on the latest. Run it as
+ * `node conformance/drift.ts <claude|codex|cursor|opencode|pi> [--latest <version or tag> | --verified-only]`.
  *
- * The tools are installed from npm into scratch folders; their model calls go to a mock on this machine,
- * so no account or key is needed. honor itself reads nothing but the fixtures it writes.
+ * The tools are installed from npm into scratch folders, and the Cursor app (now Grok Build) is unpacked there
+ * from its Linux package; model calls go to a mock on this machine, so no account or key is needed. honor
+ * itself reads nothing but the fixtures it writes.
  */
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { specs } from '../src/specs/index.ts';
-import { buildVerifiedRecord, compareRuns, mergeVerified, parseRun, type Run, type VerifiedFile } from './drift-core.ts';
+import {
+  buildVerifiedRecord, compareRuns, CURSOR_BUILDS, cursorBuild, cursorDeb, failing, mergeVerified, parseRun, settle,
+  type Run, type VerifiedFile,
+} from './drift-core.ts';
 import { npm } from './npm.ts';
 
-/** npm package and program of each tool. Pi is not run as a program, only its loader is. */
-const PACKAGES: Record<string, { name: string; bin: string | null }> = {
-  claude: { name: '@anthropic-ai/claude-code', bin: 'claude' },
-  codex: { name: '@openai/codex', bin: 'codex' },
-  opencode: { name: '@opencode/cli', bin: 'opencode' },
-  pi: { name: '@earendil-works/pi-coding-agent', bin: null },
+/** What the suite needs to run one installed version. */
+type Installed = { args: string[]; env: Record<string, string> };
+
+interface Source {
+  latest(wanted: string | undefined): Promise<string>;
+  install(version: string): Promise<Installed>;
+}
+
+/** A tool from npm. Without `bin` it is not run as a program, only its loader is. */
+function fromNpm(name: string, bin: string | null): Source {
+  return {
+    latest: async (wanted) => wanted ?? npm(['view', name, 'version']).trim(),
+    install: async (version) => {
+      // Pi's suite looks in the folder where Pi keeps its own releases, below the home folder.
+      const prefix = bin === null ? join(home, '.pi/agent/install/releases', version) : join(scratch, version);
+      mkdirSync(prefix, { recursive: true });
+      npm(['install', '--prefix', prefix, '--no-audit', '--no-fund', `${name}@${version}`], 'inherit');
+      if (bin === null) return { args: [], env: { HOME: home, USERPROFILE: home, PI_VERSION: version } };
+      // On Windows the links in .bin are scripts, which the suite cannot start.
+      const program = process.platform === 'win32' ? join(prefix, 'node_modules', name, 'bin', `${bin}.exe`) : join(prefix, 'node_modules/.bin', bin);
+      return { args: ['--program', program], env: {} };
+    },
+  };
+}
+
+/** The app, from the public Linux package its download page offers. It is unpacked, not installed. */
+function fromCursor(): Source {
+  const addresses = new Map(Object.entries(CURSOR_BUILDS).map(([version, commit]) => [version, cursorDeb(version, commit)]));
+  return {
+    // `wanted` is a release line such as 3.36; the download service knows no tags and no exact versions.
+    latest: async (wanted) => {
+      const response = await fetch(`https://api2.cursor.sh/updates/download/golden/linux-x64-deb/cursor/${wanted ?? 'latest'}`, { redirect: 'manual' });
+      const build = cursorBuild(response.headers.get('location') ?? '');
+      addresses.set(build.version, build.url);
+      return build.version;
+    },
+    install: async (version) => {
+      if (process.platform !== 'linux') throw new Error('the app package can only be unpacked on Linux; run `npm run conformance:cursor` against an installed app');
+      const url = addresses.get(version);
+      if (!url) throw new Error(`no build known for ${version}; add its commit to CURSOR_BUILDS in conformance/drift-core.ts`);
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+      const deb = join(scratch, `${version}.deb`);
+      writeFileSync(deb, Buffer.from(await response.arrayBuffer()));
+      execFileSync('dpkg-deb', ['--extract', deb, join(scratch, version)], { stdio: 'inherit' });
+      rmSync(deb);
+      return { args: [], env: { GROK_BUILD_APP: join(scratch, version, 'usr/share/cursor/resources/app') } };
+    },
+  };
+}
+
+const SOURCES: Record<string, Source> = {
+  claude: fromNpm('@anthropic-ai/claude-code', 'claude'),
+  codex: fromNpm('@openai/codex', 'codex'),
+  cursor: fromCursor(),
+  opencode: fromNpm('@opencode/cli', 'opencode'),
+  pi: fromNpm('@earendil-works/pi-coding-agent', null),
 };
 
-const { values, positionals } = parseArgs({ allowPositionals: true, options: { latest: { type: 'string' }, out: { type: 'string' } } });
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { latest: { type: 'string' }, 'verified-only': { type: 'boolean' }, out: { type: 'string' } },
+});
 const id = positionals[0] ?? '';
-const pkg = PACKAGES[id];
-if (!pkg || positionals.length !== 1) {
-  console.error('usage: node conformance/drift.ts <claude|codex|opencode|pi> [--latest <version or tag>] [--out <verified.json>]');
+const source = SOURCES[id];
+if (!source || positionals.length !== 1 || (values['verified-only'] && values.latest !== undefined)) {
+  console.error(`usage: node conformance/drift.ts <${Object.keys(SOURCES).join('|')}> [--latest <version or tag> | --verified-only] [--out <verified.json>]`);
   process.exit(64);
 }
 const spec = specs.find((s) => s.id === id)!;
@@ -44,18 +103,8 @@ const scratch = mkdtempSync(join(tmpdir(), `honor-drift-${id}-`));
 const home = join(scratch, 'home');
 mkdirSync(home);
 
-/** Installs one version and returns what the suite needs to run it. */
-function install(version: string): { args: string[]; env: Record<string, string> } {
-  // Pi's suite looks in the folder where Pi keeps its own releases, below the home folder.
-  const prefix = pkg!.bin === null ? join(home, '.pi/agent/install/releases', version) : join(scratch, version);
-  mkdirSync(prefix, { recursive: true });
-  npm(['install', '--prefix', prefix, '--no-audit', '--no-fund', `${pkg!.name}@${version}`], 'inherit');
-  return pkg!.bin === null
-    ? { args: [], env: { HOME: home, USERPROFILE: home, PI_VERSION: version } }
-    : { args: ['--program', join(prefix, 'node_modules/.bin', pkg!.bin)], env: {} };
-}
-
-type Installed = ReturnType<typeof install>;
+/** The full output of each run, kept to show why a fixture differs. */
+const outputs = new Map<Run, string>();
 
 function run(version: string, { args, env }: Installed): Run {
   const done = spawnSync(process.execPath, [`conformance/${id}.ts`, ...args], {
@@ -63,6 +112,7 @@ function run(version: string, { args, env }: Installed): Run {
   });
   process.stderr.write(done.stderr);
   const run = parseRun(done.stdout);
+  outputs.set(run, done.stdout);
   console.log(`${spec.name} ${version}: reports ${run.version}; ${count(run)} same of ${run.results.size}`);
   return run;
 }
@@ -75,12 +125,19 @@ const note = (text: string) => {
 };
 
 try {
-  const latest = values.latest ?? npm(['view', pkg.name, 'version']).trim();
-  const before = run(pinned, install(pinned));
+  const latest = values['verified-only'] ? pinned : await source.latest(values.latest);
+  const verified = await source.install(pinned);
+  let before = run(pinned, verified);
+  if (failing(before).length > 0) {
+    console.log(outputs.get(before));
+    console.log(`Running ${pinned} again to see whether the ${failing(before).length} difference(s) repeat.`);
+    before = settle(before, run(pinned, verified));
+  }
+  const unmatched = failing(before);
   let after = before;
   let drift = compareRuns(before, before);
   if (latest !== pinned) {
-    const program = install(latest);
+    const program = await source.install(latest);
     after = run(latest, program);
     drift = compareRuns(before, after);
     if (drift.changed.length > 0) {
@@ -100,10 +157,13 @@ try {
   }
 
   note(`### ${spec.name}: verified ${pinned}, checked ${latest}`);
-  if (drift.shared.length > 0) {
-    // They differ on the verified version too, so they say nothing about this release. Listed only when something else failed.
-    note(`${drift.shared.length} fixture(s) differ from honor on both versions and are not counted.`);
-    if (drift.changed.length > 0) for (const name of drift.shared) note(`- ${name}`);
+  if (unmatched.length > 0) {
+    for (const name of unmatched.slice(0, 10)) console.log(`::error title=honor differs from ${spec.name} ${pinned}::${name}`);
+    if (unmatched.length > 10) console.log(`::error title=honor differs from ${spec.name} ${pinned}::${unmatched.length - 10} more fixtures differ; see the job summary`);
+    note(`**honor differs from ${spec.name} ${pinned}, the verified version, on ${unmatched.length} fixture(s):**`);
+    for (const name of unmatched) note(`- ${name}`);
+    note(`Correct \`src/specs/${id}.ts\`, then run \`npm run conformance:${id}\`.`);
+    process.exitCode = 1;
   }
   if (drift.changed.length > 0) {
     for (const c of drift.changed.slice(0, 10)) console.log(`::error title=${spec.name} ${latest} loads files differently::${c.name}: ${c.was} on ${pinned}, ${c.now} on ${latest}`);
@@ -112,8 +172,10 @@ try {
     for (const c of drift.changed) note(`- ${c.name}: ${c.was} on ${pinned}, ${c.now} on ${latest}`);
     note(`Compare the real tool's changelog, update \`src/specs/${id}.ts\` and the README table, then run \`npm run conformance:${id}\` on the system the README names.`);
     process.exitCode = 1;
-  } else {
-    note(latest === pinned ? `No newer release; results unchanged.` : `Same result on ${latest} as on ${pinned}. When convenient, move \`verified\` forward.`);
+  } else if (latest !== pinned) {
+    note(`Same result on ${latest} as on ${pinned}.${unmatched.length === 0 ? ' When convenient, move `verified` forward.' : ''}`);
+  } else if (unmatched.length === 0) {
+    note(values['verified-only'] ? `honor matches ${pinned}.` : `No newer release; honor matches ${pinned}.`);
   }
 } catch (error) {
   console.log(`::error title=${spec.name} drift check could not run::${String((error as Error).message).split('\n')[0]}`);
