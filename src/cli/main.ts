@@ -51,7 +51,9 @@ const OWN_FLAGS: Record<string, Mode> = { strict: 'check', 'fail-on-dropped': 'c
 const HELP = `honor shows which agent instructions each coding tool really loads.
 
 Usage
-  honor [options]                  look for lost instructions in every folder, and show
+  honor                            in a terminal, open a menu of everything below;
+                                   in CI, hooks and pipes, run the check
+  honor --check [options]          look for lost instructions in every folder, and show
                                    which files each tool loads
   honor --list [target]            list what each tool loads, and why the rest is left out
   honor --diff <a,b>               compare which files two tools load
@@ -132,7 +134,7 @@ function run(argv: string[], given: Io): { text: string; code: number } {
   }
 
   const io = { ...given, fs: cachedFs(given.fs) };
-  const modes = (['list', 'diff', 'find', 'budget'] as const).filter((m) => values[m] !== undefined);
+  const modes = (['check', 'list', 'diff', 'find', 'budget'] as const).filter((m) => values[m] !== undefined);
   if (modes.length > 1) throw usage(`${modes.map((m) => `--${m}`).join(' and ')} cannot be used together`);
   const command: Mode = modes[0] ?? 'check';
   for (const [flag, owner] of Object.entries(OWN_FLAGS)) {
@@ -142,7 +144,7 @@ function run(argv: string[], given: Io): { text: string; code: number } {
   const query = command === 'find' ? values.find! : null;
   if (query !== null && (query.trim() === '' || /[\r\n]/.test(query))) throw usage('--find needs the text to look for, on one line');
   const [target, ...rest] = positionals;
-  if (target === 'check' && command === 'check') throw usage('there is no check command; run honor without it to check');
+  if (target === 'check' && command === 'check') throw usage('there is no check command; use honor --check');
   if (target !== undefined && command !== 'list' && command !== 'find') throw usage(`a target only works with --list or --find`);
   if (rest.length > 0) throw usage(`only one target is allowed${query === null ? '' : '; put quotes around the text to look for'}`);
 
@@ -226,7 +228,7 @@ function parse(argv: string[]) {
     return parseArgs({
       args: argv,
       allowPositionals: true,
-      options: { all: flag, quiet: flag, 'only-errors': flag, 'only-diff': flag, worst: flag, explain: text, 'detect-versions': flag, tool: { ...text, multiple: true }, diff: text, find: text, list: flag, budget: flag, cwd: text, root: text, scope: text, color: text, layout: text, json: flag, format: text, ascii: flag, strict: flag, 'fail-on-dropped': flag, version: flag, help: { ...flag, short: 'h' } },
+      options: { check: flag, all: flag, quiet: flag, 'only-errors': flag, 'only-diff': flag, worst: flag, explain: text, 'detect-versions': flag, tool: { ...text, multiple: true }, diff: text, find: text, list: flag, budget: flag, cwd: text, root: text, scope: text, color: text, layout: text, json: flag, format: text, ascii: flag, strict: flag, 'fail-on-dropped': flag, version: flag, help: { ...flag, short: 'h' } },
     });
   } catch (error) {
     throw usage((error as Error).message);
@@ -259,7 +261,7 @@ function choosePair(list: string): ToolSpec[] {
 }
 
 /** Terminals that would show other symbols as question marks. Piped output is always UTF-8. */
-function needsAscii({ tty, env, platform }: Io): boolean {
+export function needsAscii({ tty, env, platform }: Io): boolean {
   if (!tty) return false;
   const locale = env.LC_ALL || env.LC_CTYPE || env.LANG;
   return env.TERM === 'dumb' || (platform !== 'win32' && locale !== undefined && locale !== '' && !/utf-?8/i.test(locale));

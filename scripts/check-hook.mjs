@@ -24,7 +24,8 @@ const status = (command) => {
 
 try {
   run(`npm install --install-links -g "git+file://${process.cwd()}"`, work);
-  const command = `"${join(prefix, process.platform === 'win32' ? '' : 'bin', hook.entry)}"`;
+  const [name, ...flags] = hook.entry.split(' ');
+  const command = [`"${join(prefix, process.platform === 'win32' ? '' : 'bin', name)}"`, ...flags].join(' ');
   writeFileSync(join(app, 'AGENTS.md'), 'Instructions.\n');
   const clean = status(command);
   writeFileSync(join(app, 'CLAUDE.md'), '@none.md\n');

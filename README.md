@@ -47,7 +47,8 @@ node dist/honor.mjs --root path/to/your/repo
 
 | Command | What it shows |
 |---|---|
-| `honor` | Lost instructions in every folder, and which files each tool loads |
+| `honor` | A menu of everything below, in a terminal. In CI, hooks and pipes it runs the check |
+| `honor --check` | Lost instructions in every folder, and which files each tool loads |
 | `honor --list [target]` | Everything each tool loads, and why the rest is left out |
 | `honor --find "some text"` | Which tools get a certain rule |
 | `honor --diff claude,codex` | How two tools differ |
@@ -61,7 +62,7 @@ node dist/honor.mjs --root path/to/your/repo
 
 - **`target`** is the file being worked on, for rules that depend on it. `--list` and `--find` take one.
 - **`--cwd <dir>`** is the folder the agent is started in. It matters because Codex and Pi never load files below it.
-- **`--scope all`** includes your personal files, such as `~/.claude/CLAUDE.md`. The check leaves them out by default.
+- **`--scope all`** includes your personal files, such as `~/.claude/CLAUDE.md`. The check leaves them out by default; the menu includes them until you turn them off.
 
 `honor --help` lists every option.
 
