@@ -91,8 +91,6 @@ When the tools do not differ, every layout shows one list of files. `+3 copies` 
 
 ## Run it in CI
 
-The action works today, without npm:
-
 ```yaml
 name: agent instructions
 on: [push, pull_request]
@@ -103,10 +101,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: nikitao13/honor@main # better: the full id of a commit
+      - uses: nikitao13/honor@v0 # or pin a full commit SHA
 ```
 
-It marks problems on the pull request and writes a job summary. Pin it to a commit, because tools change how they load files and `honor` follows them.
+It marks problems on the pull request and writes a job summary. `@v0` ships pre-built so it runs without an `npm ci` step; pin a full commit SHA if you want immutable runs.
 
 The check leaves out home files, `*.local.*` files and anything a `.gitignore` in the repo leaves out, so it gives the same answer on every machine.
 
