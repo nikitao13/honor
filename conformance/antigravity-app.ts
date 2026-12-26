@@ -24,8 +24,8 @@ if (process.platform !== 'linux' || connected) {
 
 const MODEL = 'gemini-3.8-flash';
 const version = process.env.ANTIGRAVITY_APP_VERSION ?? 'of an unknown version';
-/** Nothing else runs in this network, so any port is free. */
-let nextPort = 47_000;
+/** Nothing else runs in this network, and Linux hands out only ports from 32768 by itself. */
+let nextPort = 20_000;
 
 async function prompt({ cwd, home, env }: Bench, program: string): Promise<string> {
   const model = await mock();
@@ -54,8 +54,8 @@ async function prompt({ cwd, home, env }: Bench, program: string): Promise<strin
     if (!response.ok) throw new Error(`${method} answered ${response.status}: ${text.slice(0, 200)}`);
     return JSON.parse(text) as Record<string, unknown>;
   };
-  const until = async <T>(what: string, get: () => T | undefined | Promise<T | undefined>): Promise<T> => {
-    for (const end = Date.now() + 30_000; Date.now() < end; await wait(100)) {
+  const until = async <T>(what: string, seconds: number, get: () => T | undefined | Promise<T | undefined>): Promise<T> => {
+    for (const end = Date.now() + seconds * 1000; Date.now() < end; await wait(100)) {
       const value = await get();
       if (value !== undefined) return value;
       if (model.problems.length > 0) throw new Error(model.problems[0]);
@@ -65,15 +65,19 @@ async function prompt({ cwd, home, env }: Bench, program: string): Promise<strin
   };
 
   try {
-    await until('the start of the engine', () => call('Heartbeat', {}).catch(() => undefined));
+    await until('the start of the engine', 30, () => call('Heartbeat', {}).catch(() => undefined));
     await call('SetWorkspaceTrust', { paths: [cwd], trusted: true });
     await call('AddTrackedWorkspace', { workspace: cwd });
     const { clientModelConfigs } = await call('GetCascadeModelConfigData', {}) as { clientModelConfigs?: { modelOrAlias: unknown }[] };
-    const { cascadeId } = await call('StartCascade', {
-      source: 'CORTEX_TRAJECTORY_SOURCE_CASCADE_CLIENT', trajectoryType: 'CORTEX_TRAJECTORY_TYPE_CASCADE', workspaceUris: [pathToFileURL(cwd).href],
-    });
-    await call('SendUserCascadeMessage', { cascadeId, items: [{ text: 'hi' }], cascadeConfig: { plannerConfig: { requestedModel: clientModelConfigs?.[0]?.modelOrAlias } } });
-    const { text } = await until('a request to the model', () => model.prompts.find((p) => p.tools));
+    const ask = async (): Promise<string> => {
+      const { cascadeId } = await call('StartCascade', {
+        source: 'CORTEX_TRAJECTORY_SOURCE_CASCADE_CLIENT', trajectoryType: 'CORTEX_TRAJECTORY_TYPE_CASCADE', workspaceUris: [pathToFileURL(cwd).href],
+      });
+      await call('SendUserCascadeMessage', { cascadeId, items: [{ text: 'hi' }], cascadeConfig: { plannerConfig: { requestedModel: clientModelConfigs?.[0]?.modelOrAlias } } });
+      return (await until('a request to the model', 8, () => model.prompts.find((p) => p.tools))).text;
+    };
+    // On its first start the engine moves conversations into projects, which can end a new one before it asks the model.
+    const text = await ask().catch(ask).catch(ask);
     if (model.problems.length > 0) throw new Error(model.problems[0]);
     return text;
   } finally {
