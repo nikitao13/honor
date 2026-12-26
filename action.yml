@@ -1,8 +1,8 @@
 name: honor-ctx
 description: Check which agent instructions each coding tool really loads, and report lost ones.
 branding:
-  icon: check-circle
-  color: blue
+  icon: shield
+  color: gray-dark
 
 inputs:
   root:
