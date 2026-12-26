@@ -255,24 +255,28 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
       const scope: Scope = 'nested';
       consider(slot, dir, scope, reads ? [...walk, dir] : walk, (file) => {
         if (reported.has(file.path) || placed.has(identity(file.path))) return;
-        const to = reads ? leadsOutside(slot, file) : null;
+        // A file that the search below misses is still opened by path when the tool starts in its folder.
+        const misnamed = below.mode === 'on-read' && below.exactNames !== undefined && !slot.folder && !namesOf(slot).includes(basename(file.path));
+        const found = reads && !misnamed;
+        const facts = misnamed ? [below.fact, below.exactNames!.fact] : [below.fact];
+        const to = found ? leadsOutside(slot, file) : null;
         if (to !== null) {
           drop(slot, file, scope, 'linked-outside', { to, because: 'nested' }, [slot.linkedOutside!.never]);
-        } else if (file.patterns && reads) {
+        } else if (file.patterns && found) {
           nested.push({ slot, file, scope, base: dir });
           placeImports(slot, file, onRead, 1);
-        } else if (file.hold && reads && !file.blank) {
+        } else if (file.hold && found && !file.blank) {
           held(slot, file, scope);
         } else if (file.blank && !slot.loadsBlank) {
           drop(slot, file, scope, 'blank');
         } else if (!file.bytes) {
           drop(slot, file, scope, 'unreadable');
-        } else if (reads) {
+        } else if (found) {
           placeWithImports(slot, file, onRead);
         } else if (target === undefined) {
-          place(slot, file, { scope, status: 'CONDITIONAL', when: 'start', code: 'needs-launch-dir', params: { launchDir: from }, facts: [below.fact] });
+          place(slot, file, { scope, status: 'CONDITIONAL', when: 'start', code: 'needs-launch-dir', params: { launchDir: from }, facts });
         } else {
-          drop(slot, file, scope, 'not-on-launch-path', { launchDir: from }, [below.fact]);
+          drop(slot, file, scope, 'not-on-launch-path', { launchDir: from }, facts);
         }
       }, reads);
     }

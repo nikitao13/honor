@@ -165,7 +165,14 @@ export interface ToolSpec {
   belowLaunchDir:
     | { mode: 'never'; fact: FactId }
     /** Files load when the agent reads something in or below their directory. */
-    | { mode: 'on-read'; slotOrder?: string[]; ignore?: string[]; fact: FactId };
+    | {
+      mode: 'on-read';
+      slotOrder?: string[];
+      ignore?: string[];
+      /** The tool searches for the names here, so a spelling that only a disk ignoring case would open is not found. */
+      exactNames?: { fact: FactId };
+      fact: FactId;
+    };
   /** Selects between behaviours the tool offers. */
   mode?: { setting: Setting<string>; /** Any other value counts as the default. */ values: string[]; fact: FactId };
   imports?: {
