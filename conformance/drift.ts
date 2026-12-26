@@ -128,8 +128,11 @@ function fromAntigravityApp(): Source {
 
 /** Runs a command as this user in a network of its own, which has nothing but this machine in it. */
 const OFFLINE = 'user=$1 group=$2; shift 2; ip link set lo up && exec setpriv --reuid "$user" --regid "$group" --clear-groups "$@"';
-const offline = (command: string[]): string[] =>
-  ['sudo', '--non-interactive', '--preserve-env', 'unshare', '--net', 'sh', '-c', OFFLINE, 'sh', String(process.getuid!()), String(process.getgid!()), ...command];
+const offline = (command: string[], env: Record<string, string>): string[] => [
+  'sudo', '--non-interactive', 'unshare', '--net', 'sh', '-c', OFFLINE, 'sh', String(process.getuid!()), String(process.getgid!()),
+  // sudo passes on no variables of its own accord.
+  'env', '-i', ...Object.entries({ PATH: process.env.PATH, ...env }).map(([key, value]) => `${key}=${value}`), ...command,
+];
 
 const SOURCES: Record<string, Source> = {
   antigravity: fromAgy(),
@@ -172,7 +175,7 @@ const outputs = new Map<Run, string>();
 
 function run(version: string, { args, env, offline: cutOff }: Installed): Run {
   const own = [process.execPath, `conformance/${id}.ts`, ...args];
-  const [command, ...rest] = cutOff ? offline(own) : own;
+  const [command, ...rest] = cutOff ? offline(own, env) : own;
   const done = spawnSync(command!, rest, {
     encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, ...env },
   });

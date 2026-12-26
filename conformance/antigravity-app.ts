@@ -9,10 +9,11 @@ import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
+import type { CompiledContext, ContextUnit } from '../src/core/types.ts';
 import { antigravity } from '../src/specs/antigravity.ts';
 import { expected, KEY, mock, rulesIn } from './antigravity-shared.ts';
 import { ANTIGRAVITY_APP } from './drift-core.ts';
-import { type Bench, conform } from './run.ts';
+import { type Bench, conform, type Loaded } from './run.ts';
 
 // On a computer in use the engine finds the person's own sign-in, even with another home folder.
 const connected = Object.values(networkInterfaces()).flat().some((address) => !address!.internal);
@@ -84,6 +85,17 @@ async function prompt({ cwd, home, env }: Bench, program: string): Promise<strin
   }
 }
 
+/**
+ * App 2.43.1 has an older rule for the shared budget than agy 1.6.4, which the spec describes. When the project files alone
+ * are over the budget, it names every file from the home folder, also those that would still fit.
+ */
+function expectedInApp(loaded: Loaded[], result: CompiledContext, bench: Bench): string {
+  const atHome = (unit: ContextUnit): boolean => unit.path.startsWith('~/');
+  if (!result.units.some((u) => u.reason.code === 'path-only' && !u.importedFrom && !atHome(u))) return expected(loaded, result, bench);
+  const units = result.units.map((u): ContextUnit => (u.order !== null && !u.importedFrom && atHome(u) ? { ...u, reason: { ...u.reason, code: 'path-only' } } : u));
+  return expected(loaded.filter((l) => !atHome(l.unit)), { ...result, units }, bench);
+}
+
 await conform({
   spec: antigravity,
   other: { name: 'Antigravity app', verified: ANTIGRAVITY_APP.version },
@@ -93,5 +105,5 @@ await conform({
   async actual(bench, program) {
     return rulesIn(await prompt(bench, program), bench);
   },
-  expected,
+  expected: expectedInApp,
 });
