@@ -209,3 +209,29 @@ test('rows add up to the total in the header', () => {
   const { out } = run(['--list', '--tool', 'codex']);
   expect(out).toMatch(/~\/\.codex\/AGENTS\.md +6 B/);
 });
+
+describe('guardrail against scanning home or filesystem root', () => {
+  test('refuses to scan home directory when it has no .git folder', () => {
+    const { code, err } = run(['--check'], example, { cwd: '/w/home', home: '/w/home' });
+    expect(code).toBe(64);
+    expect(err).toContain('refusing to scan your home directory without a .git folder');
+  });
+
+  test('refuses to scan filesystem root when it has no .git folder', () => {
+    const { fs } = inMemory(example);
+    const withRoot = {
+      stat: (p: string) => (p === '/' ? 'dir' as const : fs.stat(p)),
+      realpath: (p: string) => (p === '/' ? '/' : fs.realpath(p)),
+      readFile: fs.readFile.bind(fs),
+      readdir: fs.readdir.bind(fs),
+    };
+    const { code, err } = run(['--check'], example, { fs: withRoot, cwd: '/', home: '/w/home' });
+    expect(code).toBe(64);
+    expect(err).toContain('refusing to scan the filesystem root without a .git folder');
+  });
+
+  test('allows explicit --root on home directory', () => {
+    const { code } = run(['--list', '--root', '/w/home'], example, { cwd: '/w/home', home: '/w/home' });
+    expect(code).toBe(0);
+  });
+});
