@@ -10,12 +10,10 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
-      id-token: write # npm provenance
+      contents: write # update floating major action tag (e.g. v0) and create draft GitHub Release
+      id-token: write # npm Trusted Publishing (OIDC) and provenance
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
@@ -30,6 +28,28 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npm run check:package
-      - run: npm publish --provenance --access public
+      - name: Publish to npm via Trusted Publishing (OIDC)
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if npm view "honor-ctx@${version}" version >/dev/null 2>&1; then
+            echo "honor-ctx@${version} is already published on npm; skipping publish"
+          else
+            npm publish --provenance --access public
+          fi
+      - name: Update pre-built major action tag
+        run: |
+          major="v$(node -p "require('./package.json').version.split('.')[0]")"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --detach
+          git add -f dist/honor.mjs dist/terminal.mjs dist/THIRD_PARTY_LICENSES.txt
+          git commit -m "chore: bundle dist for ${GITHUB_REF_NAME}"
+          git tag -f "${major}" -m "Pre-built action for ${GITHUB_REF_NAME}"
+          git push --force origin "refs/tags/${major}"
+      - name: Create draft GitHub Release
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release create "${GITHUB_REF_NAME}" --draft --generate-notes --title "${GITHUB_REF_NAME}"
+          fi
