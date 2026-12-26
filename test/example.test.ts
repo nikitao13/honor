@@ -123,6 +123,7 @@ describe('the documented example', () => {
       │
       │  Problems were looked for from 3 folders. The files above are for a tool started in the repo root.
       │  Your personal files are left out; honor --scope all adds them.
+      │
       └  honor --list shows every file and why
       "
     `);

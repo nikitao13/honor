@@ -33,7 +33,7 @@ describe('~/.honorrc.json', () => {
     const { code, out, err } = run(['--scope', 'all', '--tool', 'codex'], broken);
     expect(err).toBe('');
     expect(code).not.toBe(66);
-    expect(out).toContain('note:');
+    expect(out).toContain('using default layout');
     expect(out).toContain('.honorrc.json');
   });
 

@@ -3,7 +3,17 @@ const SGR = /\u001b\[\d+m/g;
 
 const visible = (text: string): number => text.replace(SGR, '').length;
 
-/** Breaks lines that do not fit at spaces, keeping any left Clack rail (`│` / `|`) intact on continuations. */
+/** Tracks active SGR codes so wrapped continuation lines keep the same colour/dim state. */
+function activeSgr(text: string): string {
+  let codes: string[] = [];
+  for (const [seq] of text.matchAll(SGR)) {
+    if (seq === '\u001b[0m') codes = [];
+    else codes.push(seq);
+  }
+  return codes.join('');
+}
+
+/** Breaks lines that do not fit at spaces, keeping any left Clack rail (`│` / `|`) and active SGR state intact on continuations. */
 export function wrap(text: string, columns: number): string {
   const most = Math.max(LEAST, columns);
   return text.split('\n').map((line) => (visible(line) <= most ? line : wrapLine(line, most))).join('\n');
@@ -19,7 +29,7 @@ function wrapLine(line: string, most: number): string {
     const barChar = isAscii ? '|' : '│';
     const barToken = hasColour ? `\u001b[90m${barChar}\u001b[0m` : barChar;
     const body = line.slice(railMatch[0].length);
-    const bodyIndent = Math.min(railSpaces!.length + 2, Math.floor(most / 3));
+    const bodyIndent = Math.min(railSpaces!.length, Math.floor(most / 3));
     const contPrefix = `${barToken}${' '.repeat(bodyIndent)}`;
     return wrapWords(body, railMatch[0], contPrefix, most);
   }
@@ -33,14 +43,16 @@ function wrapLine(line: string, most: number): string {
 function wrapWords(rest: string, firstPrefix: string, contPrefix: string, most: number): string {
   const out: string[] = [];
   let current = firstPrefix;
+  let state = activeSgr(firstPrefix);
   let started = false;
   for (const [, space, word] of rest.matchAll(/( *)([^ ]+)/g)) {
     if (started && visible(current) + space!.length + visible(word!) > most) {
-      out.push(current);
-      current = contPrefix + word;
+      out.push(state ? `${current}\u001b[0m` : current);
+      current = `${contPrefix}${state}${word!}`;
     } else {
       current += space! + word!;
     }
+    state = activeSgr(`${state}${word!}`);
     started = true;
   }
   return [...out, current].join('\n');

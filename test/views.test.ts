@@ -125,6 +125,12 @@ describe('narrow terminals', () => {
     const line = '\u001b[31m' + 'word '.repeat(12).trim() + '\u001b[0m';
     expect(wrap(line, 60)).toBe(line);
   });
+  test('wrapped rail lines preserve active dim/gray colour state', () => {
+    const line = `\u001b[90m│\u001b[0m  \u001b[90mnote: ${'longword '.repeat(12).trim()}\u001b[0m`;
+    const wrapped = wrap(line, 50).split('\n');
+    expect(wrapped.length).toBeGreaterThan(1);
+    expect(wrapped[1]).toMatch(/^\u001b\[90m│\u001b\[0m  \u001b\[90m/);
+  });
 });
 
 describe('ASCII', () => {

@@ -26,7 +26,7 @@ const files: Case['files'] = {
   ...linked('wt/w2', 'w2'),
 };
 const repo = (more: Partial<Case> = {}) => inMemory({ files, expect: [], ...more });
-const note = (dirs: string) => `Linked git worktrees were not searched: ${dirs}. Run honor inside one, or pass it as --cwd.`;
+const note = (dirs: string) => `Skipped linked git worktrees (${dirs}) — run honor inside one or pass --cwd.`;
 
 describe('a scan of the whole repo', () => {
   test('leaves linked worktrees out of what each tool lists, and says so', () => {

@@ -20,6 +20,7 @@ describe('when nothing is wrong', () => {
       │  ✓ AGENTS.md  ~98 tokens
       │
       │  Your personal files are left out; honor --scope all adds them.
+      │
       └  honor --list shows every file and why
       "
     `);
@@ -37,6 +38,7 @@ describe('when nothing is wrong', () => {
       │
       │  This is for a tool started in a/
       │  Your personal files are left out; honor --scope all adds them.
+      │
       └  honor --list shows every file and why
       "
     `);
@@ -74,6 +76,7 @@ describe('when nothing is wrong', () => {
       │  ✓ AGENTS.md  ~98 tokens
       │
       │  Your personal files are left out; honor --scope all adds them.
+      │
       └  honor --list shows every file and why
       "
     `);
@@ -85,6 +88,7 @@ describe('when nothing is wrong', () => {
       ◆  ✓ No problems  ·  No instruction files found
       │
       │  Your personal files are left out; honor --scope all adds them.
+      │
       └  honor --list shows every file and why
       "
     `);
@@ -132,7 +136,7 @@ test('a terminal too narrow for the table gets a list', () => {
     "┌  repo  5 tools · scope: all
     │
     ◆  ✓ No problems  ·  2 files do not load in every
-    │    tool
+    │  tool
     │
     │  ✓ All 5 tools load
     │    ✓ AGENTS.md  ~98 tokens
@@ -393,7 +397,7 @@ ${end}`);
     });
     test('that is wrong stops the check for repo config and warns for home config', () => {
       expect(pick({ layout: 'grid' }, null)).toBe('honor: .honorrc.json: unknown layout "grid"; available: table, list, tools\n');
-      expect(pick(null, { layout: 1 })).toContain('note: ~/.honorrc.json: unknown layout 1; available: table, list, tools; using default layout');
+      expect(pick(null, { layout: 1 })).toContain('~/.honorrc.json: unknown layout 1; available: table, list, tools; using default layout');
       expect(run(c, ['--layout', 'grid'])).toBe('honor: --layout must be table, list, tools; got grid\n');
       expect(run(c, ['--list', '--layout', 'list'])).toContain('--layout only applies to the check');
     });

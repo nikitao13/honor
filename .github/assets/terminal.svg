@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1014 778" width="1014" height="778" role="img" aria-label="Output of honor for a small repo">
-<rect x=".5" y=".5" width="1013" height="777" rx="10" fill="#0d1117" stroke="#30363d"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1014 799" width="1014" height="799" role="img" aria-label="Output of honor for a small repo">
+<rect x=".5" y=".5" width="1013" height="798" rx="10" fill="#0d1117" stroke="#30363d"/>
 <circle cx="22" cy="21" r="6" fill="#ff5f57"/>
 <circle cx="42" cy="21" r="6" fill="#febc2e"/>
 <circle cx="62" cy="21" r="6" fill="#28c840"/>
@@ -120,7 +120,8 @@
 <text x="49.2" y="715" textLength="814.8" fill="#8b949e">Problems were looked for from 2 folders. The files above are for a tool started in the repo root.</text>
 <text x="24.0" y="736" fill="#8b949e">│</text>
 <text x="49.2" y="736" textLength="520.8" fill="#8b949e">Your personal files are left out; honor --scope all adds them.</text>
-<text x="24.0" y="757" fill="#8b949e">└</text>
-<text x="49.2" y="757" textLength="310.8" fill="#8b949e">honor --list shows every file and why</text>
+<text x="24.0" y="757" fill="#8b949e">│</text>
+<text x="24.0" y="778" fill="#8b949e">└</text>
+<text x="49.2" y="778" textLength="310.8" fill="#8b949e">honor --list shows every file and why</text>
 </g>
 </svg>

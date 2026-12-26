@@ -312,7 +312,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   function noteWorktrees(dirs: string[]): void {
     if (dirs.length === 0) return;
     const named = dirs.map((dir) => relative(root, dir)).sort(byCodeUnit).join(', ');
-    notes.push(`Linked git worktrees were not searched: ${named}. Run honor inside one, or pass it as --cwd.`);
+    notes.push(`Skipped linked git worktrees (${named}) — run honor inside one or pass --cwd.`);
   }
 
   /** Only directories that hold a candidate. Links to directories and linked worktrees are not followed. */
