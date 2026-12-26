@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { type Io, main } from '../src/cli/main.ts';
 import { type Case, ignoringCase, inMemory } from './harness.ts';
+import { compile } from '../src/core/compile.ts';
+import { cursor } from '../src/specs/cursor.ts';
 
 function run(files: Case['files'], argv: string[] = [], extra: Partial<Io> = {}) {
   const { fs } = inMemory({ files, expect: [] });
@@ -151,6 +153,23 @@ test('every mode lists each folder once, whatever the number of tools', () => {
     expect(listed.length, argv.join(' ')).toBeGreaterThan(0);
     expect(listed.length, argv.join(' ')).toBe(new Set(listed).size);
   }
+});
+
+test('on a disk that ignores case, Cursor finds files below the launch folder only by their exact names', () => {
+  const files = { 'AGENTS.md': 'A\n', 'docs/cli/agents.md': 'docs\n', 'p/CLAUDE.md': 'C\n', 'q/claude.local.md': 'L\n' };
+  const units = (cwd?: string, target?: string) => {
+    const { env, scenario } = inMemory({ files, expect: [], ...(cwd && { cwd }), ...(target && { target }) });
+    const result = compile({ ...env, fs: ignoringCase(env.fs) }, cursor, scenario);
+    return result.units.map((u) => `${u.status} ${u.path} ${u.reason.code}`);
+  };
+  expect(units()).toEqual([
+    'LOADED AGENTS.md on-walk',
+    'CONDITIONAL docs/cli/agents.md needs-launch-dir',
+    'CONDITIONAL p/CLAUDE.md on-read',
+    'CONDITIONAL q/claude.local.md needs-launch-dir',
+  ]);
+  expect(units(undefined, 'docs/cli/x.md')).toContain('DROPPED docs/cli/agents.md not-on-launch-path');
+  expect(units('docs/cli')).toContain('LOADED docs/cli/agents.md on-walk');
 });
 
 test('on a disk that ignores case, a file has one name in every tool', () => {

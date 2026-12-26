@@ -28,7 +28,7 @@ npx honor-ctx --check
 - **Claude Code** skips a nested `AGENTS.md` once the repo has a `CLAUDE.md`.
 - **a broken `@import`** disappears without a message.
 
-`honor` works out what each tool does with your files. it is **offline and read-only**: no model, no network, no writes (except the job summary in `--format github`), no dependencies. the same files always give the same answer.
+`honor` works out what each tool does with your files. it is **offline and read-only**: no model, no network, no writes (except the job summary in `--format github`), no dependencies. the same files on the same kind of disk always give the same answer.
 
 **covers** Claude Code, Codex, Grok Build (the app, formerly Cursor), OpenCode 2 and Pi.
 
@@ -125,7 +125,7 @@ jobs:
 
 it marks problems on the pull request and writes a job summary. `@v0` ships pre-built so it runs without an `npm ci` step; pin a full commit SHA if you want immutable runs.
 
-the check leaves out home files, `*.local.*` files and anything a `.gitignore` in the repo leaves out, so it gives the same answer on every machine.
+the check leaves out home files, `*.local.*` files and anything a `.gitignore` in the repo leaves out, so it gives the same answer on every machine. one exception: on a disk that ignores case, as on Windows and usually macOS, a tool that asks for `AGENTS.md` also opens `agents.md`, and on Linux it does not. `honor` reports what the disk it runs on does.
 
 <details>
 <summary><b>action inputs</b></summary>

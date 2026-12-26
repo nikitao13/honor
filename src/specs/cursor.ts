@@ -57,6 +57,13 @@ export const cursor: ToolSpec = {
       evidence: 'docs',
       ref: `${DOCS}; ${THREAD}`,
     },
+    'on-read-names': {
+      claim:
+        'Below the launch directory, AGENTS.md, CLAUDE.md and CLAUDE.local.md are found only in exactly that spelling. On the way down to the launch '
+        + 'directory a disk that ignores case also opens other spellings, such as agents.md.',
+      evidence: 'observed',
+      ref: 'conformance/cursor.ts on Windows, 2026-12-26',
+    },
     'rule-gate': {
       claim:
         'A rule file is .mdc in .cursor/rules. alwaysApply: true loads it for every request and ignores globs. Otherwise globs attach it when a '
@@ -111,7 +118,7 @@ export const cursor: ToolSpec = {
     { ...thirdParty, id: 'claude-md', names: ['CLAUDE.md'] } satisfies Slot,
     { ...thirdParty, id: 'claude-local', names: ['CLAUDE.local.md'], scope: 'local' } satisfies Slot,
   ],
-  belowLaunchDir: { mode: 'on-read', slotOrder: ['rules', 'agents-md', 'claude-md', 'claude-local'], fact: 'on-read' },
+  belowLaunchDir: { mode: 'on-read', slotOrder: ['rules', 'agents-md', 'claude-md', 'claude-local'], exactNames: { fact: 'on-read-names' }, fact: 'on-read' },
   sameFile: 'real-path',
   sameFileFact: 'same-file',
   brokenLinkFact: 'broken-link',
