@@ -119,7 +119,7 @@ export function placeBlock(
       const bytes = encoder.encode(part);
       pieces.push({ bytes, written: bytes.length, pasted: null });
     };
-    const folder = parent(follow(file.path))!;
+    const folder = parent(file.path)!;
     const seen = new Set<string>();
     for (const { path: name, index, written } of labelled(text)) {
       const asked = resolve(folder, name);
@@ -134,7 +134,7 @@ export function placeBlock(
       const skip = (code: ReasonCode, params: Params, fact: FactId, which: Found = child.file, by = from): void => {
         if (!again) left.push({ file: which, code, params, fact, from: by });
       };
-      if (scope !== 'user' && !within(boundary, path)) skip('outside-repo', {}, paste.facts.outside);
+      if (scope !== 'user' && (!within(boundary, path) || (kind === 'file' && !within(follow(boundary), follow(path))))) skip('outside-repo', {}, paste.facts.outside);
       else if (kind === 'file' && within(root, path) && notInCheckout(relative(root, path))) skip('gitignored', {}, paste.facts.missing);
       else if (kind !== 'file') skip('missing', {}, paste.facts.missing);
       else if (!child.file.bytes) skip('unreadable', {}, paste.facts.load);
@@ -144,7 +144,7 @@ export function placeBlock(
         at = index + written.length;
         if (again) continue;
         // Only one level is pasted.
-        const childFolder = parent(follow(path))!;
+        const childFolder = parent(path)!;
         const childLine = lineFinder(decode(child.file.bytes), child.file.cleaned.removed);
         const deepest = new Set<string>();
         for (const inner of labelled(child.file.cleaned.text)) {
@@ -168,13 +168,12 @@ export function placeBlock(
 
   const byDepth = (a: Entry, b: Entry): number => depth(a.file.path) - depth(b.file.path) || byCodeUnit(a.file.path, b.file.path);
   const total = entries.reduce((n, e) => n + e.tokens, 0);
-  let used = total;
+  let used = 0;
   const out = new Set<Entry>();
-  const leaving = [...entries].sort((a, b) => Number(b.scope === 'user') - Number(a.scope === 'user') || b.tokens - a.tokens || byCodeUnit(a.file.path, b.file.path));
-  for (const entry of leaving) {
-    if (used <= budget.max) break;
-    out.add(entry);
-    used -= entry.tokens;
+  const inTurn = [...entries].sort((a, b) => Number(a.scope === 'user') - Number(b.scope === 'user') || a.tokens - b.tokens || byCodeUnit(b.file.path, a.file.path));
+  for (const entry of inTurn) {
+    if (used + entry.tokens > budget.max) out.add(entry);
+    else used += entry.tokens;
   }
 
   // ---- The result ----

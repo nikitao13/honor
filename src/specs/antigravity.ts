@@ -19,6 +19,7 @@ const rules = (path: string): Slot => ({
   ...markdown,
   clean: ruleText,
   claimsFirst: true,
+  insideRepo: 'rules-inside',
   trigger: {
     key: 'trigger',
     values: { always_on: 'always', model_decision: 'agent-decides', manual: 'manual-only', glob: 'never-attached' },
@@ -29,7 +30,7 @@ const rules = (path: string): Slot => ({
   },
   fact: 'rules',
 });
-const rulesFolder = (path: string): Slot[] => [...NAMES.map((name) => ({ ...plain(`${path}/${name}`, 'rules-names'), claimsFirst: true as const })), rules(path)];
+const rulesFolder = (path: string): Slot[] => [...NAMES.map((name) => ({ ...plain(`${path}/${name}`, 'rules-names'), claimsFirst: true as const, insideRepo: 'rules-inside' })), rules(path)];
 
 /**
  * Covers the `agy` program and the Antigravity desktop app. Facts marked `observed` come from `agy`, run on a mock model
@@ -39,7 +40,7 @@ export const antigravity: ToolSpec = {
   id: 'antigravity',
   name: 'Antigravity',
   short: 'Antigravity',
-  verified: { version: '1.6.3', date: '2026-12-26' },
+  verified: { version: '1.6.4', date: '2026-12-26' },
   facts: {
     walk: {
       claim: 'Files load from the repo root down to the launch directory. Without a repo only the launch directory counts.',
@@ -55,6 +56,11 @@ export const antigravity: ToolSpec = {
       claim: 'AGENTS.md and GEMINI.md in ~/.gemini and in ~/.gemini/config load before all other files.',
       evidence: 'observed',
       ref: 'home files come first',
+    },
+    'rules-inside': {
+      claim: 'A file in a rules folder that links out of the repo never loads. An AGENTS.md or GEMINI.md elsewhere may be such a link, and so may rules in the home folder.',
+      evidence: 'observed',
+      ref: 'a rule that links out of the repo never loads, and AGENTS.md does',
     },
     'rules-names': {
       claim: 'AGENTS.md and GEMINI.md in a rules folder load without a trigger.',
@@ -76,7 +82,7 @@ export const antigravity: ToolSpec = {
     glob: {
       claim: `A rule with trigger: glob never loaded, not even after a matching file was read or edited, although ${DOCS} says that it does.`,
       evidence: 'observed',
-      ref: 'agy 1.6.3 in print mode on Windows, 2026-12-26: read, write, edit and @-mention of a matching file',
+      ref: 'agy 1.6.3 in print mode on Windows, 2026-12-26: read, write, edit and @-mention of a matching file. Read and @-mention again with 1.6.4',
     },
     order: {
       claim: 'Files are sorted by the depth of their absolute path, then by the path.',
@@ -102,10 +108,10 @@ export const antigravity: ToolSpec = {
     },
     budget: {
       claim:
-        'All files together get 20,000 tokens of three bytes each. Over that, whole files are replaced by their path until the rest fits: first those '
-        + 'from the home folder, then the largest.',
+        'All files together get 20,000 tokens of three bytes each. Project files get their share first, then those from the home folder, '
+        + 'each time the smallest first. A file that does not fit is replaced by its path.',
       evidence: 'observed',
-      ref: 'over the shared budget the largest file is only named',
+      ref: 'over the shared budget the largest file is only named; small home files stay when they still fit',
     },
     'no-nested': { claim: 'Files below the launch directory are never loaded.', evidence: 'observed', ref: 'nothing below the launch directory loads' },
     'same-file': { claim: 'A file reached through several links loads once.', evidence: 'observed', ref: 'links to one file load it once' },

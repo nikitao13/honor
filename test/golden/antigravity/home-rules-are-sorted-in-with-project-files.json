@@ -2,7 +2,7 @@
   "tool": {
     "id": "antigravity",
     "name": "Antigravity",
-    "verifiedVersion": "1.6.3"
+    "verifiedVersion": "1.6.4"
   },
   "scenario": {
     "launchDir": "a/b/c/d",

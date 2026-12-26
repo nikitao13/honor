@@ -117,6 +117,8 @@ export interface Slot {
    * read, never loads.
    */
   linkedOutside?: { approval: FactId; never: FactId };
+  /** A link that leaves the repo never loads. Without a repo, one that leaves the launch directory. */
+  insideRepo?: FactId;
   /** What each value of `ToolSpec.mode` does to this slot. Default: 'on'. 'on-read': nothing loads at the start. */
   modes?: Record<string, 'on' | 'off' | 'fallback' | 'on-read'>;
   /** For 'fallback': the slot loads only if none of these has content on the walk. */
@@ -218,7 +220,7 @@ export interface ToolSpec {
     };
     /** Bytes for each file with what is pasted into it, cut after a whole line. In `note`, % is the number of bytes lost. */
     cutAt: { max: number; note: string; fact: FactId };
-    /** In tokens. Files of the user leave first, then the largest. */
+    /** In tokens. Files get their share in turn, those of the project first and the smallest first. One that does not fit is skipped. */
     budget: { id: string; max: number; bytesPerToken: number; fact: FactId };
     /** The order of the files. */
     fact: FactId;

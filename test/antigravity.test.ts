@@ -76,6 +76,20 @@ describe('imports', () => {
   });
 });
 
+describe('links that leave the repo', () => {
+  const home = { 'o.md': '---\ntrigger: always_on\n---\nX\n' };
+  test('a rule never loads', () => {
+    expect(run({ '.agents/rules/x.md': { link: '../../../home/o.md' } }, { home })).toMatchObject([
+      { rule: 'HN406', loss: true, path: '.agents/rules/x.md', message: expect.stringContaining('outside the repo') },
+    ]);
+  });
+  test('an import through one stays text', () => {
+    expect(run({ 'AGENTS.md': '@[l](l.md)\n', 'l.md': { link: '../home/o.md' } }, { home })).toMatchObject([
+      { rule: 'HN201', loss: true, path: 'AGENTS.md', message: expect.stringContaining('l.md links to a file outside the repo') },
+    ]);
+  });
+});
+
 describe('hostile files', () => {
   const quick = (files: Case['files']): number => {
     const start = performance.now();

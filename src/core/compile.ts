@@ -128,6 +128,13 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   const start = (slot: Slot, file: Found, scope: Scope, code: ReasonCode, dir: string): void => {
     const base = slot.patterns?.base === 'launch-dir' ? launchDir : dir;
     const arrival: Arrival = { scope, status: 'LOADED', when: 'start', code, params: {}, facts: [slot.fact], base };
+    if (slot.insideRepo && scope !== 'user' && !file.blank) {
+      const target = work.follow(file.path);
+      if (!within(work.follow(config.markerRoot ?? launchDir), target)) {
+        drop(slot, file, scope, 'linked-outside', { to: display(target), because: 'repo' }, [slot.insideRepo]);
+        return;
+      }
+    }
     const to = leadsOutside(slot, file);
     if (to !== null && file.patterns) {
       drop(slot, file, scope, 'linked-outside', { to, because: 'patterns' }, [slot.linkedOutside!.never]);

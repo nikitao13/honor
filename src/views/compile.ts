@@ -74,7 +74,7 @@ export function explain(unit: ContextUnit, tool: string): string | null {
     case 'file-type': return `by design: ${cameFrom}, but ${tool} does not import .${params.ending} files`;
     case 'gitignored': return `by design: ${cameFrom}, but a .gitignore leaves it out, so a fresh checkout does not have it`;
     case 'missing': return from ? `lost: ${cameFrom}, but it does not exist` : `lost: listed in your ${tool} config, but it does not exist`;
-    case 'linked-outside': return `by design: links to ${params.to}, outside the launch folder; ${tool} never loads such a rule ${params.because === 'patterns' ? 'if it has patterns' : 'from a folder below the launch folder'}`;
+    case 'linked-outside': return params.because === 'repo' ? `by design: links to ${params.to}, outside the repo; ${tool} never loads such a rule` : `by design: links to ${params.to}, outside the launch folder; ${tool} never loads such a rule ${params.because === 'patterns' ? 'if it has patterns' : 'from a folder below the launch folder'}`;
     case 'too-deep': return `lost: ${cameFrom}, more than ${params.max} imports deep`;
     case 'oversize': return `lost: larger than ${bytes(Number(params.max))}, so ${tool} skips it`;
     case 'blank-shadow': return `lost: hidden by ${params.winner}, which is blank`;

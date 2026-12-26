@@ -177,7 +177,7 @@
   },
   "frontmatter that still works": {
     "files": {
-      ".agents/rules/bom.md": "\ufeff---\r\ntrigger: always_on\r\n---\r\nBOM\r\n",
+      ".agents/rules/bom.md": "﻿---\r\ntrigger: always_on\r\n---\r\nBOM\r\n",
       ".agents/rules/colon.md": "---\ntrigger: always_on\ndescription: a: b\n---\nCOLON\n",
       ".agents/rules/lead.md": "\n---\ntrigger: always_on\n---\nLEAD\n",
       ".agents/rules/quoted.md": "---\ntrigger: 'always_on' # yes\nfoo: {a: 1}\n---\nQUOTED\n",
@@ -238,7 +238,7 @@
   },
   "frontmatter, comments and the byte order mark stay in AGENTS.md": {
     "files": {
-      "AGENTS.md": "\ufeff---\ntrigger: manual\n---\n<!-- note -->\nA\n"
+      "AGENTS.md": "﻿---\ntrigger: manual\n---\n<!-- note -->\nA\n"
     },
     "expect": [
       "LOADED AGENTS.md on-walk"
@@ -485,31 +485,6 @@
       "DROPPED .agents/AGENTS.md path-only"
     ]
   },
-  "home files give way first, however small": {
-    "home": {
-      ".gemini/GEMINI.md": "HOME\n",
-      ".gemini/config/rules/r.md": "---\ntrigger: always_on\ndescription: mine\n---\nR\n"
-    },
-    "files": {
-      "AGENTS.md": {
-        "fill": 23000
-      },
-      "GEMINI.md": {
-        "fill": 23000
-      },
-      "pkg/AGENTS.md": {
-        "fill": 23000
-      }
-    },
-    "cwd": "pkg",
-    "expect": [
-      "LOADED GEMINI.md on-walk",
-      "LOADED pkg/AGENTS.md on-walk",
-      "DROPPED AGENTS.md path-only",
-      "DROPPED ~/.gemini/GEMINI.md path-only",
-      "DROPPED ~/.gemini/config/rules/r.md path-only"
-    ]
-  },
   "an import goes with the file that it is pasted into": {
     "files": {
       "AGENTS.md": "A @[x](i.md)\n",
@@ -611,6 +586,154 @@
     "expect": [
       "LOADED AGENTS.md on-walk",
       "LOADED GEMINI.md on-walk"
+    ]
+  },
+  "small home files stay when they still fit": {
+    "home": {
+      ".gemini/GEMINI.md": "HOME\n",
+      ".gemini/config/rules/r.md": "---\ntrigger: always_on\ndescription: mine\n---\nR\n"
+    },
+    "files": {
+      "AGENTS.md": {
+        "fill": 23000
+      },
+      "GEMINI.md": {
+        "fill": 23000
+      },
+      "pkg/AGENTS.md": {
+        "fill": 23000
+      }
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED ~/.gemini/GEMINI.md user-file",
+      "LOADED GEMINI.md on-walk",
+      "LOADED pkg/AGENTS.md on-walk",
+      "LOADED ~/.gemini/config/rules/r.md user-file",
+      "DROPPED AGENTS.md path-only"
+    ]
+  },
+  "home files give way first, the smallest last": {
+    "home": {
+      ".gemini/GEMINI.md": {
+        "fill": 9000
+      },
+      ".gemini/AGENTS.md": {
+        "fill": 8000
+      }
+    },
+    "files": {
+      "AGENTS.md": {
+        "fill": 23000
+      },
+      "GEMINI.md": {
+        "fill": 23000
+      },
+      "pkg/AGENTS.md": {
+        "fill": 23000
+      }
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED ~/.gemini/AGENTS.md user-file",
+      "LOADED GEMINI.md on-walk",
+      "LOADED pkg/AGENTS.md on-walk",
+      "DROPPED AGENTS.md path-only",
+      "DROPPED ~/.gemini/GEMINI.md path-only"
+    ]
+  },
+  "of equal home files the first goes": {
+    "home": {
+      ".gemini/GEMINI.md": {
+        "fill": 10000
+      },
+      ".gemini/AGENTS.md": {
+        "fill": 10000
+      },
+      ".gemini/config/AGENTS.md": {
+        "fill": 10000
+      }
+    },
+    "files": {
+      "AGENTS.md": {
+        "fill": 23000
+      },
+      "GEMINI.md": {
+        "fill": 23000
+      },
+      "pkg/AGENTS.md": {
+        "fill": 23000
+      }
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED ~/.gemini/config/AGENTS.md user-file",
+      "LOADED GEMINI.md on-walk",
+      "LOADED pkg/AGENTS.md on-walk",
+      "DROPPED AGENTS.md path-only",
+      "DROPPED ~/.gemini/AGENTS.md path-only",
+      "DROPPED ~/.gemini/GEMINI.md path-only"
+    ]
+  },
+  "a rule that links out of the repo never loads, and AGENTS.md does": {
+    "home": {
+      "o/x.md": "---\ntrigger: always_on\n---\nX\n",
+      "o/a.md": "A\n"
+    },
+    "files": {
+      "AGENTS.md": {
+        "link": "../home/o/a.md"
+      },
+      ".agents/rules/AGENTS.md": {
+        "link": "../../../home/o/a.md"
+      },
+      ".agents/rules/x.md": {
+        "link": "../../../home/o/x.md"
+      },
+      ".agents/rules/in.md": {
+        "link": "../../docs/in.md"
+      },
+      "docs/in.md": "---\ntrigger: always_on\n---\nIN\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED .agents/rules/in.md on-walk",
+      "DROPPED .agents/rules/AGENTS.md linked-outside",
+      "DROPPED .agents/rules/x.md linked-outside"
+    ]
+  },
+  "an import that links out of the repo stays text": {
+    "home": {
+      "o/x.md": "X\n"
+    },
+    "files": {
+      "AGENTS.md": "@[x](l.md) @[y](in.md)\n",
+      "l.md": {
+        "link": "../home/o/x.md"
+      },
+      "in.md": {
+        "link": "docs/y.md"
+      },
+      "docs/y.md": "Y\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED in.md imported",
+      "DROPPED l.md outside-repo"
+    ]
+  },
+  "imports in a linked file start from the folder of the link": {
+    "files": {
+      "AGENTS.md": {
+        "link": "docs/x.md"
+      },
+      "docs/x.md": "@[y](y.md)\n",
+      "docs/y.md": "DOCS\n",
+      "y.md": "ROOT\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED y.md imported"
     ]
   }
 }

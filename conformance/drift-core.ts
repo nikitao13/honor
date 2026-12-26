@@ -63,7 +63,7 @@ export function cursorBuild(url: string): { version: string; url: string } {
 }
 
 /** SHA-256 of the Linux package of each `agy` release honor was verified against, as listed on its GitHub release. */
-export const AGY_PACKAGES: Record<string, string> = { '1.6.3': '1896de6a1430d1d3d2441dacba76750fa1c525186acb7bdba4fd1a17d727417d' };
+export const AGY_PACKAGES: Record<string, string> = { '1.6.4': '67034c90fbd89a50bf474a1031c2aef8a4af9233ee9bab085a103636cd417ff0' };
 
 const AGY = 'https://github.com/google-antigravity/antigravity-cli/releases';
 export const agyLatest = `${AGY}/latest`;

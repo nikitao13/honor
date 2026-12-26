@@ -272,7 +272,7 @@ errors fail the check, warnings fail it with `--strict`, and info never does. a 
 | HN403 broken-symlink | error | an instruction file links to nothing, or git checked the link out as a text file |
 | HN404 local-shadow | warning | your own files change what the repo loads (only with `--scope all`) |
 | HN405 unreadable-file | error, warning | an instruction file cannot be read; a warning if it nests too deeply for `honor` to parse |
-| HN406 never-loaded | warning | a tool never loads a file, such as `packages/api/AGENTS.md` in Claude Code when the root has a `CLAUDE.md`, or a rule with `paths` that links out of the repo |
+| HN406 never-loaded | warning | a tool never loads a file, such as `packages/api/AGENTS.md` in Claude Code when the root has a `CLAUDE.md`, or a rule that links out of the repo (in Claude Code only one with `paths`, in Antigravity any) |
 
 files that are skipped by design, such as an `AGENTS.md` replaced by `AGENTS.override.md`, never fail the check. HN406 is the exception: `--strict` and `--fail-on-dropped` count it.
 
@@ -343,7 +343,7 @@ every behaviour is written down with its evidence, and the same test repos run t
 | OpenCode | 2.6.7 | the real program |
 | Grok Build app, formerly Cursor | 3.36.4 | the loader it ships |
 | Pi | 1.11.0 | the loader it ships |
-| Antigravity CLI (`agy`) | 1.6.3 | the real program |
+| Antigravity CLI (`agy`) | 1.6.4 | the real program |
 
 these comparisons ran on Windows. each pull request repeats them on the versions above, on Linux, and OpenCode on Windows too. a daily [workflow](.github/workflows/tool-drift.yml) also runs them on the newest release of each tool, and fails when a result changes or differs from `honor`.
 
@@ -369,7 +369,7 @@ the app builds its prompts on a server, so what can be checked is which files it
 
 `--tool antigravity` stands for the `agy` program and the Antigravity desktop app. every fixture ran through `agy`. the app has its own engine, which contains the same rule code, but **what the app sends was not compared**: its engine signs in with your account. treat the results as very likely for the app, and proven for `agy`.
 
-- **`trigger: glob`** is documented to load a rule when a matching file is used. `agy` 1.6.3 never did in our runs without its terminal interface, so `honor` warns about such rules.
+- **`trigger: glob`** is documented to load a rule when a matching file is used. `agy` 1.6.4 never did in our runs without its terminal interface, so `honor` warns about such rules.
 - **`rules.json`**, plugins and `personal_customization_dir` can add or leave out rules. `honor` does not read them yet.
 - **the Antigravity IDE, the Gemini app and Gemini CLI** are other programs and are not covered.
 

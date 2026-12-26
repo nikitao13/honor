@@ -139,7 +139,7 @@ function forPasted({ spec, launchDir }: Run, unit: ContextUnit): Finding[] {
   switch (code) {
     case 'missing': return [{ ...base, rule: 'HN201', loss: true, message: `${unit.path} does not exist, so the import stays text`, next: 'create the file or remove the import' }];
     case 'outside-repo': return [{
-      ...base, rule: 'HN201', loss: true, message: `${unit.path} is outside the repo, and ${spec.name} imports nothing from there`, next: 'move the file into the repo',
+      ...base, rule: 'HN201', loss: true, message: `${unit.path} ${unit.outsideRepo ? 'is' : 'links to a file'} outside the repo, and ${spec.name} imports nothing from there`, next: 'move the file into the repo',
     }];
     case 'gitignored': return [{
       ...base, rule: 'HN204', severity: 'info', message: `${unit.path} is left out by a .gitignore, so a fresh checkout does not have it`, next: 'commit the file if everyone needs it',

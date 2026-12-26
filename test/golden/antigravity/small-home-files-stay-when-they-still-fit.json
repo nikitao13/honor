@@ -2,7 +2,7 @@
   "tool": {
     "id": "antigravity",
     "name": "Antigravity",
-    "verifiedVersion": "1.6.3"
+    "verifiedVersion": "1.6.4"
   },
   "scenario": {
     "launchDir": "pkg",
@@ -11,13 +11,47 @@
   },
   "units": [
     {
+      "id": "user:GEMINI.md:~/.gemini/GEMINI.md",
+      "path": "~/.gemini/GEMINI.md",
+      "outsideRepo": true,
+      "scope": "user",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "user-file",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "user-file"
+        ]
+      },
+      "file": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 5,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
       "id": "GEMINI.md:GEMINI.md",
       "path": "GEMINI.md",
       "outsideRepo": false,
       "scope": "project",
       "status": "LOADED",
       "when": "start",
-      "order": 0,
+      "order": 1,
       "reason": {
         "code": "on-walk",
         "kind": "loaded",
@@ -51,7 +85,7 @@
       "scope": "project",
       "status": "LOADED",
       "when": "start",
-      "order": 1,
+      "order": 2,
       "reason": {
         "code": "on-walk",
         "kind": "loaded",
@@ -74,6 +108,47 @@
           "end": 23000,
           "startLine": 1,
           "endLine": 2411,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "user:config/rules/*:~/.gemini/config/rules/r.md",
+      "path": "~/.gemini/config/rules/r.md",
+      "outsideRepo": true,
+      "scope": "user",
+      "status": "LOADED",
+      "when": "start",
+      "order": 3,
+      "reason": {
+        "code": "user-file",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rules"
+        ]
+      },
+      "file": {
+        "bytes": 47,
+        "estTokens": 12
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 45,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "stripped"
+        },
+        {
+          "start": 45,
+          "end": 47,
+          "startLine": 5,
+          "endLine": 5,
           "fate": "loaded"
         }
       ]
@@ -115,82 +190,6 @@
           "fate": "cut"
         }
       ]
-    },
-    {
-      "id": "user:GEMINI.md:~/.gemini/GEMINI.md",
-      "path": "~/.gemini/GEMINI.md",
-      "outsideRepo": true,
-      "scope": "user",
-      "status": "DROPPED",
-      "when": null,
-      "order": null,
-      "reason": {
-        "code": "path-only",
-        "kind": "loss",
-        "params": {
-          "max": 20000,
-          "total": 23004,
-          "tokens": 2
-        },
-        "facts": [
-          "budget"
-        ]
-      },
-      "file": {
-        "bytes": 5,
-        "estTokens": 2
-      },
-      "loaded": {
-        "bytes": 0,
-        "estTokens": 0
-      },
-      "segments": [
-        {
-          "start": 0,
-          "end": 5,
-          "startLine": 1,
-          "endLine": 1,
-          "fate": "cut"
-        }
-      ]
-    },
-    {
-      "id": "user:config/rules/*:~/.gemini/config/rules/r.md",
-      "path": "~/.gemini/config/rules/r.md",
-      "outsideRepo": true,
-      "scope": "user",
-      "status": "DROPPED",
-      "when": null,
-      "order": null,
-      "reason": {
-        "code": "path-only",
-        "kind": "loss",
-        "params": {
-          "max": 20000,
-          "total": 23004,
-          "tokens": 1
-        },
-        "facts": [
-          "budget"
-        ]
-      },
-      "file": {
-        "bytes": 47,
-        "estTokens": 12
-      },
-      "loaded": {
-        "bytes": 0,
-        "estTokens": 0
-      },
-      "segments": [
-        {
-          "start": 0,
-          "end": 47,
-          "startLine": 1,
-          "endLine": 5,
-          "fate": "cut"
-        }
-      ]
     }
   ],
   "budgets": [
@@ -198,13 +197,13 @@
       "id": "rules",
       "unit": "tokens",
       "max": 20000,
-      "used": 15334
+      "used": 15337
     }
   ],
   "totals": {
     "always": {
-      "bytes": 46000,
-      "estTokens": 11500
+      "bytes": 46007,
+      "estTokens": 11503
     },
     "onRead": {
       "bytes": 0,
