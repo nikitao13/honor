@@ -38,7 +38,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
       with:
         node-version: ${{ inputs.node-version }}
     - name: Build honor
@@ -72,19 +72,23 @@ runs:
         GITHUB_STEP_SUMMARY= node "${{ github.action_path }}/dist/honor.mjs" "${args[@]}"
         code=$?
         set -e
-        if [ "$HONOR_FORMAT" = "github" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+        if [ "$HONOR_FORMAT" = "github" ]; then
           summary_args=(--root "$HONOR_ROOT" --scope "$HONOR_SCOPE" --color never --ascii)
           [ -n "$HONOR_CWD" ] && summary_args+=(--cwd "$HONOR_CWD")
           [ -n "$HONOR_TOOL" ] && summary_args+=(--tool "$HONOR_TOOL")
           [ "$HONOR_STRICT" = "true" ] && summary_args+=(--strict)
           [ "$HONOR_FAIL_ON_DROPPED" = "true" ] && summary_args+=(--fail-on-dropped)
-          {
-            echo "## honor"
-            echo ""
-            echo '```text'
-            node "${{ github.action_path }}/dist/honor.mjs" "${summary_args[@]}" || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          summary="$(node "${{ github.action_path }}/dist/honor.mjs" "${summary_args[@]}" || true)"
+          printf '%s\n' "$summary"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo "## honor"
+              echo ""
+              echo '```text'
+              printf '%s\n' "$summary"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
         fi
         echo "exit-code=$code" >> "$GITHUB_OUTPUT"
         exit "$code"
