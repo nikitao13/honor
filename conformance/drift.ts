@@ -2,27 +2,27 @@
  * Installs the version of a tool that honor was verified against and the latest release, runs the same
  * conformance suite on both and fails when a fixture differs from honor on the verified version or comes
  * out differently on the latest. Run it as
- * `node conformance/drift.ts <antigravity|claude|codex|cursor|opencode|pi> [--latest <version or tag> | --verified-only]`.
+ * `node conformance/drift.ts <antigravity|antigravity-app|claude|codex|cursor|opencode|pi> [--latest <version or tag> | --verified-only]`.
  *
  * The tools are installed from npm into scratch folders, and the Cursor app (now Grok Build) is unpacked there
- * from its Linux package, as is agy from its GitHub release; model calls go to a mock on this machine, so no account or key is needed. honor
+ * from its Linux package, as are agy from its GitHub release and the Antigravity app; model calls go to a mock on this machine, so no account or key is needed. honor
  * itself reads nothing but the fixtures it writes.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { specs } from '../src/specs/index.ts';
 import {
-  AGY_PACKAGES, agyLatest, agyPackage, agyVersion, buildVerifiedRecord, compareRuns, CURSOR_BUILDS, cursorBuild, cursorDeb, failing, mergeVerified, parseRun, settle,
-  type Run, type VerifiedFile,
+  AGY_PACKAGES, agyLatest, agyPackage, agyVersion, ANTIGRAVITY_APP, antigravityApp, antigravityFeed, buildVerifiedRecord, compareRuns, CURSOR_BUILDS, cursorBuild, cursorDeb, failing, mergeVerified, parseRun, settle,
+  type AppBuild, type Run, type VerifiedFile,
 } from './drift-core.ts';
 import { npm } from './npm.ts';
 
 /** What the suite needs to run one installed version. */
-type Installed = { args: string[]; env: Record<string, string> };
+type Installed = { args: string[]; env: Record<string, string>; offline?: true };
 
 interface Source {
   latest(wanted: string | undefined): Promise<string>;
@@ -94,8 +94,46 @@ function fromAgy(): Source {
   };
 }
 
+/** The desktop app, from the address its own updater uses. Only its engine is run, and only without a network. */
+function fromAntigravityApp(): Source {
+  const builds = new Map<string, AppBuild>([[ANTIGRAVITY_APP.version, ANTIGRAVITY_APP]]);
+  return {
+    latest: async (wanted) => {
+      if (wanted !== undefined) throw new Error('the app offers only its newest version; leave out --latest');
+      const build = antigravityApp(await (await fetch(antigravityFeed)).text());
+      if (build.version !== ANTIGRAVITY_APP.version) builds.set(build.version, build);
+      return build.version;
+    },
+    install: async (version) => {
+      if (process.platform !== 'linux') throw new Error('the engine of the app is only run on Linux, where it can be cut off from the network');
+      const { url, algorithm, sum } = builds.get(version)!;
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+      const bytes = Buffer.from(await response.arrayBuffer());
+      const actual = createHash(algorithm).update(bytes).digest(algorithm === 'sha256' ? 'hex' : 'base64');
+      if (actual !== sum) throw new Error(`${url} has the checksum ${actual}, not ${sum}`);
+      const folder = join(scratch, version);
+      mkdirSync(folder);
+      const image = join(folder, 'Antigravity.AppImage');
+      writeFileSync(image, bytes, { mode: 0o755 });
+      execFileSync(image, ['--appimage-extract'], { cwd: folder, stdio: ['ignore', 'ignore', 'inherit'] });
+      rmSync(image);
+      const bin = join(folder, 'squashfs-root/resources/bin');
+      const engine = readdirSync(bin).find((name) => name.startsWith('language_server'));
+      if (!engine) throw new Error(`no engine in ${bin}`);
+      return { args: ['--program', join(bin, engine)], env: { ANTIGRAVITY_APP_VERSION: version }, offline: true };
+    },
+  };
+}
+
+/** Runs a command as this user in a network of its own, which has nothing but this machine in it. */
+const OFFLINE = 'user=$1 group=$2; shift 2; ip link set lo up && exec setpriv --reuid "$user" --regid "$group" --clear-groups "$@"';
+const offline = (command: string[]): string[] =>
+  ['sudo', '--non-interactive', '--preserve-env', 'unshare', '--net', 'sh', '-c', OFFLINE, 'sh', String(process.getuid!()), String(process.getgid!()), ...command];
+
 const SOURCES: Record<string, Source> = {
   antigravity: fromAgy(),
+  'antigravity-app': fromAntigravityApp(),
   claude: fromNpm('@anthropic-ai/claude-code', 'claude'),
   codex: fromNpm('@openai/codex', 'codex'),
   cursor: fromCursor(),
@@ -113,8 +151,10 @@ if (!source || positionals.length !== 1 || (values['verified-only'] && values.la
   console.error(`usage: node conformance/drift.ts <${Object.keys(SOURCES).join('|')}> [--latest <version or tag> | --verified-only] [--out <verified.json>]`);
   process.exit(64);
 }
-const spec = specs.find((s) => s.id === id)!;
-const pinned = spec.verified.version;
+const isApp = id === 'antigravity-app';
+const spec = specs.find((s) => s.id === (isApp ? 'antigravity' : id))!;
+const name = isApp ? 'Antigravity app' : spec.name;
+const pinned = isApp ? ANTIGRAVITY_APP.version : spec.verified.version;
 
 // A version or an npm tag. Anything else could name a path outside the scratch folder or an option for npm.
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -130,14 +170,17 @@ mkdirSync(home);
 /** The full output of each run, kept to show why a fixture differs. */
 const outputs = new Map<Run, string>();
 
-function run(version: string, { args, env }: Installed): Run {
-  const done = spawnSync(process.execPath, [`conformance/${id}.ts`, ...args], {
+function run(version: string, { args, env, offline: cutOff }: Installed): Run {
+  const own = [process.execPath, `conformance/${id}.ts`, ...args];
+  const [command, ...rest] = cutOff ? offline(own) : own;
+  const done = spawnSync(command!, rest, {
     encoding: 'utf8', maxBuffer: 1 << 26, env: { ...process.env, ...env },
   });
+  if (done.error) throw done.error;
   process.stderr.write(done.stderr);
   const run = parseRun(done.stdout);
   outputs.set(run, done.stdout);
-  console.log(`${spec.name} ${version}: reports ${run.version}; ${count(run)} same of ${run.results.size}`);
+  console.log(`${name} ${version}: reports ${run.version}; ${count(run)} same of ${run.results.size}`);
   return run;
 }
 
@@ -176,25 +219,25 @@ try {
   if (values.out !== undefined) {
     let existing: VerifiedFile | null = null;
     try { existing = JSON.parse(readFileSync(values.out, 'utf8')) as VerifiedFile; } catch { /* new file */ }
-    const record = buildVerifiedRecord({ tool: id, name: spec.name, verifiedVersion: pinned, checkedVersion: latest, date: new Date().toISOString().slice(0, 10), os: process.platform, before, after, drift });
+    const record = buildVerifiedRecord({ tool: id, name, verifiedVersion: pinned, checkedVersion: latest, date: new Date().toISOString().slice(0, 10), os: process.platform, before, after, drift });
     writeFileSync(values.out, `${JSON.stringify(mergeVerified(existing, record), null, 2)}\n`);
   }
 
-  note(`### ${spec.name}: verified ${pinned}, checked ${latest}`);
+  note(`### ${name}: verified ${pinned}, checked ${latest}`);
   if (unmatched.length > 0) {
-    for (const name of unmatched.slice(0, 10)) console.log(`::error title=honor differs from ${spec.name} ${pinned}::${name}`);
-    if (unmatched.length > 10) console.log(`::error title=honor differs from ${spec.name} ${pinned}::${unmatched.length - 10} more fixtures differ; see the job summary`);
-    note(`**honor differs from ${spec.name} ${pinned}, the verified version, on ${unmatched.length} fixture(s):**`);
+    for (const name of unmatched.slice(0, 10)) console.log(`::error title=honor differs from ${name} ${pinned}::${name}`);
+    if (unmatched.length > 10) console.log(`::error title=honor differs from ${name} ${pinned}::${unmatched.length - 10} more fixtures differ; see the job summary`);
+    note(`**honor differs from ${name} ${pinned}, the verified version, on ${unmatched.length} fixture(s):**`);
     for (const name of unmatched) note(`- ${name}`);
-    note(`Correct \`src/specs/${id}.ts\`, then run \`npm run conformance:${id}\`.`);
+    note(`Correct \`src/specs/${spec.id}.ts\`, then run \`npm run conformance:${id}\`.`);
     process.exitCode = 1;
   }
   if (drift.changed.length > 0) {
-    for (const c of drift.changed.slice(0, 10)) console.log(`::error title=${spec.name} ${latest} loads files differently::${c.name}: ${c.was} on ${pinned}, ${c.now} on ${latest}`);
-    if (drift.changed.length > 10) console.log(`::error title=${spec.name} ${latest} loads files differently::${drift.changed.length - 10} more fixtures changed; see the job summary`);
-    note(`**${spec.name} ${latest} behaves differently from ${pinned} on ${drift.changed.length} fixture(s):**`);
+    for (const c of drift.changed.slice(0, 10)) console.log(`::error title=${name} ${latest} loads files differently::${c.name}: ${c.was} on ${pinned}, ${c.now} on ${latest}`);
+    if (drift.changed.length > 10) console.log(`::error title=${name} ${latest} loads files differently::${drift.changed.length - 10} more fixtures changed; see the job summary`);
+    note(`**${name} ${latest} behaves differently from ${pinned} on ${drift.changed.length} fixture(s):**`);
     for (const c of drift.changed) note(`- ${c.name}: ${c.was} on ${pinned}, ${c.now} on ${latest}`);
-    note(`Compare the real tool's changelog, update \`src/specs/${id}.ts\` and the README table, then run \`npm run conformance:${id}\` on the system the README names.`);
+    note(`Compare the real tool's changelog, update \`src/specs/${spec.id}.ts\` and the README table, then run \`npm run conformance:${id}\` on the system the README names.`);
     process.exitCode = 1;
   } else if (latest !== pinned) {
     note(`Same result on ${latest} as on ${pinned}.${unmatched.length === 0 ? ' When convenient, move `verified` forward.' : ''}`);
@@ -202,7 +245,7 @@ try {
     note(values['verified-only'] ? `honor matches ${pinned}.` : `No newer release; honor matches ${pinned}.`);
   }
 } catch (error) {
-  console.log(`::error title=${spec.name} drift check could not run::${String((error as Error).message).split('\n')[0]}`);
+  console.log(`::error title=${name} drift check could not run::${String((error as Error).message).split('\n')[0]}`);
   console.error(error);
   process.exitCode = 2;
 } finally {
