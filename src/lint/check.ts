@@ -2,6 +2,7 @@ import { cachedFs } from '../core/cached-fs.ts';
 import { compile, emptyTrace } from '../core/compile.ts';
 import { type FileIndex, gitignored, indexFiles, share } from '../core/file-index.ts';
 import { basename, byCodeUnit, join, relative } from '../core/paths.ts';
+import { sameRepoWorktrees } from '../core/trust.ts';
 import type { Environment, Scenario, ToolSpec } from '../core/types.ts';
 import { diagnose } from './engine.ts';
 import { imports } from './imports.ts';
@@ -34,7 +35,10 @@ export function check(given: Environment, specs: ToolSpec[], options: { root: st
   const everything = scope === 'all' || (only !== undefined && left.folder(only));
   const skip = everything ? () => false : left.folder;
   const visible = (path: string): boolean => !ignored.some((dir) => `/${path}/`.includes(`/${dir}/`));
-  const all = indexFiles(env.fs, root, skip);
+  const linked = sameRepoWorktrees(env, root);
+  // One that the check was asked to start in, or in a folder of, is searched.
+  const worktree = (path: string): boolean => !(only !== undefined && `${only}/`.startsWith(`${path}/`)) && linked(join(root, path));
+  const all = indexFiles(env.fs, root, skip, worktree);
   const index: FileIndex = { ...all, dirs: all.dirs.filter(visible), files: all.files.filter(visible), brokenLinks: all.brokenLinks.filter(visible) };
 
   const shared = share(all, everything ? undefined : left.file);

@@ -11,7 +11,7 @@ import { patternTest } from './match.ts';
 import { ancestors, basename, byCodeUnit, join, parent, relative } from './paths.ts';
 import { startPlacing } from './placing.ts';
 import { spelled } from './spelling.ts';
-import { findCheckout } from './trust.ts';
+import { findCheckout, sameRepoWorktrees } from './trust.ts';
 import type { CompiledContext, ContextUnit, Environment, FactId, Limit, ReasonCode, Scenario, Scope, Size, Slot, ToolSpec, Trace } from './types.ts';
 import type { Arrival, Found, Params, Picked, Waiting, Work } from './work.ts';
 
@@ -40,6 +40,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     return relative(root, path);
   };
   const checkout = findCheckout(env, launchDir);
+  const isWorktree = sameRepoWorktrees(env, root);
   const config = loadConfig(env, spec, scenario, configDir, checkout, display, trace);
   const { notes } = config; // shared: reading a setting later can add a note
   if (all && !configDir) notes.push(`No home directory is known, so user files for ${spec.name} were not checked.`);
@@ -308,7 +309,13 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
     return start === null ? [] : ancestors(start).filter((dir) => within(root, dir) && !walk.includes(dir));
   }
 
-  /** Only directories that hold a candidate. Links to directories are not followed. */
+  function noteWorktrees(dirs: string[]): void {
+    if (dirs.length === 0) return;
+    const named = dirs.map((dir) => relative(root, dir)).sort(byCodeUnit).join(', ');
+    notes.push(`Linked git worktrees were not searched: ${named}. Run honor inside one, or pass it as --cwd.`);
+  }
+
+  /** Only directories that hold a candidate. Links to directories and linked worktrees are not followed. */
   function directoriesBelow(top: string): string[] {
     const firsts = slots.filter((slot) => !slot.rootOnly).flatMap((slot) => (slot.folder ? [slot.folder.path] : namesOf(slot))).map((path) => path.split('/')[0]!.toLowerCase());
     const wanted = new Set(firsts);
@@ -319,15 +326,26 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
       const start = relative(root, top);
       const leftOut = [...skipped].map((path) => relative(root, path));
       const below = (dir: string, of: string): boolean => of === '' || dir === of || dir.startsWith(`${of}/`);
-      const inside = (dir: string): boolean => (dir === '.' ? start === '' : below(dir, start) && !leftOut.some((path) => below(dir, path)));
+      const reached = (dir: string): boolean => (dir === '.' ? start === '' : below(dir, start) && !leftOut.some((path) => below(dir, path)));
+      // The index may have walked into worktrees, or left them out already.
+      const found = (index.holders.get('.git') ?? []).filter((dir) => dir !== '.' && reached(dir) && isWorktree(join(root, dir)));
+      const worktrees = [...new Set([...found, ...index.worktrees.filter(reached)])].filter((dir) => dir !== start);
+      const outermost = worktrees.filter((dir) => !worktrees.some((other) => other !== dir && below(dir, other)));
+      noteWorktrees(outermost.map((dir) => join(root, dir)));
+      const inside = (dir: string): boolean => reached(dir) && !outermost.some((path) => below(dir, path));
       const absolute = (dirs: string[]): string[] => dirs.filter(inside).map((dir) => join(root, dir));
       for (const dir of absolute(index.unlisted)) list(dir); // adds the note
       return [...new Set(absolute([...wanted].flatMap((name) => index.holders.get(name) ?? [])))].filter((dir) => dir !== top);
     }
     const out: string[] = [];
+    const worktrees: string[] = [];
     const pending = [top];
     for (let dir = pending.pop(); dir !== undefined; dir = pending.pop()) {
       const entries = list(dir);
+      if (dir !== top && entries.some((e) => e.name === '.git' && e.kind !== 'dir') && isWorktree(dir)) {
+        worktrees.push(dir);
+        continue;
+      }
       if (dir !== top && entries.some((e) => wanted.has(e.name.toLowerCase()))) out.push(dir);
       for (const entry of entries) {
         if (entry.kind !== 'dir' || SKIP_DIRS.has(entry.name)) continue;
@@ -335,6 +353,7 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
         if (!skipped.has(path)) pending.push(path);
       }
     }
+    noteWorktrees(worktrees);
     return out;
   }
 
