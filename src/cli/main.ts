@@ -288,7 +288,18 @@ function findScenario(io: Io, given: { root?: string; cwd?: string; scope?: stri
 
   const cwd = given.cwd === undefined ? undefined : directory(given.cwd);
   const from = cwd ?? directory('.');
-  const root = given.root === undefined ? (ancestors(from).find((dir) => io.fs.stat(join(dir, '.git')) !== null) ?? from) : directory(given.root);
+  const gitRoot = given.root === undefined ? ancestors(from).find((dir) => io.fs.stat(join(dir, '.git')) !== null) : undefined;
+  const root = given.root === undefined ? (gitRoot ?? from) : directory(given.root);
+  if (given.root === undefined && gitRoot === undefined) {
+    const sameDir = (a: string, b: string) => (io.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
+    const homeDir = io.home ? (() => { try { return io.fs.realpath(slash(io.home)); } catch { return slash(io.home); } })() : null;
+    if (homeDir !== null && sameDir(root, homeDir)) {
+      throw usage('refusing to scan your home directory without a .git folder; run honor inside a project or pass --root <dir>');
+    }
+    if (parent(root) === null) {
+      throw usage('refusing to scan the filesystem root without a .git folder; run honor inside a project or pass --root <dir>');
+    }
+  }
   const launchDir = cwd ?? root;
   if (isOutside(relative(root, launchDir))) throw usage('--cwd must be inside the repo root');
 
