@@ -27,6 +27,8 @@ export type Loaded = { path: string; text: string; unit: ContextUnit };
 
 export interface Tool {
   spec: ToolSpec;
+  /** For a second program that reads files by the same spec: its name and the version honor was compared with. */
+  other?: { name: string; verified: string };
   /** The installed program, which `--program` replaces. Null when the tool is not run as a program. */
   installed: string | null;
   version(program: string): Promise<string>;
@@ -86,7 +88,8 @@ async function check(tool: Tool, program: string, c: Case): Promise<string | nul
 export async function conform(tool: Tool): Promise<void> {
   const { program, only: wanted } = options(process.argv.slice(2), tool.installed);
   const cases = casesFor[tool.spec.id]!.filter(([name]) => wanted.length === 0 || wanted.some((w) => name.includes(w)));
-  console.log(`${tool.spec.name} ${await tool.version(program)}; spec verified against ${tool.spec.verified.version}`);
+  const { name, verified } = tool.other ?? { name: tool.spec.name, verified: tool.spec.verified.version };
+  console.log(`${name} ${await tool.version(program)}; spec verified against ${verified}`);
   if (program !== (tool.installed ?? '')) console.log(`program: ${program}`);
   const queue = [...cases];
   const lines = new Map<string, string>();

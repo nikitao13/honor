@@ -76,6 +76,28 @@ export function agyVersion(url: string): string {
   return version;
 }
 
+const APP = 'https://storage.googleapis.com/antigravity-public/antigravity-hub';
+
+export interface AppBuild { version: string; url: string; algorithm: 'sha256' | 'sha512'; sum: string }
+
+/** The build of the Antigravity desktop app that honor was compared with. `agy` has versions of its own. */
+export const ANTIGRAVITY_APP: AppBuild = {
+  version: '2.43.1', url: `${APP}/2.43.1-4643048328658944/linux-x64/Antigravity.AppImage`,
+  algorithm: 'sha256', sum: '333392e102840b9956d0264de0c2c1ccb9c2a37f3033d36e00c5dc45d40e67e1',
+};
+
+/** Where the app itself looks for updates. */
+export const antigravityFeed = 'https://antigravity-hub-auto-updater-974169037036.us-central1.run.app/manifest/latest-x64-linux.yml';
+
+/** Reads the newest build of the app from its update feed. */
+export function antigravityApp(feed: string): AppBuild {
+  const field = (name: string): string => new RegExp(`^[ -]*${name}: (\\S+)$`, 'm').exec(feed)?.[1] ?? '';
+  const [version, url, sum] = [field('version'), field('url'), field('sha512')];
+  const build = /^\d+\.\d+\.\d+$/.test(version) && url.startsWith(`${APP}/${version}-`) && /^\d+\/linux-x64\/Antigravity\.AppImage$/.test(url.slice(APP.length + version.length + 2));
+  if (!build || !/^[A-Za-z0-9+/]{86}==$/.test(sum)) throw new Error(`not a build of the Antigravity app: ${JSON.stringify(feed.slice(0, 300))}`);
+  return { version, url, algorithm: 'sha512', sum };
+}
+
 export interface Drift {
   /** Fixtures whose outcome changed from the pinned version to the other one. */
   changed: { name: string; was: Status | 'missing'; now: Status | 'missing' }[];

@@ -33,8 +33,8 @@ const rules = (path: string): Slot => ({
 const rulesFolder = (path: string): Slot[] => [...NAMES.map((name) => ({ ...plain(`${path}/${name}`, 'rules-names'), claimsFirst: true as const, insideRepo: 'rules-inside' })), rules(path)];
 
 /**
- * Covers the `agy` program and the Antigravity desktop app. Facts marked `observed` come from `agy`, run on a mock model
- * (conformance/antigravity.ts). The app has an engine of its own with the same rule code in it, but what it sends was not compared.
+ * Covers the `agy` program and the Antigravity desktop app, which has an engine of its own. Facts marked `observed` were seen
+ * in what both send to a mock model (conformance/antigravity.ts and antigravity-app.ts). Where they differ, this describes `agy`.
  */
 export const antigravity: ToolSpec = {
   id: 'antigravity',
@@ -82,7 +82,7 @@ export const antigravity: ToolSpec = {
     glob: {
       claim: `A rule with trigger: glob never loaded, not even after a matching file was read or edited, although ${DOCS} says that it does.`,
       evidence: 'observed',
-      ref: 'agy 1.6.3 in print mode on Windows, 2026-12-26: read, write, edit and @-mention of a matching file. Read and @-mention again with 1.6.4',
+      ref: 'agy 1.6.3 in print mode on Windows, 2026-12-26: read, write, edit and @-mention of a matching file. Read and @-mention again with 1.6.4. Read with the desktop app 2.43.1 on Linux',
     },
     order: {
       claim: 'Files are sorted by the depth of their absolute path, then by the path.',
@@ -109,7 +109,8 @@ export const antigravity: ToolSpec = {
     budget: {
       claim:
         'All files together get 20,000 tokens of three bytes each. Project files get their share first, then those from the home folder, '
-        + 'each time the smallest first. A file that does not fit is replaced by its path.',
+        + 'each time the smallest first. A file that does not fit is replaced by its path. The desktop app 2.43.1 instead gives up all files from the '
+        + 'home folder when the project files alone are over the limit.',
       evidence: 'observed',
       ref: 'over the shared budget the largest file is only named; small home files stay when they still fit',
     },
@@ -144,7 +145,7 @@ export const antigravity: ToolSpec = {
   limits: [],
   configFiles: [],
   notInspectable: [
-    'the desktop app itself: honor was compared with the agy program, and the app has an engine of its own with the same rule code',
+    'how the desktop app differs over the shared limit: app 2.43.1 then drops files from the home folder that agy 1.6.4 still loads',
     'rules.json files, which can leave out rules or add others, and personal_customization_dir in .gemini/config.json',
     'rules that plugins bring, and folders added with --add-dir',
   ],

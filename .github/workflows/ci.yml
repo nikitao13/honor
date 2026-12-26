@@ -54,7 +54,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        tool: [claude, codex, cursor, opencode, pi, antigravity]
+        tool: [claude, codex, cursor, opencode, pi, antigravity, antigravity-app]
         include:
           - os: windows-latest
             tool: opencode

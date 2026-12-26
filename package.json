@@ -48,6 +48,7 @@
     "check:package": "node scripts/check-package.mjs",
     "check:hook": "node scripts/check-hook.mjs",
     "conformance:antigravity": "node conformance/antigravity.ts",
+    "conformance:antigravity-app": "node conformance/drift.ts antigravity-app --verified-only",
     "conformance:claude": "node conformance/claude.ts",
     "conformance:codex": "node conformance/codex.ts",
     "conformance:cursor": "node conformance/cursor.ts",
