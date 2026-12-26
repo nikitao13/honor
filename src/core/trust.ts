@@ -58,6 +58,31 @@ function worktreeMain(env: Environment, root: string): string | null {
   }
 }
 
+/**
+ * Tells whether a folder below `root` is a linked worktree of the repo that `root` belongs to. It is another checkout of
+ * the same files, so a scan of the whole repo leaves it out.
+ */
+export function sameRepoWorktrees(env: Environment, root: string): (dir: string) => boolean {
+  const real = (path: string): string | null => {
+    try {
+      return env.fs.realpath(path);
+    } catch {
+      return null;
+    }
+  };
+  let own: string | null | undefined;
+  return (dir) => {
+    if (env.fs.stat(join(dir, '.git')) !== 'file') return false;
+    const main = worktreeMain(env, dir);
+    if (main === null) return false;
+    if (own === undefined) {
+      const trusted = findCheckout(env, root)?.trustRoot;
+      own = trusted ? real(trusted) : null;
+    }
+    return own !== null && real(main) === own;
+  };
+}
+
 /** Spellings of a directory a config file may use as its key, resolved path first. */
 export function trustKeys(env: Environment, dir: string): string[] {
   const spell = (path: string) => (env.platform === 'win32' ? path.replaceAll('/', '\\').toLowerCase() : path);

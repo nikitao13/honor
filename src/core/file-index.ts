@@ -15,6 +15,8 @@ export interface FileIndex {
   holders: ReadonlyMap<string, string[]>;
   /** Folders whose content could not be listed. */
   unlisted: string[];
+  /** Linked worktrees of the repo, which were not walked. */
+  worktrees: string[];
 }
 
 /** What many compiles of one repo can share, so that they do not walk it again. The disk must not change in between. */
@@ -69,10 +71,15 @@ export function gitignored(fs: ReadOnlyFs, root: string): { folder: (dir: string
   return { folder: (dir) => inside(dir) && ignored(dir, '/'), file: (path) => inside(path) && ignored(path, '') };
 }
 
-/** One walk of the repo. Linked directories are not followed, and neither are folders that `skip` rules out. */
-export function indexFiles(fs: ReadOnlyFs, root: string, skip: (path: string) => boolean = () => false): FileIndex {
+/** One walk of the repo. Linked directories are not followed, and neither are linked worktrees or folders that `skip` rules out. */
+export function indexFiles(
+  fs: ReadOnlyFs,
+  root: string,
+  skip: (path: string) => boolean = () => false,
+  worktree: (path: string) => boolean = () => false,
+): FileIndex {
   const holders = new Map<string, string[]>();
-  const index: FileIndex = { dirs: [], files: [], brokenLinks: [], holders, unlisted: [] };
+  const index: FileIndex = { dirs: [], files: [], brokenLinks: [], holders, unlisted: [], worktrees: [] };
   const pending = [''];
   for (let dir = pending.pop(); dir !== undefined; dir = pending.pop()) {
     index.dirs.push(dir || '.');
@@ -90,7 +97,9 @@ export function indexFiles(fs: ReadOnlyFs, root: string, skip: (path: string) =>
       if (!holding) holders.set(lower, [dir || '.']);
       else if (holding.at(-1) !== (dir || '.')) holding.push(dir || '.');
       if (kind === 'dir') {
-        if (!SKIP_DIRS.has(name) && !skip(path)) pending.push(path);
+        if (SKIP_DIRS.has(name)) continue;
+        if (worktree(path)) index.worktrees.push(path);
+        else if (!skip(path)) pending.push(path);
       } else if (kind === 'file') {
         index.files.push(path);
       } else if (kind === 'link') {
@@ -100,6 +109,6 @@ export function indexFiles(fs: ReadOnlyFs, root: string, skip: (path: string) =>
       }
     }
   }
-  for (const list of [index.dirs, index.files, index.brokenLinks]) list.sort(byCodeUnit);
+  for (const list of [index.dirs, index.files, index.brokenLinks, index.worktrees]) list.sort(byCodeUnit);
   return index;
 }

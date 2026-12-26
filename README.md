@@ -339,7 +339,7 @@ The app builds its prompts on a server, so what can be checked is which files it
 
 Claude Desktop and the ChatGPT desktop app run the same programs, so the results apply to them too.
 
-- **Worktrees:** run `honor` inside the worktree, or pass it as `--cwd`.
+- **Worktrees:** a scan of the whole repo leaves out its linked worktrees, which are other checkouts of the same files. `--check`, `--list` and `--find` name the ones they skipped. A tool can still read their files when it works in them: run `honor` inside the worktree, or pass it as `--cwd`.
 - **Cloud, SSH and WSL sessions:** run `honor` on that machine. It has other files and another home folder.
 - **Config folder:** an app may not see `CLAUDE_CONFIG_DIR` or `CODEX_HOME` when only a terminal sets it. `honor` prints a note when either is in use.
 - **Versions:** the app and the terminal program update separately and can differ.
