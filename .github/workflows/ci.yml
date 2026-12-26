@@ -36,6 +36,17 @@ jobs:
       - run: npm run check:hook
       - run: npm run bench
 
+  honor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./
+        with:
+          strict: 'true'
+
   # Each suite on the version honor was verified against. No model is called and no secrets are used.
   # OpenCode runs on Windows too, where it matches `instructions` globs without regard to case.
   conformance:
