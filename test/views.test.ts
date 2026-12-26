@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { type Io, main } from '../src/cli/main.ts';
+import { displayPath, formatPath, groupByDir, middleTruncate } from '../src/views/style.ts';
 import { wrap } from '../src/views/wrap.ts';
 import { type Case, inMemory } from './harness.ts';
 
@@ -14,7 +15,57 @@ function run(argv: string[], extra: Partial<Io> = {}, c: Case['files'] = files) 
 }
 const commands = [['--list'], ['--diff', 'claude,codex'], ['--find', 'line 1'], [], ['--budget'], ['--help']];
 const plain = (text: string): string => text.replace(/\u001b\[\d+m/g, '');
-const words = (text: string): string[] => plain(text).split(/\s+/).filter(Boolean);
+
+describe('terminal formatting patterns', () => {
+  test('dim directory, bold filename', () => {
+    const styled = formatPath('src/config/settings.json', { ascii: false, colour: true });
+    expect(styled).toBe('\u001b[90msrc/config/\u001b[0m\u001b[1msettings.json\u001b[0m');
+    expect(plain(styled)).toBe('src/config/settings.json');
+    expect(formatPath('AGENTS.md', { ascii: false, colour: true })).toBe('\u001b[1mAGENTS.md\u001b[0m');
+    expect(formatPath('src/config/settings.json', { ascii: false, colour: true }, { line: 12 }))
+      .toBe('\u001b[90msrc/config/\u001b[0m\u001b[1msettings.json\u001b[0m\u001b[36m:12\u001b[0m');
+  });
+
+  test('relative paths from cwd', () => {
+    expect(displayPath('packages/api/AGENTS.md', { cwd: '/w/repo/packages/api', root: '/w/repo' })).toBe('AGENTS.md');
+    expect(displayPath('AGENTS.md', { cwd: '/w/repo/packages/api', root: '/w/repo' })).toBe('../../AGENTS.md');
+    expect(displayPath('/w/other/file.md', { cwd: '/w/repo', root: '/w/repo' })).toBe('../other/file.md');
+    expect(displayPath('~/.claude/CLAUDE.md', { cwd: '/w/repo/packages/api', root: '/w/repo' })).toBe('~/.claude/CLAUDE.md');
+  });
+
+  test('middle-truncates directory path while keeping filename intact', () => {
+    expect(middleTruncate('packages/services/billing/config.json', 25)).toBe('packages/…/config.json');
+    expect(middleTruncate('packages/services/billing/config.json', 34)).toBe('packages/…/billing/config.json');
+    expect(middleTruncate('packages/services/billing/config.json', 25, true)).toBe('packages/.../config.json');
+    expect(middleTruncate('very-long-directory/config.json', 16)).toBe('…/config.json');
+    expect(middleTruncate('AGENTS.md', 20)).toBe('AGENTS.md');
+    expect(middleTruncate('a-very-long-filename.md', 12).length).toBeLessThanOrEqual(12);
+  });
+
+  test('groups 2+ files sharing a directory while keeping singletons inline', () => {
+    const groups = groupByDir(
+      ['AGENTS.md', '.claude/rules/api.md', 'packages/api/AGENTS.md', '.claude/rules/style.md'],
+      (p) => p,
+    );
+    expect(groups).toEqual([
+      { dir: null, items: ['AGENTS.md'] },
+      { dir: '.claude/rules', items: ['.claude/rules/api.md', '.claude/rules/style.md'] },
+      { dir: null, items: ['packages/api/AGENTS.md'] },
+    ]);
+  });
+
+  test('--list groups multiple files in the same directory without repeating the prefix', () => {
+    const { out } = run(['--list', '--tool', 'claude', '--scope', 'repo'], {}, {
+      'AGENTS.md': 'root\n',
+      '.claude/rules/api.md': 'api\n',
+      '.claude/rules/style.md': 'style\n',
+    });
+    expect(out).toContain('.claude/rules/');
+    expect(out).toContain('✓ api.md');
+    expect(out).toContain('✓ style.md');
+    expect(out.match(/\.claude\/rules\//g)).toHaveLength(1);
+  });
+});
 
 describe('budget', () => {
   test('json', () => {
@@ -25,7 +76,7 @@ describe('budget', () => {
     });
   });
   test('an empty repo', () => {
-    expect(run(['--budget'], {}, {}).out).toMatch(/codex +0 B +~0 +0 B +~0 +loads nothing +0% of cap/);
+    expect(run(['--budget'], {}, {}).out).toMatch(/○ codex +0 B +~0 +0 B +~0 +loads nothing +0% of cap/);
   });
 });
 
@@ -38,25 +89,28 @@ describe('diff', () => {
   });
   test('one file under two names is one row', () => {
     const { out } = run(['--diff', 'claude,opencode'], {}, { 'AGENTS.md': 'A\n' });
-    expect(out).toMatch(/AGENTS\.md +● LOADED +● LOADED/);
+    expect(out).toMatch(/✓ AGENTS\.md  loaded in both/);
     expect(out).toContain('Loaded by both: 1 file.');
   });
 });
 
 describe('narrow terminals', () => {
-  test.each(commands)('nothing is lost at 60 columns: %s %s %s', (...argv) => {
+  test.each(commands)('fits 60 columns and preserves filenames: %s %s %s', (...argv) => {
     const args = argv.filter((a) => a !== undefined);
-    const wide = run(args).out;
     const { out } = run(args, { tty: true, columns: 60 });
-    // The check swaps its table for a list when the table does not fit, so there only the names have to stay.
-    if (args.length > 0) expect(words(out)).toEqual(words(wide));
-    else for (const name of words(wide).filter((w) => /\.md|^(Claude|Codex|Grok|app|OpenCode|Pi)$/.test(w))) expect(out).toContain(name);
-    for (const line of plain(out).split('\n')) {
+    const text = plain(out);
+    if (args[0] !== '--help') expect(text).toContain('AGENTS.md');
+    for (const line of text.split('\n')) {
       const oneWord = line.trim().split(/ +/).length <= 1;
       expect(line.length <= 60 || oneWord, line).toBe(true);
     }
   });
-  test('piped output is never wrapped', () => {
+  test('middle-truncates deep paths in narrow TTY instead of overflowing', () => {
+    const deep: Case['files'] = { 'packages/services/billing/internal/config/AGENTS.md': 'A\n' };
+    const { out } = run(['--list', '--tool', 'codex', '--scope', 'repo'], { tty: true, columns: 60 }, deep);
+    expect(plain(out)).toContain('packages/…/config/AGENTS.md');
+  });
+  test('piped output is never wrapped or truncated', () => {
     for (const argv of commands) expect(run(argv, { columns: 60 }).out).toBe(run(argv).out);
   });
   test('json is never wrapped', () => {

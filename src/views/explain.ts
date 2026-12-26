@@ -1,5 +1,5 @@
 import { RULES } from '../lint/types.ts';
-import { paint, type Style } from './style.ts';
+import { frameEnd, frameTop, paint, rail, section, type Style, subSection, type Tone } from './style.ts';
 
 interface Note { why: string; fix: string }
 
@@ -49,13 +49,19 @@ export function explainRule(id: string, style: Style): string | null {
   const data = explainData(id);
   if (!data) return null;
   const snippet = `{ "rule": "${data.rule}", "path": "path/to/file", "reason": "why this is intentional" }`;
+  const sevTone: Tone = data.severity === 'error' ? 'bad' : data.severity === 'warning' ? 'warn' : 'info';
   return `${[
-    paint(style, 'bold', `${data.rule} ${data.name}`) + `   default severity: ${data.severity}`,
-    '',
-    `Why: ${data.why}`,
-    `Fix: ${data.fix}`,
-    '',
-    'To accept it, add this under "ignore" in .honorrc.json:',
-    `  ${snippet}`,
+    frameTop(style, `${data.rule} ${data.name}`, `default severity: ${data.severity}`),
+    rail(style),
+    section(style, 'Why', undefined, sevTone),
+    rail(style, data.why),
+    rail(style),
+    section(style, 'Fix', undefined, 'good'),
+    rail(style, data.fix),
+    rail(style),
+    subSection(style, 'To accept it, add this under "ignore" in .honorrc.json'),
+    rail(style, paint(style, 'bold', snippet)),
+    rail(style),
+    frameEnd(style, 'honor --help for all commands'),
   ].join('\n')}\n`;
 }

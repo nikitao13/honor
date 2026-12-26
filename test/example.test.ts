@@ -41,16 +41,17 @@ describe('the documented example', () => {
     const { code, out } = show('--budget');
     expect(code).toBe(0);
     expect(out).toMatchInlineSnapshot(`
-      "repo   started at: ./   scope: all
-
-                    ALWAYS              CONDITIONAL        LARGEST ALWAYS-ON FILE
-        claude      10,564 B  ~2,641    1,500 B    ~375    docs/conventions.md   6,400 B
-        codex       28,900 B  ~7,225    5,200 B  ~1,300    AGENTS.md            28,900 B  88% of cap
-        cursor      31,860 B  ~7,965    6,700 B  ~1,675    AGENTS.md            28,900 B
-        opencode    30,104 B  ~7,526    6,700 B  ~1,675    AGENTS.md            28,900 B
-        pi          28,900 B  ~7,225    6,700 B  ~1,675    AGENTS.md            28,900 B
-
-      ~ marks tokens: bytes / 4, an estimate. Bytes are exact.
+      "┌  repo  started at: ./ · scope: all
+      │
+      │              ALWAYS            CONDITIONAL      LARGEST
+      │  ──────────────────────────────────────────────────────────────────
+      │  ✓ claude    10,564 B  ~2,641  1,500 B    ~375  docs/conventions.md  6,400 B
+      │  ▲ codex     28,900 B  ~7,225  5,200 B  ~1,300  AGENTS.md  28,900 B · 88% of cap
+      │  ✓ cursor    31,860 B  ~7,965  6,700 B  ~1,675  AGENTS.md  28,900 B
+      │  ✓ opencode  30,104 B  ~7,526  6,700 B  ~1,675  AGENTS.md  28,900 B
+      │  ✓ pi        28,900 B  ~7,225  6,700 B  ~1,675  AGENTS.md  28,900 B
+      │
+      └  ~ marks tokens: bytes / 4, an estimate. Bytes are exact.
       "
     `);
   });
@@ -59,17 +60,18 @@ describe('the documented example', () => {
     const { code, out } = show('--diff', 'claude,codex', '--scope', 'repo');
     expect(code).toBe(0);
     expect(out).toMatchInlineSnapshot(`
-      "repo   started at: ./   target: none   scope: repo
-
-                                          CLAUDE CODE    CODEX
-        CLAUDE.md                         ● LOADED       - not read
-        docs/conventions.md               ● LOADED       - not read
-        src/db/CLAUDE.md                  ◐ CONDITIONAL  - not read
-        AGENTS.md                         ✖ DROPPED      ● LOADED
-        docs/missing.md                   ✖ DROPPED      - not read
-        services/billing/AGENTS.md        ✖ DROPPED      ◐ CONDITIONAL
-
-      Loaded by both: 0 files.
+      "┌  repo  Claude vs Codex · started at: ./ · target: none · scope: repo
+      │
+      ◆  Differs  6
+      │  ○ CLAUDE.md  Claude: ✓ loaded · Codex: not read
+      │  docs/
+      │    ○ conventions.md  Claude: ✓ loaded · Codex: not read
+      │    ✗ missing.md  Claude: ✗ dropped · Codex: not read
+      │  ○ src/db/CLAUDE.md  Claude: ○ conditional · Codex: not read
+      │  ○ AGENTS.md  Claude: ✗ dropped · Codex: ✓ loaded
+      │  ○ services/billing/AGENTS.md  Claude: ✗ dropped · Codex: ○ conditional
+      │
+      └  Loaded by both: 0 files.
       "
     `);
   });
@@ -78,46 +80,50 @@ describe('the documented example', () => {
     const { code, out } = show();
     expect(code).toBe(1);
     expect(out).toMatchInlineSnapshot(`
-      "repo   5 tools   scope: repo
-
-      ✖ 2 errors  ▲ 2 warnings  · 5 info
-
-      ✖ HN101 truncated      codex   services/billing/AGENTS.md:100
-        1,332 B lost when started in services/billing (32,768 B cap, 28,900 B used by AGENTS.md)
-        → trim AGENTS.md by 1,332 B, or raise project_doc_max_bytes
-      ✖ HN201 broken-import  claude  CLAUDE.md:14
-        @docs/missing.md does not exist, and it is skipped silently
-        → create the file or remove the import
-      ▲ HN103 near-cap       codex   AGENTS.md
-        28,900 B is 88% of the 32,768 B shared cap
-        → 3,868 B left for files in deeper folders
-      ▲ HN406 never-loaded   claude  services/billing/AGENTS.md
-        Claude Code does not load this file, because CLAUDE.md exists
-        → add services/billing/CLAUDE.md with the line @AGENTS.md
-
-      · HN204 import-needs-approval  claude     CLAUDE.md:12  @docs/conventions.md waits for approval when started in services/billing or src/db
-      · HN402 separate-files                    CLAUDE.md  differs from AGENTS.md, and neither imports the other
-      · HN501 large-file             4 tools    AGENTS.md  28,900 B always loaded
-      · HN502 launch-path-only       codex, pi  services/billing/AGENTS.md  loads only when started in or below services/billing/
-      · HN502 launch-path-only       pi         src/db/CLAUDE.md  loads only when started in or below src/db/
-
-      3 files do not load in every tool
-
-                              Claude   Codex   Grok    OpenCode    Pi
-        ───────────────────────────────────────────────────────────────
-        CLAUDE.md               ●        ○       ●        ○         ○
-        docs/conventions.md     ●        ○       ○        ○         ○
-        AGENTS.md               ○        ●       ●        ●         ●
-        ───────────────────────────────────────────────────────────────
-        Tokens                2,340    7,225   7,965    7,225     7,225
-
-        ● loads   ○ misses
-
-        2 more files load only in some folders or for some files.
-
-        Problems were looked for from 3 folders. The files above are for a tool started in the repo root.
-        Your personal files are left out; honor --scope all adds them.
-        honor --list shows every file and why
+      "┌  repo  5 tools · scope: repo
+      │
+      ◆  ✗ 2 errors  ▲ 2 warnings  ○ 5 info
+      │
+      │  ✗ services/billing/AGENTS.md:100  HN101 truncated · codex
+      │    1,332 B lost when started in services/billing (32,768 B cap, 28,900 B used by AGENTS.md)
+      │    → trim AGENTS.md by 1,332 B, or raise project_doc_max_bytes
+      │
+      │  ✗ CLAUDE.md:14  HN201 broken-import · claude
+      │    @docs/missing.md does not exist, and it is skipped silently
+      │    → create the file or remove the import
+      │
+      │  ▲ AGENTS.md  HN103 near-cap · codex
+      │    28,900 B is 88% of the 32,768 B shared cap
+      │    → 3,868 B left for files in deeper folders
+      │
+      │  ▲ services/billing/AGENTS.md  HN406 never-loaded · claude
+      │    Claude Code does not load this file, because CLAUDE.md exists
+      │    → add services/billing/CLAUDE.md with the line @AGENTS.md
+      │
+      ◇  Info  5
+      │  ○ CLAUDE.md:12  HN204 import-needs-approval · claude · @docs/conventions.md waits for approval when started in services/billing or src/db
+      │  ○ CLAUDE.md  HN402 separate-files · differs from AGENTS.md, and neither imports the other
+      │  ○ AGENTS.md  HN501 large-file · 4 tools · 28,900 B always loaded
+      │  ○ services/billing/AGENTS.md  HN502 launch-path-only · codex, pi · loads only when started in or below services/billing/
+      │  ○ src/db/CLAUDE.md  HN502 launch-path-only · pi · loads only when started in or below src/db/
+      │
+      ◆  3 files do not load in every tool
+      │
+      │                        Claude   Codex   Grok    OpenCode    Pi
+      │  ───────────────────────────────────────────────────────────────
+      │  CLAUDE.md               ✓        ○       ✓        ○         ○
+      │  docs/conventions.md     ✓        ○       ○        ○         ○
+      │  AGENTS.md               ○        ✓       ✓        ✓         ✓
+      │  ───────────────────────────────────────────────────────────────
+      │  Tokens                2,340    7,225   7,965    7,225     7,225
+      │
+      │  ✓ loads   ○ misses
+      │
+      │  2 more files load only in some folders or for some files.
+      │
+      │  Problems were looked for from 3 folders. The files above are for a tool started in the repo root.
+      │  Your personal files are left out; honor --scope all adds them.
+      └  honor --list shows every file and why
       "
     `);
   });
@@ -135,85 +141,101 @@ describe('the documented example', () => {
     expect(main(['--list'], io)).toBe(0);
     expect(main(['--list', 'services/billing/invoice.py', '--tool', 'claude,codex', '--cwd', 'services/billing'], io)).toBe(0);
     expect(out).toMatchInlineSnapshot(`
-      "repo   started at: ./   target: none   scope: all
-
-      CLAUDE CODE                                       always 10,564 B  ~2,641 tok
-        ● LOADED       user     ~/.claude/CLAUDE.md                1,204 B     ~301
-        ● LOADED       project  CLAUDE.md                          2,960 B     ~740
-        ● LOADED       import   docs/conventions.md                6,400 B   ~1,600
-                       imported by CLAUDE.md, line 12
-        ◐ CONDITIONAL  nested   src/db/CLAUDE.md                   1,500 B     ~375
-                       loads when Claude Code reads a file in src/db/
-        ✖ DROPPED      project  AGENTS.md                         28,900 B        -
-                       by design: Claude Code skips this because CLAUDE.md exists
-        ✖ DROPPED      import   docs/missing.md                          -        -
-                       lost: imported by CLAUDE.md, line 14, but it does not exist
-        ✖ DROPPED      nested   services/billing/AGENTS.md         5,200 B        -
-                       by design: Claude Code skips this because CLAUDE.md exists
-        not checked: auto memory, files from --add-dir, and instructions set by an organisation
-
-      CODEX                                             always 28,900 B  ~7,225 tok
-        ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
-        ◐ CONDITIONAL  nested   services/billing/AGENTS.md         5,200 B   ~1,300
-                       loads only if Codex is started in or below services/billing/
-        not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
-
-      CURSOR                                            always 31,860 B  ~7,965 tok
-        ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
-        ● LOADED       project  CLAUDE.md                          2,960 B     ~740
-        ◐ CONDITIONAL  nested   services/billing/AGENTS.md         5,200 B   ~1,300
-                       loads when Cursor reads a file in services/billing/
-        ◐ CONDITIONAL  nested   src/db/CLAUDE.md                   1,500 B     ~375
-                       loads when Cursor reads a file in src/db/
-        not checked: user rules and team rules, which are set in the app or a dashboard
-        not checked: the setting that leaves out CLAUDE.md files ("Include Third-Party Plugins, Skills, and Other Configs"), and files that .cursorignore lists
-        not checked: plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads
-        not checked: the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model
-
-      OPENCODE                                          always 30,104 B  ~7,526 tok
-        ● LOADED       user     ~/.claude/CLAUDE.md                1,204 B     ~301
-        ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
-        ◐ CONDITIONAL  nested   services/billing/AGENTS.md         5,200 B   ~1,300
-                       loads when OpenCode reads a file in services/billing/
-        ◐ CONDITIONAL  nested   src/db/CLAUDE.md                   1,500 B     ~375
-                       loads when OpenCode reads a file in src/db/
-        ✖ DROPPED      project  CLAUDE.md                          2,960 B        -
-                       by design: replaced by AGENTS.md
-        not checked: managed config, OPENCODE_CONFIG, and OPENCODE_CONFIG_CONTENT
-
-      PI                                                always 28,900 B  ~7,225 tok
-        ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
-        ◐ CONDITIONAL  nested   services/billing/AGENTS.md         5,200 B   ~1,300
-                       loads only if Pi is started in or below services/billing/
-        ◐ CONDITIONAL  nested   src/db/CLAUDE.md                   1,500 B     ~375
-                       loads only if Pi is started in or below src/db/
-        ✖ DROPPED      project  CLAUDE.md                          2,960 B        -
-                       by design: replaced by AGENTS.md
-        not checked: .pi/SYSTEM.md and .pi/APPEND_SYSTEM.md, which load only once Pi trusts the project
-
-      ~tok = bytes / 4, an estimate. Bytes are exact.
-      repo   started at: services/billing   target: services/billing/invoice.py   scope: all
-
-      CLAUDE CODE                                        always 4,164 B  ~1,041 tok
-        ● LOADED       user     ~/.claude/CLAUDE.md                1,204 B     ~301
-        ● LOADED       project  CLAUDE.md                          2,960 B     ~740
-        ◐ CONDITIONAL  import   docs/conventions.md                6,400 B   ~1,600
-                       imported by CLAUDE.md, line 12; it is outside the launch folder, so Claude Code asks first
-        ✖ DROPPED      project  AGENTS.md                         28,900 B        -
-                       by design: Claude Code skips this because CLAUDE.md exists
-        ✖ DROPPED      import   docs/missing.md                          -        -
-                       lost: imported by CLAUDE.md, line 14, but it does not exist
-        ✖ DROPPED      project  services/billing/AGENTS.md         5,200 B        -
-                       by design: Claude Code skips this because CLAUDE.md exists
-        not checked: auto memory, files from --add-dir, and instructions set by an organisation
-
-      CODEX                                                   always 32,768 B  ~8,192 tok
-        ● LOADED       project  AGENTS.md                               28,900 B   ~7,225
-        ▲ TRUNCATED    project  services/billing/AGENTS.md      3,868 of 5,200 B     ~967
-                       cut at line 100 of 131: 32,768 B cap, 28,900 B already used
-        not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
-
-      ~tok = bytes / 4, an estimate. Bytes are exact.
+      "┌  repo  started at: ./ · target: none · scope: all
+      │
+      ◆  Claude Code  always 10,564 B · ~2,641 tok
+      │  Loaded
+      │    ✓ ~/.claude/CLAUDE.md  1,204 B · ~301 tok · user
+      │    ✓ CLAUDE.md  2,960 B · ~740 tok · project
+      │    ✓ docs/conventions.md  6,400 B · ~1,600 tok · import
+      │      └ imported by CLAUDE.md, line 12
+      │  Conditional
+      │    ○ src/db/CLAUDE.md  1,500 B · ~375 tok · nested
+      │      └ loads when Claude Code reads a file in src/db/
+      │  Dropped
+      │    ✗ AGENTS.md  28,900 B · project
+      │      └ by design: Claude Code skips this because CLAUDE.md exists
+      │    ✗ docs/missing.md  import
+      │      └ lost: imported by CLAUDE.md, line 14, but it does not exist
+      │    ✗ services/billing/AGENTS.md  5,200 B · nested
+      │      └ by design: Claude Code skips this because CLAUDE.md exists
+      │  · not checked: auto memory, files from --add-dir, and instructions set by an organisation
+      │
+      ◆  Codex  always 28,900 B · ~7,225 tok
+      │  Loaded
+      │    ✓ AGENTS.md  28,900 B · ~7,225 tok · project
+      │  Conditional
+      │    ○ services/billing/AGENTS.md  5,200 B · ~1,300 tok · nested
+      │      └ loads only if Codex is started in or below services/billing/
+      │  · not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
+      │
+      ◆  Cursor  always 31,860 B · ~7,965 tok
+      │  Loaded
+      │    ✓ AGENTS.md  28,900 B · ~7,225 tok · project
+      │    ✓ CLAUDE.md  2,960 B · ~740 tok · project
+      │  Conditional
+      │    ○ services/billing/AGENTS.md  5,200 B · ~1,300 tok · nested
+      │      └ loads when Cursor reads a file in services/billing/
+      │    ○ src/db/CLAUDE.md  1,500 B · ~375 tok · nested
+      │      └ loads when Cursor reads a file in src/db/
+      │  · not checked: user rules and team rules, which are set in the app or a dashboard
+      │  · not checked: the setting that leaves out CLAUDE.md files ("Include Third-Party Plugins, Skills, and Other Configs"), and files that .cursorignore lists
+      │  · not checked: plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads
+      │  · not checked: the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model
+      │
+      ◆  OpenCode  always 30,104 B · ~7,526 tok
+      │  Loaded
+      │    ✓ ~/.claude/CLAUDE.md  1,204 B · ~301 tok · user
+      │    ✓ AGENTS.md  28,900 B · ~7,225 tok · project
+      │  Conditional
+      │    ○ services/billing/AGENTS.md  5,200 B · ~1,300 tok · nested
+      │      └ loads when OpenCode reads a file in services/billing/
+      │    ○ src/db/CLAUDE.md  1,500 B · ~375 tok · nested
+      │      └ loads when OpenCode reads a file in src/db/
+      │  Dropped
+      │    ✗ CLAUDE.md  2,960 B · project
+      │      └ by design: replaced by AGENTS.md
+      │  · not checked: managed config, OPENCODE_CONFIG, and OPENCODE_CONFIG_CONTENT
+      │
+      ◆  Pi  always 28,900 B · ~7,225 tok
+      │  Loaded
+      │    ✓ AGENTS.md  28,900 B · ~7,225 tok · project
+      │  Conditional
+      │    ○ services/billing/AGENTS.md  5,200 B · ~1,300 tok · nested
+      │      └ loads only if Pi is started in or below services/billing/
+      │    ○ src/db/CLAUDE.md  1,500 B · ~375 tok · nested
+      │      └ loads only if Pi is started in or below src/db/
+      │  Dropped
+      │    ✗ CLAUDE.md  2,960 B · project
+      │      └ by design: replaced by AGENTS.md
+      │  · not checked: .pi/SYSTEM.md and .pi/APPEND_SYSTEM.md, which load only once Pi trusts the project
+      │
+      └  ~tok = bytes / 4, an estimate. Bytes are exact.
+      ┌  repo  started at: services/billing · target: services/billing/invoice.py · scope: all
+      │
+      ◆  Claude Code  always 4,164 B · ~1,041 tok
+      │  Loaded
+      │    ✓ ~/.claude/CLAUDE.md  1,204 B · ~301 tok · user
+      │    ✓ CLAUDE.md  2,960 B · ~740 tok · project
+      │  Conditional
+      │    ○ docs/conventions.md  6,400 B · ~1,600 tok · import
+      │      └ imported by CLAUDE.md, line 12; it is outside the launch folder, so Claude Code asks first
+      │  Dropped
+      │    ✗ AGENTS.md  28,900 B · project
+      │      └ by design: Claude Code skips this because CLAUDE.md exists
+      │    ✗ docs/missing.md  import
+      │      └ lost: imported by CLAUDE.md, line 14, but it does not exist
+      │    ✗ services/billing/AGENTS.md  5,200 B · project
+      │      └ by design: Claude Code skips this because CLAUDE.md exists
+      │  · not checked: auto memory, files from --add-dir, and instructions set by an organisation
+      │
+      ◆  Codex  always 32,768 B · ~8,192 tok
+      │  ✓ AGENTS.md  28,900 B · ~7,225 tok · project
+      │  ▲ services/billing/AGENTS.md  3,868 of 5,200 B · ~967 tok · cut short · project
+      │    └ cut at line 100 of 131: 32,768 B cap, 28,900 B already used
+      │  · not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
+      │
+      └  ~tok = bytes / 4, an estimate. Bytes are exact.
       "
     `);
   });

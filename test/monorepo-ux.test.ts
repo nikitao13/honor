@@ -120,7 +120,7 @@ describe('--explain', () => {
     const { explainRule } = await import('../src/views/explain.ts');
     for (const id of Object.keys(RULES)) {
       const text = explainRule(id, { ascii: true, colour: false })!;
-      expect(text).toContain('Why:');
+      expect(text).toContain('Why');
       expect(text).not.toContain('Reported as');
     }
   });

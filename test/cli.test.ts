@@ -25,16 +25,18 @@ describe('compile text', () => {
     expect(err).toBe('');
     expect(code).toBe(0);
     expect(out).toMatchInlineSnapshot(`
-      "repo   started at: ./   target: none   scope: all
-
-      CODEX                                             always 28,906 B  ~7,227 tok
-        ● LOADED       user     ~/.codex/AGENTS.md                     6 B       ~2
-        ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
-        ◐ CONDITIONAL  nested   services/billing/AGENTS.md         5,200 B   ~1,300
-                       loads only if Codex is started in or below services/billing/
-        not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
-
-      ~tok = bytes / 4, an estimate. Bytes are exact.
+      "┌  repo  started at: ./ · target: none · scope: all
+      │
+      ◆  Codex  always 28,906 B · ~7,227 tok
+      │  Loaded
+      │    ✓ ~/.codex/AGENTS.md  6 B · ~2 tok · user
+      │    ✓ AGENTS.md  28,900 B · ~7,225 tok · project
+      │  Conditional
+      │    ○ services/billing/AGENTS.md  5,200 B · ~1,300 tok · nested
+      │      └ loads only if Codex is started in or below services/billing/
+      │  · not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
+      │
+      └  ~tok = bytes / 4, an estimate. Bytes are exact.
       "
     `);
   });
@@ -42,39 +44,39 @@ describe('compile text', () => {
   test('started deeper, with a target', () => {
     const { out } = run(['--list', 'services/billing/invoice.py', '--cwd', 'services/billing']);
     expect(out).toMatchInlineSnapshot(`
-      "repo   started at: services/billing   target: services/billing/invoice.py   scope: all
-
-      CLAUDE CODE                                       always 34,098 B  ~8,525 tok
-        ● LOADED       project  AGENTS.md                         28,899 B   ~7,225
-        ● LOADED       project  services/billing/AGENTS.md         5,199 B   ~1,300
-        not checked: auto memory, files from --add-dir, and instructions set by an organisation
-
-      CODEX                                                   always 32,774 B  ~8,194 tok
-        ● LOADED       user     ~/.codex/AGENTS.md                           6 B       ~2
-        ● LOADED       project  AGENTS.md                               28,900 B   ~7,225
-        ▲ TRUNCATED    project  services/billing/AGENTS.md      3,868 of 5,200 B     ~967
-                       cut at line 442 of 590: 32,768 B cap, 28,900 B already used
-        not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
-
-      CURSOR                                            always 34,100 B  ~8,525 tok
-        ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
-        ● LOADED       project  services/billing/AGENTS.md         5,200 B   ~1,300
-        not checked: user rules and team rules, which are set in the app or a dashboard
-        not checked: the setting that leaves out CLAUDE.md files ("Include Third-Party Plugins, Skills, and Other Configs"), and files that .cursorignore lists
-        not checked: plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads
-        not checked: the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model
-
-      OPENCODE                                          always 34,100 B  ~8,525 tok
-        ● LOADED       project  services/billing/AGENTS.md         5,200 B   ~1,300
-        ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
-        not checked: managed config, OPENCODE_CONFIG, and OPENCODE_CONFIG_CONTENT
-
-      PI                                                always 34,100 B  ~8,525 tok
-        ● LOADED       project  AGENTS.md                         28,900 B   ~7,225
-        ● LOADED       project  services/billing/AGENTS.md         5,200 B   ~1,300
-        not checked: .pi/SYSTEM.md and .pi/APPEND_SYSTEM.md, which load only once Pi trusts the project
-
-      ~tok = bytes / 4, an estimate. Bytes are exact.
+      "┌  repo  started at: services/billing · target: services/billing/invoice.py · scope: all
+      │
+      ◆  Claude Code  always 34,098 B · ~8,525 tok
+      │  ✓ AGENTS.md  28,899 B · ~7,225 tok · project
+      │  ✓ services/billing/AGENTS.md  5,199 B · ~1,300 tok · project
+      │  · not checked: auto memory, files from --add-dir, and instructions set by an organisation
+      │
+      ◆  Codex  always 32,774 B · ~8,194 tok
+      │  ✓ ~/.codex/AGENTS.md  6 B · ~2 tok · user
+      │  ✓ AGENTS.md  28,900 B · ~7,225 tok · project
+      │  ▲ services/billing/AGENTS.md  3,868 of 5,200 B · ~967 tok · cut short · project
+      │    └ cut at line 442 of 590: 32,768 B cap, 28,900 B already used
+      │  · not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
+      │
+      ◆  Cursor  always 34,100 B · ~8,525 tok
+      │  ✓ AGENTS.md  28,900 B · ~7,225 tok · project
+      │  ✓ services/billing/AGENTS.md  5,200 B · ~1,300 tok · project
+      │  · not checked: user rules and team rules, which are set in the app or a dashboard
+      │  · not checked: the setting that leaves out CLAUDE.md files ("Include Third-Party Plugins, Skills, and Other Configs"), and files that .cursorignore lists
+      │  · not checked: plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads
+      │  · not checked: the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model
+      │
+      ◆  OpenCode  always 34,100 B · ~8,525 tok
+      │  ✓ services/billing/AGENTS.md  5,200 B · ~1,300 tok · project
+      │  ✓ AGENTS.md  28,900 B · ~7,225 tok · project
+      │  · not checked: managed config, OPENCODE_CONFIG, and OPENCODE_CONFIG_CONTENT
+      │
+      ◆  Pi  always 34,100 B · ~8,525 tok
+      │  ✓ AGENTS.md  28,900 B · ~7,225 tok · project
+      │  ✓ services/billing/AGENTS.md  5,200 B · ~1,300 tok · project
+      │  · not checked: .pi/SYSTEM.md and .pi/APPEND_SYSTEM.md, which load only once Pi trusts the project
+      │
+      └  ~tok = bytes / 4, an estimate. Bytes are exact.
       "
     `);
   });

@@ -1,9 +1,12 @@
+#!/usr/bin/env node
 import { appendFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { main } from './main.ts';
-import { wantsMenu } from './menu.ts';
+import { basename } from '../core/paths.ts';
+import { RULES } from '../lint/types.ts';
+import { specs } from '../specs/index.ts';
+import { main, needsAscii } from './main.ts';
 import { nodeFs, toSlash } from './node-fs.ts';
-import { runMenu } from './terminal.ts';
+import { wantsMenu } from './wants-menu.ts';
 
 // A closed pipe, as in `honor --list | head`, is not an error, and it does not change what the check found. Windows says EOF.
 process.stdout.on('error', (error: NodeJS.ErrnoException) => {
@@ -32,11 +35,22 @@ const io = {
 };
 
 if (wantsMenu({ args: args.length, stdin: process.stdin.isTTY === true, stdout: io.tty, env: process.env })) {
-  runMenu(io).then(
-    (code) => (process.exitCode = code),
-    (error: Error) => {
-      io.err(`honor: internal error: ${error.message}\n`);
-      process.exitCode = 70;
-    },
-  );
+  const repoName = basename(toSlash(io.cwd)) || toSlash(io.cwd);
+  import('./terminal.ts')
+    .then(({ runMenu }) =>
+      runMenu(io, {
+        main,
+        ascii: needsAscii(io),
+        repoName,
+        tools: specs.map((s) => ({ id: s.id, name: s.name, short: s.short })),
+        rules: Object.entries(RULES).map(([id, info]) => ({ id, name: info.name, severity: info.severity })),
+      }),
+    )
+    .then(
+      (code) => (process.exitCode = code),
+      (error: Error) => {
+        io.err(`honor: internal error: ${error.message}\n`);
+        process.exitCode = 70;
+      },
+    );
 } else process.exitCode = main(args, io);

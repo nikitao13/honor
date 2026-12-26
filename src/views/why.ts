@@ -1,18 +1,42 @@
-import type { ToolSpec } from '../core/types.ts';
+import type { LoadStatus, ToolSpec } from '../core/types.ts';
 import { assumptionsIn, type Compiled, type LineFate, type Match, type WhyResult } from '../core/why.ts';
 import { cap, explain, header, symbol, tone } from './compile.ts';
-import { assumptionLink, count, paint, type Style, safe } from './style.ts';
+import {
+  assumptionLink,
+  chrome,
+  count,
+  displayPath,
+  formatPath,
+  frameEnd,
+  highlightMatch,
+  metaSep,
+  paint,
+  pathBudget,
+  rail,
+  safe,
+  type Style,
+  type ViewContext,
+} from './style.ts';
 
 const SHOWN = 100;
 
-/** The line, or the part around the match when it is long. */
-function excerpt({ text, at }: Match): string {
+const STATUS_WORD: Record<LoadStatus, string> = {
+  LOADED: 'loaded',
+  TRUNCATED: 'truncated',
+  CONDITIONAL: 'conditional',
+  DROPPED: 'dropped',
+};
+
+/** The line, or the part around the match when it is long, bounded by `maxLen`. */
+function excerpt({ text, at }: Match, maxLen = SHOWN, ascii = false): string {
+  const limit = Math.max(24, maxLen);
+  const ellipsis = ascii ? '...' : '…';
   const line = text.replace(/^\ufeff/, '').trim();
-  if (line.length <= SHOWN) return line;
-  const start = Math.max(0, Math.min(at - 30, text.length - SHOWN));
+  if (line.length <= limit) return line;
+  const start = Math.max(0, Math.min(at - Math.floor(limit / 3), text.length - limit));
   // Whole characters only: do not start or end inside a surrogate pair.
-  const part = text.slice(start, start + SHOWN).replace(/^[\udc00-\udfff]|[\ud800-\udbff]$/g, '').trim();
-  return `${start > 0 ? '...' : ''}${part}${start + SHOWN < text.length ? '...' : ''}`;
+  const part = text.slice(start, start + limit).replace(/^[\udc00-\udfff]|[\ud800-\udbff]$/g, '').trim();
+  return `${start > 0 ? ellipsis : ''}${part}${start + limit < text.length ? ellipsis : ''}`;
 }
 
 function reason(fate: LineFate, name: string): string | null {
@@ -33,24 +57,93 @@ function reason(fate: LineFate, name: string): string | null {
   return `${why ? `${why}; ` : ''}may be cut: the limit is ${count(min!)} to ${count(max!)} characters, depending on the model`;
 }
 
-export function whyText({ matches, filesSearched }: WhyResult, query: string, compiled: Compiled[], repoName: string, style: Style): string {
+/** Key identifying whether two matches in the same file have identical tool fates and explanations. */
+function fateSignature(match: Match, specs: Map<string, ToolSpec>): string {
+  return match.tools
+    .map((f) => `${f.tool}:${f.status ?? 'none'}:${f.lost ?? ''}:${reason(f, specs.get(f.tool)!.name) ?? ''}`)
+    .join('|');
+}
+
+export function whyText(
+  { matches, filesSearched }: WhyResult,
+  query: string,
+  compiled: Compiled[],
+  repoName: string,
+  style: Style,
+  ctx?: ViewContext,
+): string {
   const clean = (text: string) => safe(style, text);
+  const sep = metaSep(style);
+  const c = chrome(style);
   const files = (n: number) => `${count(n)} instruction file${n === 1 ? '' : 's'}`;
   if (matches.length === 0) return `No match for "${clean(query)}" in the ${files(filesSearched)} found.\n`;
 
-  const specs = new Map<string, ToolSpec>(compiled.map((c) => [c.spec.id, c.spec]));
-  const width = Math.max(...[...specs.keys()].map((id) => id.length)) + 2;
+  const specs = new Map<string, ToolSpec>(compiled.map((item) => [item.spec.id, item.spec]));
   const lines = [header(compiled[0]!.result, repoName, style)];
+
+  // Group matches by file, then cluster lines with identical tool fates so repetitive tool blocks collapse.
+  const byFile = new Map<string, Match[]>();
   for (const match of matches) {
-    lines.push('', `${paint(style, 'bold', `${clean(match.path)}:${match.line}`)}   "${clean(excerpt(match))}"`);
-    for (const fate of match.tools) {
-      const name = specs.get(fate.tool)!.name;
-      const why = reason(fate, name);
-      const kind = fate.lost ? 'loss' : fate.unit?.reason.kind;
-      const status = fate.status === null
-        ? paint(style, 'dim', '- not read')
-        : paint(style, tone(fate.status, kind), `${symbol(fate.status, style)} ${why ? fate.status.padEnd(11) : fate.status}`);
-      lines.push(`  ${fate.tool.padEnd(width)}${status}${why ? `  ${clean(why)}` : ''}`);
+    const list = byFile.get(match.path);
+    if (list) list.push(match);
+    else byFile.set(match.path, [match]);
+  }
+
+  const maxExcerpt = ctx?.columns && Number.isFinite(ctx.columns) ? Math.min(SHOWN, Math.max(24, ctx.columns - 14)) : SHOWN;
+
+  for (const [filePath, fileMatches] of byFile) {
+    // Partition into clusters with identical tool fates while keeping line order.
+    const clusters: { sig: string; items: Match[] }[] = [];
+    for (const m of fileMatches) {
+      const sig = fateSignature(m, specs);
+      const existing = clusters.find((cl) => cl.sig === sig);
+      if (existing) existing.items.push(m);
+      else clusters.push({ sig, items: [m] });
+    }
+
+    const shownFile = displayPath(filePath, ctx);
+    for (const cluster of clusters) {
+      const single = cluster.items.length === 1;
+      const headLine = single ? cluster.items[0]!.line : null;
+      const loc = formatPath(shownFile, style, { line: headLine, maxWidth: pathBudget(ctx?.columns, 3, 0) });
+      const activeCount = cluster.items[0]!.tools.filter((f) => f.status === 'LOADED' || f.status === 'TRUNCATED').length;
+      const headTone = activeCount > 0 ? 'good' : cluster.items[0]!.tools.some((f) => f.status === 'CONDITIONAL') ? 'info' : 'warn';
+      lines.push(rail(style), `${paint(style, headTone, c.step)}  ${loc}`);
+
+      const lineNumWidth = single ? 0 : Math.max(...cluster.items.map((m) => `L${m.line}`.length));
+      for (const m of cluster.items) {
+        const snippet = clean(excerpt(m, maxExcerpt - lineNumWidth, style.ascii));
+        const highlighted = highlightMatch(style, snippet, clean(query));
+        if (single) {
+          lines.push(rail(style, `${paint(style, 'gray', '"')}${highlighted}${paint(style, 'gray', '"')}`));
+        } else {
+          const tag = paint(style, 'info', `L${m.line}`.padEnd(lineNumWidth));
+          lines.push(rail(style, `${tag}  ${highlighted}`));
+        }
+      }
+
+      const fates = cluster.items[0]!.tools;
+      const active = fates.filter((f) => f.status !== null);
+      const unread = fates.filter((f) => f.status === null);
+      const width = active.length > 0 ? Math.max(...active.map((f) => f.tool.length)) : 0;
+
+      for (const fate of active) {
+        const name = specs.get(fate.tool)!.name;
+        const why = reason(fate, name);
+        const kind = fate.lost ? 'loss' : fate.unit?.reason.kind;
+        const statusTone = tone(fate.status!, kind);
+        const glyph = paint(style, statusTone, symbol(fate.status!, style));
+        const toolLabel = statusTone === 'dim'
+          ? paint(style, 'gray', fate.tool.padEnd(width))
+          : paint(style, 'bold', fate.tool.padEnd(width));
+        const statusText = paint(style, statusTone === 'dim' ? 'gray' : statusTone, STATUS_WORD[fate.status!]);
+        const trail = why ? `${paint(style, 'gray', sep)}${paint(style, 'gray', clean(why))}` : '';
+        lines.push(rail(style, `${glyph} ${toolLabel}  ${statusText}${trail}`));
+      }
+      if (unread.length > 0) {
+        const names = unread.map((f) => f.tool).join(', ');
+        lines.push(rail(style, paint(style, 'gray', `- not read: ${names}`)));
+      }
     }
   }
 
@@ -66,9 +159,10 @@ export function whyText({ matches, filesSearched }: WhyResult, query: string, co
     partly.length > 0 ? `Partly loaded by ${partly.join(', ')}.` : '',
     conditional.length > 0 ? `Conditional for ${conditional.join(', ')}.` : '',
   ];
-  lines.push('', summary.filter(Boolean).join(' '));
-  for (const { id, claim } of assumptionsIn(matches, compiled)) lines.push(`assumed (${id}): ${clean(claim)} ${assumptionLink(id)}`);
-  for (const note of new Set(compiled.flatMap((c) => c.result.notes))) lines.push(`note: ${clean(note)}`);
+  lines.push(rail(style));
+  for (const { id, claim } of assumptionsIn(matches, compiled)) lines.push(rail(style, paint(style, 'gray', `assumed (${id}): ${clean(claim)} ${assumptionLink(id)}`)));
+  for (const note of new Set(compiled.flatMap((c) => c.result.notes))) lines.push(rail(style, paint(style, 'gray', `note: ${clean(note)}`)));
+  lines.push(frameEnd(style, summary.filter(Boolean).join(' ')));
   return `${lines.join('\n')}\n`;
 }
 

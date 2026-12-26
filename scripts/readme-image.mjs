@@ -27,20 +27,23 @@ try {
 if (!printed) throw new Error('honor printed nothing; run npm run build first');
 
 const [CELL, LINE, SIZE, PAD, BAR] = [8.4, 21, 14, 24, 40];
-const COLOURS = { 31: '#ff7b72', 32: '#7ee787', 33: '#e3b341', 36: '#79c0ff' };
+const COLOURS = { 31: '#ff7b72', 32: '#7ee787', 33: '#e3b341', 36: '#79c0ff', 90: '#8b949e', 93: '#f2cc60', 95: '#d2a8ff', 96: '#79c0ff' };
 const escape = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Fonts differ in how wide symbols are, so every piece of text is put in its own column. */
 function draw(line, row) {
   const out = [];
-  let [column, code] = [0, 0];
+  let [column, fg, bold] = [0, 0, false];
   for (const part of line.split(/(\x1b\[\d+m)/)) {
     const change = /^\x1b\[(\d+)m$/.exec(part);
     if (change) {
-      code = Number(change[1]);
+      const code = Number(change[1]);
+      if (code === 0) [fg, bold] = [0, false];
+      else if (code === 1) bold = true;
+      else fg = code;
       continue;
     }
-    for (const { 0: word, index } of part.matchAll(/─+|[●○✖▲✔·→]|[^\s●○✖▲✔·→─]+(?: [^\s●○✖▲✔·→─]+)*/g)) {
+    for (const { 0: word, index } of part.matchAll(/─+|[┌│└◆◇✓✗●○✖▲✔·→…]|[^\s┌│└◆◇✓✗●○✖▲✔·→…─]+(?: [^\s┌│└◆◇✓✗●○✖▲✔·→…─]+)*/g)) {
       const x = PAD + (column + index) * CELL;
       const y = BAR + PAD + row * LINE;
       if (word[0] === '─') {
@@ -48,11 +51,11 @@ function draw(line, row) {
         continue;
       }
       if (word === '●' || word === '○') {
-        const paint = word === '●' ? `fill="${COLOURS[code] ?? '#8b949e'}"` : `fill="none" stroke="${COLOURS[code] ?? '#8b949e'}" stroke-width="1.6"`;
+        const paint = word === '●' ? `fill="${COLOURS[fg] ?? '#8b949e'}"` : `fill="none" stroke="${COLOURS[fg] ?? '#8b949e'}" stroke-width="1.6"`;
         out.push(`<circle cx="${(x + CELL / 2).toFixed(1)}" cy="${y - 5}" r="4.5" ${paint}/>`);
         continue;
       }
-      const look = `${COLOURS[code] ? ` fill="${COLOURS[code]}"` : code === 2 ? ' fill="#8b949e"' : ''}${code === 1 ? ' font-weight="700"' : ''}`;
+      const look = `${COLOURS[fg] ? ` fill="${COLOURS[fg]}"` : fg === 2 ? ' fill="#8b949e"' : ''}${bold ? ' font-weight="700"' : ''}`;
       const fit = word.length > 1 ? ` textLength="${(word.length * CELL).toFixed(1)}"` : '';
       out.push(`<text x="${x.toFixed(1)}" y="${y}"${fit}${look}>${escape(word)}</text>`);
     }

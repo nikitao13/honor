@@ -1,7 +1,15 @@
-import { writeFileSync } from 'node:fs';
+import { rmSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
-import { options } from './esbuild.mjs';
+import { options, terminalOptions } from './esbuild.mjs';
 import { thirdParty } from './licences.mjs';
 
-const { metafile } = await build({ ...options, metafile: true });
-writeFileSync('dist/THIRD_PARTY_LICENSES.txt', thirdParty(metafile));
+rmSync('dist', { recursive: true, force: true });
+const [mainBuild, menuBuild] = await Promise.all([
+  build({ ...options, metafile: true }),
+  build({ ...terminalOptions, metafile: true }),
+]);
+const combinedMetafile = {
+  inputs: { ...mainBuild.metafile.inputs, ...menuBuild.metafile.inputs },
+  outputs: { ...mainBuild.metafile.outputs, ...menuBuild.metafile.outputs },
+};
+writeFileSync('dist/THIRD_PARTY_LICENSES.txt', thirdParty(combinedMetafile));

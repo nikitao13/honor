@@ -34,46 +34,46 @@ describe('text output', () => {
     const { code, out } = run(['round half to even', 'services/billing/invoice.py']);
     expect(code).toBe(0);
     expect(out).toMatchInlineSnapshot(`
-      "repo   started at: ./   target: services/billing/invoice.py   scope: all
-
-      services/billing/AGENTS.md:104   "Round half to even, after tax."
-        claude    ✖ DROPPED      by design: Claude Code skips this because CLAUDE.md exists
-        codex     ✖ DROPPED      by design: not on the launch path; try --cwd services/billing
-        cursor    ● LOADED       loads when the target is read
-        opencode  ● LOADED       loads when the target is read
-        pi        ✖ DROPPED      by design: not on the launch path; try --cwd services/billing
-
-      1 match in 1 file. Loaded by cursor, opencode.
+      "┌  repo  started at: ./ · target: services/billing/invoice.py · scope: all
+      │
+      ◆  services/billing/AGENTS.md:104
+      │  "Round half to even, after tax."
+      │  ✗ claude    dropped · by design: Claude Code skips this because CLAUDE.md exists
+      │  ✗ codex     dropped · by design: not on the launch path; try --cwd services/billing
+      │  ✓ cursor    loaded · loads when the target is read
+      │  ✓ opencode  loaded · loads when the target is read
+      │  ✗ pi        dropped · by design: not on the launch path; try --cwd services/billing
+      │
+      └  1 match in 1 file. Loaded by cursor, opencode.
       "
     `);
   });
   test('the same rule, started beside it', () => {
     expect(run(['round half to even', '--cwd', 'services/billing']).out).toMatchInlineSnapshot(`
-      "repo   started at: services/billing   target: none   scope: all
-
-      services/billing/AGENTS.md:104   "Round half to even, after tax."
-        claude    ✖ DROPPED      by design: Claude Code skips this because CLAUDE.md exists
-        codex     ✖ DROPPED      lost: past the cut at line 88 (32,768 B cap, 28,900 B already used)
-        cursor    ● LOADED
-        opencode  ● LOADED
-        pi        ● LOADED
-
-      1 match in 1 file. Loaded by cursor, opencode, pi.
+      "┌  repo  started at: services/billing · target: none · scope: all
+      │
+      ◆  services/billing/AGENTS.md:104
+      │  "Round half to even, after tax."
+      │  ✗ claude    dropped · by design: Claude Code skips this because CLAUDE.md exists
+      │  ✗ codex     dropped · lost: past the cut at line 88 (32,768 B cap, 28,900 B already used)
+      │  ✓ cursor    loaded
+      │  ✓ opencode  loaded
+      │  ✓ pi        loaded
+      │
+      └  1 match in 1 file. Loaded by cursor, opencode, pi.
       "
     `);
   });
   test('an imported rule', () => {
     expect(run(['conventional commits', '--cwd', 'services/billing']).out).toMatchInlineSnapshot(`
-      "repo   started at: services/billing   target: none   scope: all
-
-      docs/conventions.md:12   "Use conventional commits."
-        claude    ◐ CONDITIONAL  imported by CLAUDE.md, line 12; it is outside the launch folder, so Claude Code asks first
-        codex     - not read
-        cursor    - not read
-        opencode  - not read
-        pi        - not read
-
-      1 match in 1 file. No tool loads it. Conditional for claude.
+      "┌  repo  started at: services/billing · target: none · scope: all
+      │
+      ◆  docs/conventions.md:12
+      │  "Use conventional commits."
+      │  ○ claude  conditional · imported by CLAUDE.md, line 12; it is outside the launch folder, so Claude Code asks first
+      │  - not read: codex, cursor, opencode, pi
+      │
+      └  1 match in 1 file. No tool loads it. Conditional for claude.
       "
     `);
   });
@@ -95,26 +95,28 @@ describe('fate of one line', () => {
     expect(before).toBe('DROPPED');
   });
   test('text removed before loading', () => {
-    expect(one('a\n\n<!-- secret rule -->\n\nb\n', 'secret rule')).toContain('✖ DROPPED      lost: ');
-    expect(one('---\nowner: secret rule\n---\nb\n', 'secret rule')).toContain('✖ DROPPED      lost: ');
+    expect(one('a\n\n<!-- secret rule -->\n\nb\n', 'secret rule')).toContain('✗ claude  dropped · lost: ');
+    expect(one('---\nowner: secret rule\n---\nb\n', 'secret rule')).toContain('✗ claude  dropped · lost: ');
   });
   test('removed text in a file that would load later', () => {
     const out = run(['secret rule', '--tool', 'claude'], { files: { 'sub/CLAUDE.md': 'a\n\n<!-- secret rule -->\n\nb\n' }, expect: [] }).out;
-    expect(out).toContain('✖ DROPPED');
-    expect(out).not.toContain('CONDITIONAL');
+    expect(out).toContain('✗ claude  dropped');
+    expect(out).not.toContain('conditional');
   });
   test('a second copy on the line that does load counts', () => {
-    expect(one('<!-- rule --> rule\n', 'rule')).toContain('● LOADED');
+    expect(one('<!-- rule --> rule\n', 'rule')).toContain('✓ claude  loaded');
   });
 });
 
 describe('search', () => {
   test('ignores case, and takes special characters as they are', () => {
-    expect(one('Use a.b (always)\n', 'A.B (ALWAYS)')).toContain('CLAUDE.md:1 ');
+    expect(one('Use a.b (always)\n', 'A.B (ALWAYS)')).toContain('CLAUDE.md:1');
     expect(run(['a.b'], { files: { 'CLAUDE.md': 'axb\n' }, expect: [] }).code).toBe(3);
   });
   test('byte positions hold with accents, CRLF and a byte-order mark', () => {
-    expect(one('\ufeffÉté İ 😀 règle\r\nnext\r\n', 'RÈGLE')).toContain('CLAUDE.md:1   "Été İ 😀 règle"');
+    const out = one('\ufeffÉté İ 😀 règle\r\nnext\r\n', 'RÈGLE');
+    expect(out).toContain('CLAUDE.md:1');
+    expect(out).toContain('"Été İ 😀 règle"');
   });
   test('a file several tools know is searched once', () => {
     const { matches } = JSON.parse(run(['rule', '--json'], { files: { 'AGENTS.md': 'rule\n', 'CLAUDE.md': '@AGENTS.md\n' }, expect: [] }).out);
@@ -122,9 +124,16 @@ describe('search', () => {
     expect(matches[0].tools.map((t: { status: string }) => t.status)).toEqual(['LOADED', 'LOADED', 'LOADED', 'LOADED', 'LOADED']);
   });
   test('a long line is shortened around the match', () => {
-    const line = one(`${'a '.repeat(300)}needle${' b'.repeat(300)}\n`, 'needle').split('\n')[2]!;
+    const line = one(`${'a '.repeat(300)}needle${' b'.repeat(300)}\n`, 'needle').split('\n')[3]!;
     expect(line).toContain('needle');
     expect(line.length).toBeLessThan(140);
+  });
+  test('multiple matches in one file share one header and collapse unread tools', () => {
+    const out = run(['rule'], { files: { 'CLAUDE.md': 'first rule\nsecond rule\n' }, expect: [] }).out;
+    expect(out.match(/CLAUDE\.md/g)).toHaveLength(1);
+    expect(out).toContain('L1  first rule');
+    expect(out).toContain('L2  second rule');
+    expect(out).toContain('- not read: codex');
   });
   test('control characters are not printed', () => {
     expect(one('rule \u001b[31mred\n', 'rule')).not.toContain('\u001b');

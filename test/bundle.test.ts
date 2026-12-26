@@ -3,22 +3,36 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from 'esbuild';
 import { expect, test } from 'vitest';
-import { options } from '../scripts/esbuild.mjs';
+import { options, terminalOptions } from '../scripts/esbuild.mjs';
 import { thirdParty } from '../scripts/licences.mjs';
 import { onDisk } from './disk.ts';
 
-const built = await build({ ...options, write: false, metafile: true });
+const [built, builtMenu] = await Promise.all([
+  build({ ...options, write: false, metafile: true }),
+  build({ ...terminalOptions, write: false, metafile: true }),
+]);
 const code = built.outputFiles![0]!.text;
+const menuCode = builtMenu.outputFiles![0]!.text;
 
-test('the shipped file only reads files, apart from the job summary', () => {
+test('the shipped file only reads files, apart from the job summary, and lazy-loads the menu', () => {
   const imports = Object.values(built.metafile!.outputs).flatMap((o) => o.imports.map((i) => i.path));
-  expect([...new Set(imports)].sort()).toEqual(['node:fs', 'node:os', 'node:readline', 'node:util']);
+  expect([...new Set(imports)].sort()).toEqual(['./terminal.mjs', 'node:fs', 'node:os', 'node:util']);
 
   const names = [...code.matchAll(/import\s*\{([^}]*)\}\s*from\s*["']node:fs["']/g)].flatMap((m) => m[1]!.split(',').map((n) => n.trim()));
   expect(names.sort()).toEqual(['appendFileSync', 'readFileSync', 'readdirSync', 'realpathSync', 'statSync']);
   expect(code.match(/\bappendFileSync\s*\([^,]*/g)).toEqual(['appendFileSync(process.env.GITHUB_STEP_SUMMARY']);
+  // The only dynamic import in the main bundle is the lazy-loaded interactive menu chunk.
+  expect(code.match(/\bimport\s*\([^)]*\)/g)).toEqual(['import("./terminal.mjs")']);
   // No other way to reach the network, a subprocess or another module.
-  expect(code).not.toMatch(/\b(fetch|WebSocket|EventSource|XMLHttpRequest|require|eval|getBuiltinModule|binding|dlopen)\s*\(|\bimport\s*\(|new Function|import\s*\*\s*as/);
+  expect(code).not.toMatch(/\b(fetch|WebSocket|EventSource|XMLHttpRequest|require|eval|getBuiltinModule|binding|dlopen)\s*\(|new Function|import\s*\*\s*as/);
+  // @clack/prompts stays out of the main bundle so non-interactive runs never load it.
+  expect(Object.keys(built.metafile!.inputs).some((p) => p.includes('@clack/'))).toBe(false);
+  expect(Object.keys(builtMenu.metafile!.inputs).some((p) => p.includes('@clack/prompts'))).toBe(true);
+
+  // The lazy menu chunk only touches terminal I/O built-ins and has no network, fs, subprocess or dynamic imports.
+  const menuImports = Object.values(builtMenu.metafile!.outputs).flatMap((o) => o.imports.map((i) => i.path));
+  expect([...new Set(menuImports)].sort()).toEqual(['node:process', 'node:readline', 'node:util']);
+  expect(menuCode).not.toMatch(/\b(fetch|WebSocket|EventSource|XMLHttpRequest|require|eval|getBuiltinModule|binding|dlopen)\s*\(|\bimport\s*\(|new Function/);
 });
 
 test('the shipped file runs', () => {
@@ -26,6 +40,7 @@ test('the shipped file runs', () => {
   try {
     const file = join(base, 'honor.mjs');
     writeFileSync(file, code);
+    writeFileSync(join(base, 'terminal.mjs'), menuCode);
     const { CODEX_HOME: _, CI: __, ...env } = process.env;
     const run = (...args: string[]) => spawnSync(process.execPath, [file, ...args], { cwd: repo, encoding: 'utf8', env: { ...env, HOME: home, USERPROFILE: home } });
     const good = run('--list', '--tool', 'codex', '--json');
@@ -59,9 +74,26 @@ test('the shipped file writes the job summary for --format github', () => {
 });
 
 test('every bundled library has its licence in the package', () => {
-  const text = thirdParty(built.metafile!);
+  const combined = {
+    inputs: { ...built.metafile!.inputs, ...builtMenu.metafile!.inputs },
+    outputs: { ...built.metafile!.outputs, ...builtMenu.metafile!.outputs },
+  };
+  const text = thirdParty(combined);
   const names = [...text.matchAll(/^(\S+) \d+\.\d+\.\d+\S* \((\S+)\)$/gm)].map((m) => m[1]);
-  expect(names).toEqual(['ignore', 'jsonc-parser', 'marked', 'picomatch', 'smol-toml', 'yaml']);
+  expect(names).toEqual([
+    '@clack/core',
+    '@clack/prompts',
+    'fast-string-truncated-width',
+    'fast-string-width',
+    'fast-wrap-ansi',
+    'ignore',
+    'jsonc-parser',
+    'marked',
+    'picomatch',
+    'sisteransi',
+    'smol-toml',
+    'yaml',
+  ]);
   expect(text.match(/^.*copyright.*\d{4}|^.*copyright \(c\)/gim)!.length).toBeGreaterThanOrEqual(names.length);
   expect(text).not.toContain('\r');
 });

@@ -52,6 +52,7 @@
     "conformance:pi": "node conformance/pi.ts"
   },
   "devDependencies": {
+    "@clack/prompts": "^1.9.0",
     "@types/node": "^26.6.12",
     "@types/picomatch": "^4.0.3",
     "esbuild": "^0.28.2",

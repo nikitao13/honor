@@ -1,5 +1,20 @@
 import type { CompiledContext, ContextUnit } from '../core/types.ts';
-import { bytes, paint, type Style, safe, tokens } from './style.ts';
+import {
+  bytes,
+  chrome,
+  displayPath,
+  formatPath,
+  frameEnd,
+  frameTop,
+  metaSep,
+  paint,
+  pathBudget,
+  rail,
+  section,
+  type Style,
+  tokens,
+  type ViewContext,
+} from './style.ts';
 
 const largest = (units: ContextUnit[]): ContextUnit | null =>
   units.filter((u) => u.when === 'start').reduce<ContextUnit | null>((a, b) => (a && a.loaded.bytes >= b.loaded.bytes ? a : b), null);
@@ -40,48 +55,91 @@ export function budgetWorstJson(worst: WorstEntry[]) {
   });
 }
 
-export function budgetWorstText(worst: WorstEntry[], repoName: string, style: Style): string {
-  const rows = budgetWorstJson(worst).map((r) => [r.tool, r.launchDir === '.' ? './' : safe(style, r.launchDir), bytes(r.always.bytes), tokens(r.always.estTokens), bytes(r.atRoot.bytes)]);
-  const width = (column: number): number => Math.max(...rows.map((row) => row[column]!.length));
-  const [id, dir, size, est] = [width(0), Math.max('STARTED IN'.length, width(1)), width(2), width(3)];
+export function budgetWorstText(worst: WorstEntry[], repoName: string, style: Style, ctx?: ViewContext): string {
+  const sep = metaSep(style);
+  const scope = worst[0]?.contexts[0]?.scenario.scope ?? 'all';
+  const rows = budgetWorstJson(worst).map((r) => ({
+    tool: r.tool,
+    dir: r.launchDir === '.' ? './' : displayPath(r.launchDir, ctx),
+    alwaysBytes: bytes(r.always.bytes),
+    alwaysTok: tokens(r.always.estTokens),
+    atRoot: bytes(r.atRoot.bytes),
+    hasFiles: r.always.bytes > 0,
+  }));
+  const idW = Math.max(...rows.map((r) => r.tool.length));
   const lines = [
-    safe(style, `${repoName}   worst launch folder of ${worst.length} checked   scope: ${worst[0]?.contexts[0]?.scenario.scope ?? 'all'}`),
-    '',
-    paint(style, 'bold', `  ${' '.repeat(id)}    ${'STARTED IN'.padEnd(dir)}    ${'ALWAYS'.padEnd(size + 2 + est)}    AT THE REPO ROOT`),
-    ...rows.map((r) => `  ${r[0]!.padEnd(id)}    ${r[1]!.padEnd(dir)}    ${r[2]!.padStart(size)}  ${r[3]!.padStart(est)}    ${r[4]}`),
-    '',
-    '~ marks tokens: bytes / 4, an estimate. Bytes are exact.',
+    frameTop(style, repoName, `worst launch folder of ${worst.length} checked${sep}scope: ${scope}`),
+    rail(style),
+    section(style, 'Heaviest launch folder per tool'),
   ];
+  for (const r of rows) {
+    const glyph = r.hasFiles ? paint(style, 'good', style.ascii ? '+' : '✓') : paint(style, 'dim', style.ascii ? '-' : '○');
+    const meta = `always ${r.alwaysBytes} (${r.alwaysTok})${sep}at root ${r.atRoot}`;
+    const maxDir = pathBudget(ctx?.columns, 3 + 2 + idW + 2, 2 + meta.length);
+    const dirText = r.dir === './' ? paint(style, 'bold', './') : formatPath(r.dir, style, { maxWidth: maxDir });
+    lines.push(rail(style, `${glyph} ${paint(style, 'bold', r.tool.padEnd(idW))}  ${dirText}  ${paint(style, 'dim', meta)}`));
+  }
+  lines.push(rail(style), frameEnd(style, '~ marks tokens: bytes / 4, an estimate. Bytes are exact.'));
   return `${lines.join('\n')}\n`;
 }
 
-export function budgetText(results: CompiledContext[], repoName: string, style: Style): string {
+export function budgetText(results: CompiledContext[], repoName: string, style: Style, ctx?: ViewContext): string {
   const { launchDir, scope } = results[0]!.scenario;
-  const rows = budgetJson(results).map(({ tool, always, conditional, largest: top, caps }) => [
-    tool,
-    bytes(always.bytes),
-    tokens(always.estTokens),
-    bytes(conditional.bytes),
-    tokens(conditional.estTokens),
-    top ? safe(style, top.path) : 'loads nothing',
-    top ? bytes(top.bytes) : '',
-    caps.filter((c) => c.max > 0).map((c) => `${Math.floor((c.used / c.max) * 100)}% of cap`).join(', '),
-  ]);
-  const width = (column: number, least = 0): number => Math.max(least, ...rows.map((row) => row[column]!.length));
-  const [id, a, at, c, ct, path, size] = [width(0), width(1), width(2), width(3), width(4), width(5), width(6)];
-  // Each heading covers a size and its estimate.
-  const [always, conditional] = [Math.max(a + 2 + at, 6), Math.max(c + 2 + ct, 11)];
+  const sep = metaSep(style);
+  const c = chrome(style);
+  const rows = budgetJson(results).map(({ tool, always, conditional, largest: top, caps }) => {
+    const capPcts = caps.filter((cap) => cap.max > 0).map((cap) => Math.floor((cap.used / cap.max) * 100));
+    const nearCap = capPcts.some((pct) => pct >= 85);
+    return {
+      tool,
+      alwaysBytes: bytes(always.bytes),
+      alwaysTok: tokens(always.estTokens),
+      condBytes: bytes(conditional.bytes),
+      condTok: tokens(conditional.estTokens),
+      topPath: top ? displayPath(top.path, ctx) : null,
+      topBytes: top ? bytes(top.bytes) : '',
+      caps: capPcts.map((pct) => `${pct}% of cap`).join(', '),
+      hasFiles: always.bytes > 0,
+      nearCap,
+    };
+  });
+  const idW = Math.max(...rows.map((r) => r.tool.length));
+  const aW = Math.max(...rows.map((r) => r.alwaysBytes.length));
+  const atW = Math.max(...rows.map((r) => r.alwaysTok.length));
+  const cW = Math.max(...rows.map((r) => r.condBytes.length));
+  const ctW = Math.max(...rows.map((r) => r.condTok.length));
+  const alwaysW = Math.max(aW + 2 + atW, 6);
+  const condW = Math.max(cW + 2 + ctW, 11);
+
+  const headerLine = `  ${' '.repeat(idW)}  ${'ALWAYS'.padEnd(alwaysW)}  ${'CONDITIONAL'.padEnd(condW)}  LARGEST`;
+  const ruleW = Math.min(headerLine.length + 12, Number.isFinite(ctx?.columns) ? Math.max(36, ctx!.columns! - 3) : headerLine.length + 12);
   const lines = [
-    safe(style, `${repoName}   started at: ${launchDir === '.' ? './' : launchDir}   scope: ${scope}`),
-    '',
-    paint(style, 'bold', `  ${' '.repeat(id)}    ${'ALWAYS'.padEnd(always)}    ${'CONDITIONAL'.padEnd(conditional)}    LARGEST ALWAYS-ON FILE`),
-    ...rows.map((r) => {
-      const first = `${r[1]!.padStart(a)}  ${r[2]!.padStart(at)}`.padEnd(always);
-      const second = `${r[3]!.padStart(c)}  ${r[4]!.padStart(ct)}`.padEnd(conditional);
-      return `  ${r[0]!.padEnd(id)}    ${first}    ${second}    ${r[5]!.padEnd(path)}  ${r[6]!.padStart(size)}  ${r[7]}`.trimEnd();
-    }),
-    '',
-    '~ marks tokens: bytes / 4, an estimate. Bytes are exact.',
+    frameTop(style, repoName, `started at: ${launchDir === '.' ? './' : launchDir}${sep}scope: ${scope}`),
+    rail(style),
+    rail(style, paint(style, 'dim', headerLine)),
+    rail(style, paint(style, 'dim', c.rule.repeat(ruleW))),
   ];
+
+  for (const r of rows) {
+    const glyph = r.nearCap
+      ? paint(style, 'warn', style.ascii ? '!' : '▲')
+      : r.hasFiles
+        ? paint(style, 'good', style.ascii ? '+' : '✓')
+        : paint(style, 'dim', style.ascii ? '-' : '○');
+    const alwaysCol = `${r.alwaysBytes.padStart(aW)}  ${r.alwaysTok.padStart(atW)}`.padEnd(alwaysW);
+    const condCol = `${r.condBytes.padStart(cW)}  ${r.condTok.padStart(ctW)}`.padEnd(condW);
+    const tailParts = [
+      ...(r.topBytes ? [r.topBytes] : []),
+      ...(r.caps ? [r.caps] : []),
+    ];
+    const tailPlain = tailParts.join(sep);
+    const prefixLen = 3 + 2 + idW + 2 + alwaysW + 2 + condW + 2;
+    const maxPath = pathBudget(ctx?.columns, prefixLen, tailPlain ? 2 + tailPlain.length : 0);
+    const largestPart = r.topPath
+      ? `${formatPath(r.topPath, style, { maxWidth: maxPath })}${tailPlain ? `  ${paint(style, r.nearCap ? 'warn' : 'dim', tailPlain)}` : ''}`
+      : `${paint(style, 'dim', 'loads nothing')}${tailPlain ? `  ${paint(style, 'dim', tailPlain)}` : ''}`;
+    lines.push(rail(style, `${glyph} ${paint(style, 'bold', r.tool.padEnd(idW))}  ${alwaysCol}  ${paint(style, 'dim', condCol)}  ${largestPart}`));
+  }
+  lines.push(rail(style), frameEnd(style, '~ marks tokens: bytes / 4, an estimate. Bytes are exact.'));
   return `${lines.join('\n')}\n`;
 }

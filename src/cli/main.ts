@@ -17,6 +17,7 @@ import { explainData, explainRule } from '../views/explain.ts';
 import { compileText } from '../views/compile.ts';
 import { diff, diffJson, diffText } from '../views/diff.ts';
 import { type Layout, LAYOUTS, summaryJson, summaryText } from '../views/summary.ts';
+import type { ViewContext } from '../views/style.ts';
 import { whyJson, whyText } from '../views/why.ts';
 import { wrap } from '../views/wrap.ts';
 
@@ -95,7 +96,8 @@ Exit codes: 0 ok, 1 the check found errors, 2 --strict and the check found warni
 export function main(argv: string[], io: Io): number {
   try {
     const { text, code } = run(argv, io);
-    io.out(io.tty && io.columns && formatOf(argv) === 'text' ? wrap(text, io.columns) : text);
+    const columns = io.tty ? (io.columns || 80) : undefined;
+    io.out(columns && formatOf(argv) === 'text' ? wrap(text, columns) : text);
     return code;
   } catch (error) {
     const code = error instanceof Failure ? error.code : error instanceof RcError ? EXIT.noInput : EXIT.internal;
@@ -156,6 +158,12 @@ function run(argv: string[], given: Io): { text: string; code: number } {
   const scenario = findScenario(io, { ...values, target, scope: values.scope ?? (command === 'check' ? 'repo' : undefined) });
   const auto = io.tty && !io.env.NO_COLOR && io.env.TERM !== 'dumb';
   const style = { ascii: values.ascii ?? needsAscii(io), colour: colour === 'always' || (colour === 'auto' && auto) };
+  const columns = io.tty ? (io.columns || 80) : Infinity;
+  const slashCwd = io.platform === 'win32' ? io.cwd.replaceAll('\\', '/') : io.cwd;
+  const displayCwd = (() => {
+    try { return io.fs.realpath(slashCwd); } catch { return slashCwd; }
+  })();
+  const viewCtx: ViewContext = { cwd: displayCwd, root: scenario.root, columns };
   const repoName = basename(scenario.root) || scenario.root;
   const print = (code: number, fields: object): string => json({ schema: 1, honor: pkg.version, command, exitCode: code, ...fields });
   if (command === 'check') {
@@ -191,7 +199,7 @@ function run(argv: string[], given: Io): { text: string; code: number } {
     if (format === 'sarif') return { code, text: json(sarifJson({ diagnostics, notes, version: pkg.version })) };
     const text = values.json
       ? print(code, { scope: scenario.scope, tools: chosen.map((s) => s.id), launchDirs, summary, diagnostics, notes, ...summaryJson(found.atStart, absolute) })
-      : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored, loads: summaryText(found.atStart, absolute, content, style, shape as Layout, io.tty ? io.columns : undefined, values.all === true) }, repoName, style, { all: values.all === true, quiet: values.quiet === true || values['only-errors'] === true });
+      : checkText({ ...result, specs: chosen, scope: scenario.scope, ignored, loads: summaryText(found.atStart, absolute, content, style, shape as Layout, columns, values.all === true, viewCtx) }, repoName, style, { all: values.all === true, quiet: values.quiet === true || values['only-errors'] === true }, viewCtx);
     return { code, text };
   }
 
@@ -201,24 +209,24 @@ function run(argv: string[], given: Io): { text: string; code: number } {
       launchDir: dir,
       contexts: chosen.map((spec) => compile(io, spec, { root: scenario.root, launchDir: join(scenario.root, dir), scope: scenario.scope })),
     }));
-    return ok(values.json ? print(EXIT.ok, { scope: scenario.scope, budgets: budgetWorstJson(worst) }) : budgetWorstText(worst, repoName, style));
+    return ok(values.json ? print(EXIT.ok, { scope: scenario.scope, budgets: budgetWorstJson(worst) }) : budgetWorstText(worst, repoName, style, viewCtx));
   }
   const results = (flagged ?? specs).map((spec) => ({ spec, result: compile(io, spec, scenario) }));
   if (command === 'budget') {
     const contexts = results.map((r) => r.result);
-    return ok(values.json ? print(EXIT.ok, { scenario: contexts[0]!.scenario, budgets: budgetJson(contexts) }) : budgetText(contexts, repoName, style));
+    return ok(values.json ? print(EXIT.ok, { scenario: contexts[0]!.scenario, budgets: budgetJson(contexts) }) : budgetText(contexts, repoName, style, viewCtx));
   }
   if (pair) {
     const [a, b] = [results[0]!, results[1]!];
     const rows = diff(a, b, ({ spec }, path) => absolutePath(io, spec, scenario, path));
-    return ok(values.json ? print(EXIT.ok, { scenario: a.result.scenario, ...diffJson(rows, pair.map((s) => s.id), values['only-diff'] === true) }) : diffText(rows, a, b, repoName, style, { onlyDiff: values['only-diff'] === true }));
+    return ok(values.json ? print(EXIT.ok, { scenario: a.result.scenario, ...diffJson(rows, pair.map((s) => s.id), values['only-diff'] === true) }) : diffText(rows, a, b, repoName, style, { onlyDiff: values['only-diff'] === true }, viewCtx));
   }
   if (query === null) {
-    return ok(values.json ? print(EXIT.ok, { contexts: results.map((r) => r.result) }) : compileText(results, repoName, style));
+    return ok(values.json ? print(EXIT.ok, { contexts: results.map((r) => r.result) }) : compileText(results, repoName, style, viewCtx));
   }
   const found = why(io, scenario, results, query);
   const code = found.matches.length > 0 ? EXIT.ok : EXIT.noMatch;
-  return { code, text: values.json ? print(code, whyJson(found, results)) : whyText(found, query, results, repoName, style) };
+  return { code, text: values.json ? print(code, whyJson(found, results)) : whyText(found, query, results, repoName, style, viewCtx) };
 }
 
 function parse(argv: string[]) {

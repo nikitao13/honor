@@ -55,7 +55,7 @@ node dist/honor.mjs --root path/to/your/repo
 | `honor --budget` | How much each tool always loads |
 | `honor --explain HN201` | What a finding means and how to fix it |
 
-In the menu, pick a command and press Enter. Check, List and Budget run at once; Compare, Find and Explain first ask for what they need. `p` leaves out your personal files, `?` shows every flag and Esc quits. Any flag skips the menu, so use `honor --check` in scripts.
+In the menu, pick a command and press Enter. Check, List and Budget run at once; Compare, Find and Explain walk through what they need (Explain includes a searchable rule picker). Toggle **Personal files** to switch between `--scope all` and `--scope repo`, pick **Help** for all flags, or press Ctrl+C to cancel. Any flag skips the menu, so use `honor --check` in scripts.
 
 <details>
 <summary><b>Targets, start folders and personal files</b></summary>

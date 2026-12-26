@@ -1,16 +1,10 @@
 /**
- * The menu that a bare `honor` opens. It only builds an argument list and hands it to the same code the
- * flags use, so the two cannot drift apart. Reading keys and drawing are the caller's work.
+ * Interactive CLI menu workflow for bare `honor`.
+ * Builds the exact same argument list that the CLI flags use, so interactive and flag modes never drift.
+ * UI prompts are injected so `@clack/prompts` stays lazy-loaded in `terminal.ts` and the flow stays unit-testable.
  */
-import { specs } from '../specs/index.ts';
 import type { Platform } from '../core/types.ts';
-
-export interface Key {
-  name?: string | undefined;
-  ctrl?: boolean | undefined;
-  /** What the key types, if anything. */
-  char?: string | undefined;
-}
+export { wantsMenu } from './wants-menu.ts';
 
 export interface Ran {
   out: string;
@@ -19,36 +13,69 @@ export interface Ran {
 }
 
 export interface Done extends Ran {
-  /** The command as it could be typed, or null when the person quit. */
+  /** The command as it could be typed, or null when the user cancelled. */
   command: string | null;
 }
 
-interface Settings {
+export interface MenuTool {
+  id: string;
+  name: string;
+  short: string;
+}
+
+export interface MenuRule {
+  id: string;
+  name: string;
+  severity: string;
+}
+
+export interface PromptOption<T extends string = string> {
+  value: T;
+  label: string;
+  hint?: string | undefined;
+}
+
+export interface MenuPrompts {
+  intro(title: string): void;
+  step(message: string): void;
+  message(text: string): void;
+  error(text: string): void;
+  outro(message: string): void;
+  cancel(message: string): void;
+  select<T extends string>(opts: {
+    message: string;
+    options: PromptOption<T>[];
+    initialValue?: T | undefined;
+    maxItems?: number | undefined;
+  }): Promise<T | symbol>;
+  autocomplete<T extends string>(opts: {
+    message: string;
+    options: PromptOption<T>[];
+    placeholder?: string | undefined;
+    maxItems?: number | undefined;
+  }): Promise<T | symbol>;
+  text(opts: {
+    message: string;
+    placeholder?: string | undefined;
+    validate?: ((value: string | undefined) => string | undefined) | undefined;
+  }): Promise<string | symbol>;
+  isCancel(value: unknown): value is symbol;
+}
+
+export interface MenuSettings {
   run(argv: string[]): Ran;
   platform: Platform;
   colour: boolean;
   ascii: boolean;
+  repoName: string;
+  tools: MenuTool[];
+  rules: MenuRule[];
 }
 
-const TOOL_IDS = specs.map((s) => s.id);
+type Action = 'check' | 'list' | 'diff' | 'find' | 'budget' | 'explain' | 'scope' | 'help';
 
-/** What a command still needs before it can run. Most need nothing. */
-type Asks = 'nothing' | 'tools' | 'text' | 'rule';
-
-const COMMANDS: { name: string; about: string; flag: string; asks: Asks }[] = [
-  { name: 'Check', about: 'find lost instructions', flag: '--check', asks: 'nothing' },
-  { name: 'List', about: 'what each tool loads', flag: '--list', asks: 'nothing' },
-  { name: 'Compare', about: 'two tools side by side', flag: '--diff', asks: 'tools' },
-  { name: 'Find', about: 'where a rule reaches', flag: '--find', asks: 'text' },
-  { name: 'Budget', about: 'what is always loaded', flag: '--budget', asks: 'nothing' },
-  { name: 'Explain', about: 'what a rule code means', flag: '--explain', asks: 'rule' },
-];
-
-/** Only a bare `honor` with a person at both ends opens the menu, so hooks, CI and pipes never wait. */
-export function wantsMenu(at: { args: number; stdin: boolean; stdout: boolean; env: Record<string, string | undefined> }): boolean {
-  const ci = at.env.CI !== undefined && !['', '0', 'false'].includes(at.env.CI);
-  return at.args === 0 && at.stdin && at.stdout && !ci;
-}
+const SGR = /\u001b\[\d+m/g;
+const stripSgr = (text: string): string => text.replace(SGR, '');
 
 /** Quoted so that the printed command can be pasted back into the platform's shell. */
 export function quote(arg: string, platform: Platform): string {
@@ -58,127 +85,158 @@ export function quote(arg: string, platform: Platform): string {
   return `'${arg.replaceAll("'", "'\\''")}'`;
 }
 
-export function createMenu(settings: Settings) {
-  const { ascii } = settings;
-  const paint = (code: number, value: string): string => (settings.colour ? `\x1b[${code}m${value}\x1b[0m` : value);
-  const bold = (v: string) => paint(1, v);
-  const dim = (v: string) => paint(2, v);
-  const cyan = (v: string) => paint(36, v);
-  const green = (v: string) => paint(32, v);
-  const yellow = (v: string) => paint(33, v);
-  const red = (v: string) => paint(31, v);
-  const mark = ascii
-    ? { cursor: '>', on: 'x', off: '-', crumb: '>', dot: '-', move: 'up/down', caret: '_' }
-    : { cursor: '❯', on: '✔', off: '–', crumb: '›', dot: '·', move: '↑↓', caret: '▏' };
+/** Formats an argument list into a copy-pasteable `honor ...` shell command. */
+export function formatCommand(args: string[], platform: Platform): string {
+  return ['honor', ...args.map((a) => {
+    const flag = /^(--[\w-]+=)(.*)$/s.exec(a);
+    return flag ? flag[1]! + quote(flag[2]!, platform) : quote(a, platform);
+  })].join(' ');
+}
 
-  let homeAt = 0;
-  /** The command that is asking for something, or null on the first screen. */
-  let asking: (typeof COMMANDS)[number] | null = null;
-  let at = 0;
-  let first: string | null = null;
-  let typed = '';
-  let error = '';
+/** Builds the CLI argv for a chosen menu action. */
+export function buildArgv(action: Exclude<Action, 'scope'>, personal: boolean, value = ''): string[] {
+  if (action === 'help') return ['--help'];
+  if (action === 'explain') return ['--explain', value];
+  const scope = ['--scope', personal ? 'all' : 'repo'];
+  if (action === 'check') return ['--check', ...scope];
+  if (action === 'list') return ['--list', ...scope];
+  if (action === 'budget') return ['--budget', ...scope];
+  const flag = action === 'diff' ? '--diff' : '--find';
+  // A value that starts with a dash would be parsed as the next flag unless joined with `=`.
+  return [...(value.startsWith('-') ? [`${flag}=${value}`] : [flag, value]), ...scope];
+}
+
+/**
+ * Splits a framed CLI view (`┌ ...` .. `└ ...`) so it can be spliced directly onto an active `@clack/prompts` rail
+ * without drawing a duplicate outer frame.
+ */
+export function splitFramedOutput(out: string): { framed: true; body: string; footer: string } | { framed: false } {
+  const lines = out.trimEnd().split('\n');
+  if (lines.length < 2) return { framed: false };
+  const firstPlain = stripSgr(lines[0]!);
+  const lastPlain = stripSgr(lines.at(-1)!);
+  if (!/^[┌+] {2}/.test(firstPlain) || !/^[└+] {2}/.test(lastPlain)) return { framed: false };
+  const middle = lines.slice(1, -1);
+  // `@clack/prompts`'s `outro()` emits its own leading `│` rail line, so avoid doubling it.
+  while (middle.length > 0 && /^[│|]\s*$/.test(stripSgr(middle.at(-1)!))) middle.pop();
+  const body = middle.join('\n');
+  const footer = lastPlain.slice(3);
+  return { framed: true, body, footer };
+}
+
+export async function runMenuFlow(prompts: MenuPrompts, settings: MenuSettings): Promise<Done> {
+  const paint = (code: number, text: string): string => (settings.colour ? `\x1b[${code}m${text}\x1b[0m` : text);
+  const bold = (t: string) => paint(1, t);
+  const gray = (t: string) => paint(90, t);
+  const cyan = (t: string) => paint(36, t);
+  const dot = settings.ascii ? '-' : '·';
+
+  const cancelled = (): Done => {
+    prompts.cancel('Cancelled');
+    return { command: null, out: '', err: '', code: 0 };
+  };
+
+  const title = settings.repoName === 'honor'
+    ? bold('honor')
+    : `${bold('honor')} ${gray(`${dot} ${settings.repoName}`)}`;
+  prompts.intro(title);
+
   let personal = true;
+  let lastChoice: Action = 'check';
 
-  const choices = () => TOOL_IDS.filter((id) => id !== first);
+  while (true) {
+    const choice = await prompts.select<Action>({
+      message: 'What would you like to inspect?',
+      initialValue: lastChoice,
+      options: [
+        { value: 'check', label: 'Check', hint: 'find lost instructions across tools' },
+        { value: 'list', label: 'List', hint: 'every file each tool loads and why' },
+        { value: 'diff', label: 'Compare', hint: 'two tools side by side' },
+        { value: 'find', label: 'Find', hint: 'trace which tools receive a rule' },
+        { value: 'budget', label: 'Budget', hint: 'always-on context size per tool' },
+        { value: 'explain', label: 'Explain', hint: 'look up a rule code (e.g. HN201)' },
+        {
+          value: 'scope',
+          label: `Personal files: ${personal ? 'included' : 'repo only'}`,
+          hint: `switch to --scope ${personal ? 'repo' : 'all'}`,
+        },
+        { value: 'help', label: 'Help', hint: 'all CLI flags and exit codes' },
+      ],
+    });
 
-  /** The argument list for a command, with what has been given so far. */
-  function argv(command: (typeof COMMANDS)[number], value: string): string[] {
-    const { flag, asks } = command;
-    if (asks === 'rule') return [flag, value];
-    const scope = ['--scope', personal ? 'all' : 'repo'];
-    if (asks === 'nothing') return [flag, ...scope];
-    // A value that starts with a dash would be read as the next flag.
-    return [...(value.startsWith('-') ? [`${flag}=${value}`] : [flag, value]), ...scope];
-  }
+    if (prompts.isCancel(choice)) return cancelled();
 
-  const shown = (args: string[]): string =>
-    ['honor', ...args.map((a) => {
-      const flag = /^(--[\w-]+=)(.*)$/s.exec(a);
-      return flag ? flag[1]! + quote(flag[2]!, settings.platform) : quote(a, settings.platform);
-    })].join(' ');
-
-  function finish(args: string[]): Done | null {
-    const ran = settings.run(args);
-    // A wrong value is fixed here rather than by starting again.
-    if (ran.code === 64 || ran.code === 66) {
-      error = (ran.err || ran.out).trim().replace(/^honor: /, '');
-      return null;
-    }
-    return { command: shown(args), ...ran };
-  }
-
-  const quit: Done = { command: null, out: '', err: '', code: 0 };
-
-  function press(key: Key): Done | null {
-    if (key.ctrl && key.name === 'c') return quit;
-    error = '';
-    const enter = key.name === 'return';
-    const step = key.name === 'up' ? -1 : key.name === 'down' ? 1 : 0;
-
-    if (asking === null) {
-      if (key.name === 'escape' || key.char === 'q') return quit;
-      if (key.char === '?') return finish(['--help']);
-      if (key.char === 'p') personal = !personal;
-      else if (step !== 0) homeAt = (homeAt + step + COMMANDS.length) % COMMANDS.length;
-      else if (enter) {
-        const command = COMMANDS[homeAt]!;
-        if (command.asks === 'nothing') return finish(argv(command, ''));
-        asking = command;
-        at = 0;
-        first = null;
-        typed = '';
-      }
-      return null;
+    if (choice === 'scope') {
+      personal = !personal;
+      lastChoice = 'check';
+      continue;
     }
 
-    if (key.name === 'escape') {
-      // One step back: from the second tool to the first, otherwise to the first screen.
-      if (first === null) asking = null;
-      first = null;
-      at = 0;
-    } else if (asking.asks === 'tools') {
-      if (step !== 0) at = (at + step + choices().length) % choices().length;
-      else if (enter && first === null) {
-        first = choices()[at]!;
-        at = 0;
-      } else if (enter) return finish(argv(asking, `${first},${choices()[at]!}`));
-    } else if (enter) {
-      if (typed.trim() === '') error = asking.asks === 'text' ? 'type the text to look for first' : 'type a rule code such as HN201 first';
-      else return finish(argv(asking, typed.trim()));
-    } else if (key.name === 'backspace') typed = [...typed].slice(0, -1).join('');
-    else if (!key.ctrl && key.char !== undefined && !/[\x00-\x1f\x7f]/.test(key.char)) typed += key.char;
-    return null;
-  }
+    let args: string[];
 
-  const line = (selected: boolean, label: string, about: string): string =>
-    `${selected ? cyan(`${mark.cursor} ${label.padEnd(9)}`) : `  ${label.padEnd(9)}`}${about === '' ? '' : ` ${dim(about)}`}`.trimEnd();
-  const hint = (...parts: string[]) => dim(parts.join(` ${mark.dot} `));
-  const preview = (args: string[]) => `${dim('$')} ${green(shown(args))}`;
+    if (choice === 'diff') {
+      const first = await prompts.select<string>({
+        message: 'First tool to compare',
+        options: settings.tools.map((t) => ({ value: t.id, label: t.name, hint: t.id })),
+      });
+      if (prompts.isCancel(first)) return cancelled();
 
-  function screen(): string {
-    const out: string[] = [];
-    if (asking === null) {
-      const command = COMMANDS[homeAt]!;
-      const placeholder = { nothing: '', tools: 'tool,tool', text: 'text', rule: 'rule' }[command.asks];
-      out.push(`${bold('honor')} ${dim('which instructions really load')}`, '');
-      COMMANDS.forEach((c, i) => out.push(line(i === homeAt, c.name, c.about)));
-      out.push('', `  Personal files ${personal ? green(mark.on) : dim(mark.off)}`, '', preview(argv(command, placeholder)));
-      out.push(hint('enter run', 'p personal files', '? help', 'esc quit'));
+      const firstName = settings.tools.find((t) => t.id === first)?.name ?? first;
+      const second = await prompts.select<string>({
+        message: `Compare ${firstName} with`,
+        options: settings.tools.filter((t) => t.id !== first).map((t) => ({ value: t.id, label: t.name, hint: t.id })),
+      });
+      if (prompts.isCancel(second)) return cancelled();
+
+      args = buildArgv('diff', personal, `${first},${second}`);
+    } else if (choice === 'find') {
+      const query = await prompts.text({
+        message: 'Text to search for in instruction files',
+        placeholder: 'e.g. conventional commits',
+        validate: (value) => {
+          const trimmed = (value ?? '').trim();
+          if (trimmed === '') return 'Enter the text to look for';
+          if (/[\r\n]/.test(trimmed)) return 'Search text must be on one line';
+          return undefined;
+        },
+      });
+      if (prompts.isCancel(query)) return cancelled();
+      args = buildArgv('find', personal, query.trim());
+    } else if (choice === 'explain') {
+      const ruleId = await prompts.autocomplete<string>({
+        message: 'Which rule would you like explained?',
+        placeholder: 'Type a rule code or name (e.g. HN201)...',
+        maxItems: 8,
+        options: settings.rules.map((r) => ({
+          value: r.id,
+          label: `${r.id} ${r.name}`,
+          hint: r.severity,
+        })),
+      });
+      if (prompts.isCancel(ruleId)) return cancelled();
+      args = buildArgv('explain', personal, ruleId);
     } else {
-      out.push(`${bold('honor')} ${dim(mark.crumb)} ${cyan(asking.name.toLowerCase())}`, '');
-      if (asking.asks === 'tools') {
-        out.push(first === null ? 'Which tool?' : `Compare ${yellow(first)} with?`, '');
-        choices().forEach((id, i) => out.push(line(i === at, id, '')));
-        out.push('', hint(`${mark.move} move`, 'enter pick', 'esc back'));
-      } else {
-        out.push(`${asking.asks === 'text' ? 'Text to find' : 'Rule code'}: ${yellow(typed)}${mark.caret}`);
-        out.push('', hint('enter run', 'esc back'));
-      }
+      args = buildArgv(choice, personal);
     }
-    if (error !== '') out.push('', red(error));
-    return `${out.join('\n')}\n`;
-  }
 
-  return { screen, press };
+    const command = formatCommand(args, settings.platform);
+    prompts.step(`${gray('$')} ${cyan(command)}`);
+    const ran = settings.run(args);
+    if (ran.out !== '') {
+      const split = splitFramedOutput(ran.out);
+      if (split.framed) {
+        if (split.body !== '') prompts.message(split.body);
+        if (ran.err !== '') prompts.error(ran.err.trimEnd());
+        prompts.outro(gray(split.footer));
+      } else {
+        prompts.message(ran.out.trimEnd());
+        if (ran.err !== '') prompts.error(ran.err.trimEnd());
+        prompts.outro(gray(command));
+      }
+    } else {
+      if (ran.err !== '') prompts.error(ran.err.trimEnd());
+      prompts.outro(gray(command));
+    }
+    return { command, ...ran };
+  }
 }

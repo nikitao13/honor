@@ -19,7 +19,7 @@ try {
   const packed = JSON.parse(run(`npm pack --json --pack-destination "${work}"`));
   const [{ filename, files, size }] = Array.isArray(packed) ? packed : Object.values(packed);
   const paths = files.map((f) => f.path).sort();
-  same('files in the package', paths, ['LICENSE', 'README.md', 'dist/THIRD_PARTY_LICENSES.txt', 'dist/honor.mjs', 'package.json']);
+  same('files in the package', paths, ['LICENSE', 'README.md', 'dist/THIRD_PARTY_LICENSES.txt', 'dist/honor.mjs', 'dist/terminal.mjs', 'package.json']);
 
   const app = join(work, 'app');
   mkdirSync(app);
@@ -28,7 +28,10 @@ try {
   same('version', run('npx --no-install honor --version', app).trim(), pkg.version);
 
   writeFileSync(join(app, 'AGENTS.md'), 'Instructions.\n');
-  same('check on a clean folder', run('npx --no-install honor --ascii', app).split('\n')[0], '+ No problems  -  All 5 tools load the same instructions');
+  const cleanOut = run('npx --no-install honor --check --ascii', app);
+  if (!cleanOut.includes('+ No problems  -  All 5 tools load the same instructions')) {
+    throw new Error(`check on a clean folder: unexpected output:\n${cleanOut}`);
+  }
 
   writeFileSync(join(app, 'CLAUDE.md'), '@none.md\n');
   let code = 0;

@@ -34,8 +34,8 @@ describe('a nested AGENTS.md that Claude skips', () => {
   });
 
   test('a count of no errors has no error mark', () => {
-    expect(cli(files).out).toMatch(/^0 errors {2}▲ 1 warning /m);
-    expect(cli({ 'CLAUDE.md': '@none.md\n' }).out).toMatch(/^✖ 1 error /m);
+    expect(cli(files).out).toMatch(/^◆ {2}0 errors {2}▲ 1 warning /m);
+    expect(cli({ 'CLAUDE.md': '@none.md\n' }).out).toMatch(/^◆ {2}✗ 1 error /m);
   });
 
   test('`honor check` says to run honor on its own', () => {

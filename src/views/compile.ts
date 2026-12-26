@@ -1,11 +1,31 @@
 import type { CompiledContext, ContextUnit, LoadStatus, Reason, ToolSpec } from '../core/types.ts';
-import { assumptionLink, bytes, count, paint, type Style, safe, type Tone, tokens } from './style.ts';
+import {
+  assumptionLink,
+  bytes,
+  chrome,
+  count,
+  displayPath,
+  formatDir,
+  formatPath,
+  frameEnd,
+  frameTop,
+  groupByDir,
+  metaSep,
+  paint,
+  pathBudget,
+  rail,
+  safe,
+  section,
+  splitDir,
+  type Style,
+  tokens,
+  type Tone,
+  type ViewContext,
+} from './style.ts';
 
 const SYMBOLS = {
-  LOADED: ['●', '*'], TRUNCATED: ['▲', '!'], CONDITIONAL: ['◐', '?'], DROPPED: ['✖', 'x'],
+  LOADED: ['✓', '+'], TRUNCATED: ['▲', '!'], CONDITIONAL: ['○', '?'], DROPPED: ['✗', 'x'],
 } as const;
-
-const INDENT = ' '.repeat(17);
 
 export const symbol = (status: LoadStatus, style: Style): string => SYMBOLS[status][style.ascii ? 1 : 0];
 
@@ -73,56 +93,104 @@ export function tone(status: LoadStatus, kind: Reason['kind'] | undefined): Tone
 
 export function header({ scenario: { launchDir, target, scope } }: CompiledContext, repoName: string, style: Style): string {
   const started = launchDir === '.' ? './' : launchDir;
-  return safe(style, `${repoName}   started at: ${started}   target: ${target ?? 'none'}   scope: ${scope}`);
+  const sep = metaSep(style);
+  const details = `started at: ${started}${sep}target: ${target ?? 'none'}${sep}scope: ${scope}`;
+  return frameTop(style, repoName, details);
 }
 
-export function compileText(results: { spec: ToolSpec; result: CompiledContext }[], repoName: string, style: Style): string {
+type StatusBucket = 'loaded' | 'conditional' | 'dropped';
+const BUCKET_LABELS: Record<StatusBucket, string> = {
+  loaded: 'Loaded',
+  conditional: 'Conditional',
+  dropped: 'Dropped',
+};
+const bucketOf = (status: LoadStatus): StatusBucket =>
+  status === 'LOADED' || status === 'TRUNCATED' ? 'loaded' : status === 'CONDITIONAL' ? 'conditional' : 'dropped';
+
+export function compileText(
+  results: { spec: ToolSpec; result: CompiledContext }[],
+  repoName: string,
+  style: Style,
+  ctx?: ViewContext,
+): string {
   const clean = (text: string) => safe(style, text);
+  const sep = metaSep(style);
+  const c = chrome(style);
+  const dotChar = style.ascii ? '-' : '·';
   const lines = [header(results[0]!.result, repoName, style)];
 
   for (const { spec, result } of results) {
-    const rows = result.units.map((unit) => {
-      const status = `${symbol(unit.status, style)} ${unit.status.padEnd(12)}`;
-      const shown = unit.order === null ? unit.file : unit.loaded;
-      const unknownSize = unit.reason.code === 'missing' || unit.reason.code === 'remote-url';
-      const size = unknownSize ? '-' : unit.status === 'TRUNCATED' ? `${count(shown.bytes)} of ${bytes(unit.file.bytes)}` : bytes(shown.bytes);
-      const estimate = unit.status === 'DROPPED' || unit.reason.code === 'remote-url' ? '-' : tokens(shown.estTokens);
-      return { unit, status, path: clean(unit.path), size, estimate };
-    });
-    const width = (pick: (row: (typeof rows)[number]) => string, least: number) => Math.max(least, ...rows.map((r) => pick(r).length));
-    const pathWidth = width((r) => r.path, 30);
-    const sizeWidth = width((r) => r.size, 10);
-    const estimateWidth = width((r) => r.estimate, 7);
-
-    const name = result.tool.name.toUpperCase();
     const { always, onRead } = result.totals;
-    const reading = onRead.bytes > 0 ? `, target adds ${bytes(onRead.bytes)}` : '';
-    const total = `always ${bytes(always.bytes)}  ${tokens(always.estTokens)} tok${reading}`;
-    const rowWidth = 2 + 14 + 1 + 9 + pathWidth + 2 + sizeWidth + 2 + estimateWidth;
-    lines.push('', paint(style, 'bold', name) + ' '.repeat(Math.max(2, rowWidth - name.length - total.length)) + total);
+    const reading = onRead.bytes > 0 ? `${sep}target adds ${bytes(onRead.bytes)}` : '';
+    const total = `always ${bytes(always.bytes)}${sep}${tokens(always.estTokens)} tok${reading}`;
+    const hasLoss = result.units.some((u) => u.status === 'DROPPED' && u.reason.kind === 'loss');
+    const hasCut = result.units.some((u) => u.status === 'TRUNCATED');
+    const headTone: Tone = hasLoss ? 'bad' : hasCut ? 'warn' : result.units.some((u) => u.status === 'LOADED') ? 'good' : 'dim';
+    lines.push(rail(style), section(style, result.tool.name, total, headTone));
 
-    if (rows.length === 0) {
-      lines.push(`  nothing found; looks for ${spec.slots.flatMap((s) => (s.folder ? [`${s.folder.path}/*${s.folder.ending}`] : s.names)).join(', ')}`);
-    }
-    for (const { unit, status, path, size, estimate } of rows) {
-      lines.push(
-        `  ${paint(style, tone(unit.status, unit.reason.kind), status)} ${unit.scope.padEnd(9)}${path.padEnd(pathWidth)}  ${size.padStart(sizeWidth)}  ${estimate.padStart(estimateWidth)}`,
-      );
-      const why = explain(unit, result.tool.name);
-      if (why) lines.push(INDENT + paint(style, 'dim', clean(why)));
-      if (unit.caveat) {
-        const { chars, min, max } = unit.caveat.params;
-        lines.push(INDENT + paint(style, 'dim', `may be cut: it has ${count(chars!)} characters, and the limit is ${count(min!)} to ${count(max!)} depending on the model`));
+    if (result.units.length === 0) {
+      lines.push(rail(style, paint(style, 'dim', `nothing found; looks for ${spec.slots.flatMap((s) => (s.folder ? [`${s.folder.path}/*${s.folder.ending}`] : s.names)).join(', ')}`)));
+    } else {
+      const items = result.units.map((unit) => {
+        const shown = unit.order === null ? unit.file : unit.loaded;
+        const unknownSize = unit.reason.code === 'missing' || unit.reason.code === 'remote-url';
+        const parts: string[] = [];
+        if (!unknownSize) {
+          parts.push(unit.status === 'TRUNCATED' ? `${count(shown.bytes)} of ${bytes(unit.file.bytes)}` : bytes(shown.bytes));
+        }
+        if (unit.status !== 'DROPPED' && unit.reason.code !== 'remote-url') {
+          parts.push(`${tokens(shown.estTokens)} tok`);
+        }
+        if (unit.status === 'TRUNCATED') parts.push('cut short');
+        parts.push(unit.scope);
+        return {
+          unit,
+          path: displayPath(unit.path, ctx),
+          meta: parts.join(sep),
+          bucket: bucketOf(unit.status),
+        };
+      });
+
+      const buckets = (['loaded', 'conditional', 'dropped'] as const)
+        .map((bucket) => ({ bucket, list: items.filter((item) => item.bucket === bucket) }))
+        .filter(({ list }) => list.length > 0);
+      const showBuckets = buckets.length > 1;
+
+      for (const { bucket, list } of buckets) {
+        if (showBuckets) lines.push(rail(style, paint(style, 'dim', BUCKET_LABELS[bucket])));
+        const baseIndent = showBuckets ? '  ' : '';
+        for (const group of groupByDir(list, (item) => item.path)) {
+          const itemIndent = group.dir !== null ? `${baseIndent}  ` : baseIndent;
+          if (group.dir !== null) {
+            const dirMax = pathBudget(ctx?.columns, 3 + baseIndent.length, 0);
+            lines.push(rail(style, `${baseIndent}${formatDir(group.dir, style, dirMax)}`));
+          }
+          for (const { unit, path, meta } of group.items) {
+            const shownPath = group.dir !== null ? splitDir(path).base : path;
+            const glyph = paint(style, tone(unit.status, unit.reason.kind), symbol(unit.status, style));
+            const maxPath = pathBudget(ctx?.columns, 3 + itemIndent.length + 2, 2 + meta.length);
+            const pathText = formatPath(shownPath, style, { maxWidth: maxPath });
+            lines.push(rail(style, `${itemIndent}${glyph} ${pathText}  ${paint(style, 'dim', meta)}`));
+            const noteIndent = `${itemIndent}  `;
+            const why = explain(unit, result.tool.name);
+            if (why) lines.push(rail(style, `${noteIndent}${paint(style, 'dim', `${c.corner} ${clean(why)}`)}`));
+            if (unit.caveat) {
+              const { chars, min, max } = unit.caveat.params;
+              lines.push(rail(style, `${noteIndent}${paint(style, 'dim', `${c.corner} may be cut: it has ${count(chars!)} characters, and the limit is ${count(min!)} to ${count(max!)} depending on the model`)}`));
+            }
+          }
+        }
       }
     }
+
     for (const id of result.assumptions) {
       const fact = Object.values(spec.facts).find((f) => f.assumption === id)!;
-      lines.push(`  assumed (${id}): ${clean(fact.claim)} ${assumptionLink(id)}`);
+      lines.push(rail(style, paint(style, 'dim', `${dotChar} assumed (${id}): ${clean(fact.claim)} ${assumptionLink(id)}`)));
     }
-    for (const note of result.notes) lines.push(`  note: ${clean(note)}`);
-    for (const what of result.notInspectable) lines.push(`  not checked: ${clean(what)}`);
+    for (const note of result.notes) lines.push(rail(style, paint(style, 'dim', `${dotChar} note: ${clean(note)}`)));
+    for (const what of result.notInspectable) lines.push(rail(style, paint(style, 'dim', `${dotChar} not checked: ${clean(what)}`)));
   }
 
-  lines.push('', '~tok = bytes / 4, an estimate. Bytes are exact.');
+  lines.push(rail(style), frameEnd(style, '~tok = bytes / 4, an estimate. Bytes are exact.'));
   return `${lines.join('\n')}\n`;
 }

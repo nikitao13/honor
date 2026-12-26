@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { type Io, main } from '../src/cli/main.ts';
-import { createMenu, type Done, type Key, quote, wantsMenu } from '../src/cli/menu.ts';
+import { buildArgv, formatCommand, type MenuPrompts, type MenuSettings, quote, runMenuFlow, splitFramedOutput, wantsMenu } from '../src/cli/menu.ts';
+import { RULES } from '../src/lint/types.ts';
+import { specs } from '../src/specs/index.ts';
 import { inMemory } from './harness.ts';
+
+const CANCEL = Symbol('cancel');
 
 function setup() {
   const { env } = inMemory({ home: { '.codex/AGENTS.md': 'G\n' }, files: { 'AGENTS.md': 'ROOT\n' }, expect: [] });
@@ -12,13 +16,52 @@ function setup() {
     const code = main(argv, { ...io, out: (t) => (out += t), err: (t) => (err += t) });
     return { out, err, code };
   };
-  const menu = createMenu({ run, platform: 'linux', colour: false, ascii: true });
-  let done: Done | null = null;
-  const press = (...keys: (string | Key)[]) => {
-    for (const k of keys) done = menu.press(typeof k === 'string' ? { name: k } : k);
+  const settings: MenuSettings = {
+    run,
+    platform: 'linux',
+    colour: false,
+    ascii: true,
+    repoName: 'repo',
+    tools: specs.map((s) => ({ id: s.id, name: s.name, short: s.short })),
+    rules: Object.entries(RULES).map(([id, info]) => ({ id, name: info.name, severity: info.severity })),
   };
-  const type = (text: string) => press(...[...text].map((char) => ({ char })));
-  return { menu, press, type, run, done: () => done };
+  return { run, settings };
+}
+
+function scripted(answers: (string | symbol)[]) {
+  const queue = [...answers];
+  const log: { kind: string; message?: string; options?: { value: string; label: string; hint?: string | undefined }[] }[] = [];
+  const next = () => {
+    if (queue.length === 0) throw new Error('unexpected extra prompt');
+    return queue.shift()!;
+  };
+  const prompts: MenuPrompts = {
+    intro: (title) => log.push({ kind: 'intro', message: title }),
+    step: (message) => log.push({ kind: 'step', message }),
+    message: (text) => log.push({ kind: 'message', message: text }),
+    error: (text) => log.push({ kind: 'error', message: text }),
+    outro: (message) => log.push({ kind: 'outro', message }),
+    cancel: (message) => log.push({ kind: 'cancel', message }),
+    select: async (opts) => {
+      log.push({ kind: 'select', message: opts.message, options: opts.options });
+      return next() as never;
+    },
+    autocomplete: async (opts) => {
+      log.push({ kind: 'autocomplete', message: opts.message, options: opts.options });
+      return next() as never;
+    },
+    text: async (opts) => {
+      log.push({ kind: 'text', message: opts.message });
+      const answer = next();
+      if (typeof answer === 'string' && opts.validate) {
+        const problem = opts.validate(answer);
+        if (problem) throw new Error(`validation failed: ${problem}`);
+      }
+      return answer;
+    },
+    isCancel: (value): value is symbol => value === CANCEL,
+  };
+  return { prompts, log };
 }
 
 describe('--check', () => {
@@ -42,79 +85,89 @@ describe('when the menu opens', () => {
   });
 });
 
-describe('menu', () => {
-  const down = (n: number) => Array<string>(n).fill('down');
-
-  test('one enter runs the check, with personal files', () => {
-    const m = setup();
-    expect(m.menu.screen()).toContain('$ honor --check --scope all');
-    expect(m.menu.screen()).not.toContain('\x1b');
-    m.press('return');
-    expect(m.done()).toMatchObject({ command: 'honor --check --scope all', code: 0 });
-    expect(m.done()!.out).toContain('No problems');
+describe('menu flow (@clack/prompts)', () => {
+  test('check runs immediately with personal files included by default', async () => {
+    const { settings } = setup();
+    const { prompts, log } = scripted(['check']);
+    const done = await runMenuFlow(prompts, settings);
+    expect(done).toMatchObject({ command: 'honor --check --scope all', code: 0 });
+    expect(done.out).toContain('No problems');
+    expect(log[0]).toMatchObject({ kind: 'intro', message: 'honor - repo' });
+    expect(log.find((e) => e.kind === 'step')).toMatchObject({ kind: 'step', message: '$ honor --check --scope all' });
+    expect(log.find((e) => e.kind === 'message')!.message).toContain('No problems');
+    expect(log.at(-1)).toMatchObject({ kind: 'outro', message: 'honor --list shows every file and why' });
   });
 
-  test('p leaves personal files out', () => {
-    const m = setup();
-    m.press(...down(1), { char: 'p' });
-    expect(m.menu.screen()).toContain('$ honor --list --scope repo');
-    m.press('return');
-    expect(m.done()).toMatchObject({ command: 'honor --list --scope repo', code: 0 });
-    expect(m.done()!.out).not.toContain('~/.codex');
+  test('toggling personal files switches to --scope repo and returns to the menu', async () => {
+    const { settings } = setup();
+    const { prompts, log } = scripted(['scope', 'list']);
+    const done = await runMenuFlow(prompts, settings);
+    expect(done).toMatchObject({ command: 'honor --list --scope repo', code: 0 });
+    expect(done.out).not.toContain('~/.codex');
+    const selects = log.filter((entry) => entry.kind === 'select');
+    expect(selects).toHaveLength(2);
+    expect(selects[0]!.options!.find((o) => o.value === 'scope')!.label).toContain('included');
+    expect(selects[1]!.options!.find((o) => o.value === 'scope')!.label).toContain('repo only');
   });
 
-  test('compare asks for two tools and never offers the same one twice', () => {
-    const m = setup();
-    m.press(...down(2), 'return', 'return');
-    expect(m.menu.screen()).toContain('Compare claude with?');
-    expect(m.menu.screen()).not.toMatch(/^[> ] claude/m);
-    m.press('return');
-    expect(m.done()).toMatchObject({ command: 'honor --diff claude,codex --scope all', code: 0 });
+  test('compare asks for two tools and never offers the same one twice', async () => {
+    const { settings } = setup();
+    const { prompts, log } = scripted(['diff', 'claude', 'codex']);
+    const done = await runMenuFlow(prompts, settings);
+    expect(done).toMatchObject({ command: 'honor --diff claude,codex --scope all', code: 0 });
+    const toolSelects = log.filter((entry) => entry.kind === 'select').slice(1);
+    expect(toolSelects).toHaveLength(2);
+    expect(toolSelects[1]!.options!.map((o) => o.value)).not.toContain('claude');
   });
 
-  test('find asks for text, and takes text that starts with a dash', () => {
-    const m = setup();
-    m.press(...down(3), 'return', 'return');
-    expect(m.menu.screen()).toContain('type the text to look for');
-    m.type('-RO');
-    m.press('backspace');
-    m.type('O p q');
-    m.press('return');
-    expect(m.done()).toMatchObject({ command: "honor --find='-RO p q' --scope all", code: 3 });
+  test('find asks for text, and handles text starting with a dash', async () => {
+    const { settings } = setup();
+    const { prompts } = scripted(['find', '-RO p q']);
+    const done = await runMenuFlow(prompts, settings);
+    expect(done).toMatchObject({ command: "honor --find='-RO p q' --scope all", code: 3 });
   });
 
-  test('a wrong rule shows the error and asks again', () => {
-    const m = setup();
-    m.press(...down(5), 'return');
-    m.type('HN999');
-    m.press('return');
-    expect(m.done()).toBeNull();
-    expect(m.menu.screen()).toContain('unknown rule HN999');
+  test('find validates empty and multiline input', async () => {
+    const { settings } = setup();
+    const { prompts: emptyPrompts } = scripted(['find', '   ']);
+    await expect(runMenuFlow(emptyPrompts, settings)).rejects.toThrow('Enter the text to look for');
+    const { prompts: multiPrompts } = scripted(['find', 'a\nb']);
+    await expect(runMenuFlow(multiPrompts, settings)).rejects.toThrow('one line');
   });
 
-  test('escape goes back, then quits; ctrl+c quits anywhere', () => {
-    const m = setup();
-    m.press(...down(2), 'return', 'return', 'escape');
-    expect(m.menu.screen()).toContain('Which tool?');
-    m.press('escape');
-    expect(m.menu.screen()).toContain('which instructions really load');
-    m.press('escape');
-    expect(m.done()).toEqual({ command: null, out: '', err: '', code: 0 });
-    const other = setup();
-    other.press(...down(3), 'return', { name: 'c', ctrl: true });
-    expect(other.done()).toMatchObject({ command: null, code: 0 });
+  test('explain offers every rule via autocomplete and runs --explain', async () => {
+    const { settings } = setup();
+    const { prompts, log } = scripted(['explain', 'HN201']);
+    const done = await runMenuFlow(prompts, settings);
+    expect(done).toMatchObject({ command: 'honor --explain HN201', code: 0 });
+    expect(done.out).toContain('HN201 broken-import');
+    const auto = log.find((entry) => entry.kind === 'autocomplete')!;
+    expect(auto.options!.map((o) => o.value)).toEqual(Object.keys(RULES));
   });
 
-  test('? shows the help, where the other flags are', () => {
-    const m = setup();
-    m.press({ char: '?' });
-    expect(m.done()).toMatchObject({ command: 'honor --help', code: 0 });
+  test('budget and help run cleanly', async () => {
+    const { settings } = setup();
+    expect(await runMenuFlow(scripted(['budget']).prompts, settings)).toMatchObject({ command: 'honor --budget --scope all', code: 0 });
+    expect(await runMenuFlow(scripted(['help']).prompts, settings)).toMatchObject({ command: 'honor --help', code: 0 });
   });
 
-  test('quotes for the shell of the platform', () => {
+  test('cancelling at any prompt exits cleanly with code 0', async () => {
+    const { settings } = setup();
+    for (const sequence of [[CANCEL], ['diff', CANCEL], ['diff', 'claude', CANCEL], ['find', CANCEL], ['explain', CANCEL]]) {
+      const { prompts, log } = scripted(sequence);
+      expect(await runMenuFlow(prompts, settings)).toEqual({ command: null, out: '', err: '', code: 0 });
+      expect(log.at(-1)).toMatchObject({ kind: 'cancel', message: 'Cancelled' });
+    }
+  });
+
+  test('quotes and formats commands for the shell of the platform', () => {
     expect(quote('claude,codex', 'linux')).toBe('claude,codex');
     expect(quote("it's $x", 'linux')).toBe(`'it'\\''s $x'`);
     expect(quote('C:\\my repo', 'win32')).toBe('"C:\\my repo"');
     expect(quote("it's $x", 'win32')).toBe("'it''s $x'");
+    expect(buildArgv('find', false, '-x')).toEqual(['--find=-x', '--scope', 'repo']);
+    expect(formatCommand(['--find=-x y', '--scope', 'repo'], 'linux')).toBe("honor --find='-x y' --scope repo");
+    expect(splitFramedOutput('┌  repo\n│\n◆  Title\n│\n└  Footer\n')).toEqual({ framed: true, body: '│\n◆  Title', footer: 'Footer' });
+    expect(splitFramedOutput('plain output\n')).toEqual({ framed: false });
   });
 });
