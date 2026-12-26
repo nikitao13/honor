@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { parse } from 'yaml';
-import { CURSOR_BUILDS, cursorBuild, failing, parseRun, settle } from '../conformance/drift-core.ts';
+import { AGY_PACKAGES, agyLatest, agyPackage, agyVersion, CURSOR_BUILDS, cursorBuild, failing, parseRun, settle } from '../conformance/drift-core.ts';
 import { specs } from '../src/specs/index.ts';
 
 const run = (rows: string[]) => parseRun(['T 1.0.0; spec verified against 1.0.0', ...rows, '1 same, 0 different or failed, 0 skipped'].join('\n'));
@@ -32,6 +32,21 @@ describe('the app download', () => {
   test('the verified version has a known build', () => {
     const { version } = specs.find((s) => s.id === 'cursor')!.verified;
     expect(CURSOR_BUILDS[version]).toMatch(/^[0-9a-f]{40}$/);
+  });
+});
+
+describe('the agy download', () => {
+  test('reads the version from the address the newest release redirects to', () => {
+    expect(agyVersion(agyLatest.replace('latest', 'tag/1.6.4'))).toBe('1.6.4');
+  });
+  test('rejects any other address', () => {
+    expect(() => agyVersion('https://example.com/releases/tag/1.6.4')).toThrow(/not a release/);
+    expect(() => agyVersion('')).toThrow(/not a release/);
+  });
+  test('the verified version has a known checksum', () => {
+    const { version } = specs.find((s) => s.id === 'antigravity')!.verified;
+    expect(AGY_PACKAGES[version]).toMatch(/^[0-9a-f]{64}$/);
+    expect(agyPackage(version)).toContain(`/${version}/`);
   });
 });
 

@@ -57,7 +57,7 @@ export function clean(bytes: Uint8Array, how: Cleaning): Cleaned {
   const removed: Range[] = [];
   let tooDeep = false as boolean;
   let start = how.bom && full.startsWith('\ufeff') ? 1 : 0;
-  if (how.frontmatter) start += frontmatterEnd(full.slice(start));
+  if (how.frontmatter) start += frontmatterEnd(full.slice(start), how.frontmatter === 'own-lines');
   if (start > 0) removed.push([0, start]);
   if (how.htmlComments) {
     for (const [from, to] of blockComments(full.slice(start), () => { tooDeep = true; })) removed.push([start + from, start + to]);

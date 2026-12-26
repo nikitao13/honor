@@ -1,0 +1,616 @@
+{
+  "both names load in every folder down to the launch directory": {
+    "files": {
+      "AGENTS.md": "ROOT-A\n",
+      "GEMINI.md": "ROOT-G\n",
+      "pkg/AGENTS.md": "PKG-A\n",
+      "pkg/api/GEMINI.md": "API-G\n",
+      "CLAUDE.md": "C\n",
+      "AGENTS.override.md": "O\n"
+    },
+    "cwd": "pkg/api",
+    "expect": [
+      "LOADED AGENTS.md on-walk 7",
+      "LOADED GEMINI.md on-walk 7",
+      "LOADED pkg/AGENTS.md on-walk 6",
+      "LOADED pkg/api/GEMINI.md on-walk 6"
+    ]
+  },
+  "nothing below the launch directory loads": {
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "pkg/AGENTS.md": "PKG\n",
+      "pkg/.agents/rules/r.md": "---\ntrigger: always_on\n---\nR\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "CONDITIONAL pkg/.agents/rules/r.md needs-launch-dir",
+      "CONDITIONAL pkg/AGENTS.md needs-launch-dir"
+    ]
+  },
+  "reading a file below the launch directory adds nothing": {
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "pkg/AGENTS.md": "PKG\n",
+      "pkg/a.ts": ""
+    },
+    "target": "pkg/a.ts",
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "DROPPED pkg/AGENTS.md not-on-launch-path"
+    ]
+  },
+  "without a repo only the launch directory counts": {
+    "git": "none",
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "pkg/AGENTS.md": "PKG\n"
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED pkg/AGENTS.md on-walk"
+    ]
+  },
+  "a .git file marks the repo root too": {
+    "git": "file",
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "pkg/AGENTS.md": "PKG\n"
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED pkg/AGENTS.md on-walk"
+    ]
+  },
+  "four settings folders, sorted by depth and then by path": {
+    "files": {
+      "pkg/AGENTS.md": "P\n",
+      ".agents/AGENTS.md": ".agents A\n",
+      ".agents/GEMINI.md": ".agents G\n",
+      ".agents/rules/r.md": "---\ntrigger: always_on\n---\n.agents R\n",
+      ".agent/AGENTS.md": ".agent A\n",
+      ".agent/GEMINI.md": ".agent G\n",
+      ".agent/rules/r.md": "---\ntrigger: always_on\n---\n.agent R\n",
+      "_agent/AGENTS.md": "_agent A\n",
+      "_agent/GEMINI.md": "_agent G\n",
+      "_agent/rules/r.md": "---\ntrigger: always_on\n---\n_agent R\n",
+      "_agents/AGENTS.md": "_agents A\n",
+      "_agents/GEMINI.md": "_agents G\n",
+      "_agents/rules/r.md": "---\ntrigger: always_on\n---\n_agents R\n"
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED .agent/AGENTS.md on-walk",
+      "LOADED .agent/GEMINI.md on-walk",
+      "LOADED .agents/AGENTS.md on-walk",
+      "LOADED .agents/GEMINI.md on-walk",
+      "LOADED _agent/AGENTS.md on-walk",
+      "LOADED _agent/GEMINI.md on-walk",
+      "LOADED _agents/AGENTS.md on-walk",
+      "LOADED _agents/GEMINI.md on-walk",
+      "LOADED pkg/AGENTS.md on-walk",
+      "LOADED .agent/rules/r.md on-walk",
+      "LOADED .agents/rules/r.md on-walk",
+      "LOADED _agent/rules/r.md on-walk",
+      "LOADED _agents/rules/r.md on-walk"
+    ]
+  },
+  "home files come first": {
+    "home": {
+      ".gemini/AGENTS.md": "H-A\n",
+      ".gemini/GEMINI.md": "H-G\n",
+      ".gemini/config/AGENTS.md": "C-A\n",
+      ".gemini/config/GEMINI.md": "C-G\n",
+      ".gemini/rules/n.md": "---\ntrigger: always_on\n---\nNO\n"
+    },
+    "files": {
+      "AGENTS.md": "ROOT\n"
+    },
+    "expect": [
+      "LOADED ~/.gemini/AGENTS.md user-file",
+      "LOADED ~/.gemini/GEMINI.md user-file",
+      "LOADED ~/.gemini/config/AGENTS.md user-file",
+      "LOADED ~/.gemini/config/GEMINI.md user-file",
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "home rules are sorted in with project files": {
+    "home": {
+      ".gemini/config/rules/h.md": "---\ntrigger: always_on\n---\nHR\n",
+      ".gemini/config/rules/AGENTS.md": "HRA\n",
+      ".gemini/config/rules/none.md": "LOST\n"
+    },
+    "files": {
+      "AGENTS.md": "ROOT\n",
+      "a/b/c/d/AGENTS.md": "DEEP\n"
+    },
+    "cwd": "a/b/c/d",
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED ~/.gemini/config/rules/AGENTS.md user-file",
+      "LOADED ~/.gemini/config/rules/h.md user-file",
+      "LOADED a/b/c/d/AGENTS.md on-walk",
+      "DROPPED ~/.gemini/config/rules/none.md no-trigger"
+    ]
+  },
+  "an empty file is left out and one with only spaces is not": {
+    "files": {
+      "AGENTS.md": "",
+      "GEMINI.md": "  \n",
+      ".agents/rules/empty.md": "---\ntrigger: always_on\n---\n",
+      ".agents/rules/spaces.md": "---\ntrigger: always_on\n---\n  \n"
+    },
+    "expect": [
+      "LOADED GEMINI.md on-walk 3",
+      "LOADED .agents/rules/spaces.md on-walk 3",
+      "DROPPED .agents/rules/empty.md blank",
+      "DROPPED AGENTS.md blank"
+    ]
+  },
+  "each trigger does something else": {
+    "files": {
+      ".agents/rules/always.md": "---\ntrigger: always_on\n---\nON\n",
+      ".agents/rules/glob.md": "---\ntrigger: glob\nglobs: \"**/*.ts\"\ndescription: d\n---\nG\n",
+      ".agents/rules/manual.md": "---\ntrigger: manual\n---\nM\n",
+      ".agents/rules/model.md": "---\ntrigger: model_decision\ndescription: about databases\n---\nD\n",
+      ".agents/rules/plain.md": "PLAIN\n",
+      "a.ts": ""
+    },
+    "expect": [
+      "LOADED .agents/rules/always.md on-walk 3",
+      "CONDITIONAL .agents/rules/manual.md manual-only",
+      "CONDITIONAL .agents/rules/model.md agent-decides",
+      "DROPPED .agents/rules/glob.md never-attached",
+      "DROPPED .agents/rules/plain.md no-trigger"
+    ]
+  },
+  "the model chooses a rule even without a description": {
+    "files": {
+      ".agents/rules/m.md": "---\ntrigger: model_decision\n---\nM\n",
+      ".agents/rules/n.md": "---\ntrigger: model_decision\ndescription: \"a: b\" # c\n---\nN\n"
+    },
+    "expect": [
+      "CONDITIONAL .agents/rules/m.md agent-decides",
+      "CONDITIONAL .agents/rules/n.md agent-decides"
+    ]
+  },
+  "frontmatter that still works": {
+    "files": {
+      ".agents/rules/bom.md": "\ufeff---\r\ntrigger: always_on\r\n---\r\nBOM\r\n",
+      ".agents/rules/colon.md": "---\ntrigger: always_on\ndescription: a: b\n---\nCOLON\n",
+      ".agents/rules/lead.md": "\n---\ntrigger: always_on\n---\nLEAD\n",
+      ".agents/rules/quoted.md": "---\ntrigger: 'always_on' # yes\nfoo: {a: 1}\n---\nQUOTED\n",
+      ".agents/rules/star.md": "---\ntrigger: always_on\nglobs: *.ts\n---\nSTAR\n",
+      ".agents/rules/trail.md": "---  \ntrigger: always_on\n---  \n\nTRAIL\n"
+    },
+    "expect": [
+      "LOADED .agents/rules/bom.md on-walk",
+      "LOADED .agents/rules/colon.md on-walk",
+      "LOADED .agents/rules/lead.md on-walk",
+      "LOADED .agents/rules/quoted.md on-walk",
+      "LOADED .agents/rules/star.md on-walk",
+      "LOADED .agents/rules/trail.md on-walk"
+    ]
+  },
+  "frontmatter that loses the rule": {
+    "files": {
+      ".agents/rules/camel.md": "---\ntrigger: alwaysOn\n---\nX\n",
+      ".agents/rules/caps.md": "---\ntrigger: Always_On\n---\nX\n",
+      ".agents/rules/cursor.md": "---\nalwaysApply: true\n---\nX\n",
+      ".agents/rules/dup.md": "---\ntrigger: always_on\ntrigger: always_on\n---\nX\n",
+      ".agents/rules/globlist.md": "---\ntrigger: always_on\nglobs: [\"a\", \"b\"]\n---\nX\n",
+      ".agents/rules/inline.md": "---\ntrigger: always_on\n--- X\n",
+      ".agents/rules/list.md": "---\ntrigger: [always_on]\n---\nX\n",
+      ".agents/rules/open.md": "---\ntrigger: always_on\nX\n"
+    },
+    "expect": [
+      "DROPPED .agents/rules/camel.md no-trigger",
+      "DROPPED .agents/rules/caps.md no-trigger",
+      "DROPPED .agents/rules/cursor.md no-trigger",
+      "DROPPED .agents/rules/dup.md no-trigger",
+      "DROPPED .agents/rules/globlist.md no-trigger",
+      "DROPPED .agents/rules/inline.md no-trigger",
+      "DROPPED .agents/rules/list.md no-trigger",
+      "DROPPED .agents/rules/open.md no-trigger"
+    ]
+  },
+  "only .md files directly in the rules folder count": {
+    "files": {
+      ".agents/rules/a.md": "---\ntrigger: always_on\n---\nA\n",
+      ".agents/rules/sub/b.md": "---\ntrigger: always_on\n---\nB\n",
+      ".agents/rules/c.mdc": "---\ntrigger: always_on\n---\nC\n",
+      ".agents/rules/d.txt": "---\ntrigger: always_on\n---\nD\n"
+    },
+    "expect": [
+      "LOADED .agents/rules/a.md on-walk"
+    ]
+  },
+  "AGENTS.md in a rules folder needs no trigger": {
+    "files": {
+      ".agents/rules/AGENTS.md": "---\ntrigger: manual\n---\nA\n",
+      ".agents/rules/GEMINI.md": "G\n"
+    },
+    "expect": [
+      "LOADED .agents/rules/AGENTS.md on-walk 26",
+      "LOADED .agents/rules/GEMINI.md on-walk 2"
+    ]
+  },
+  "frontmatter, comments and the byte order mark stay in AGENTS.md": {
+    "files": {
+      "AGENTS.md": "\ufeff---\ntrigger: manual\n---\n<!-- note -->\nA\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "an import with a label is pasted in, trimmed, at every place": {
+    "files": {
+      "AGENTS.md": "A @[x](docs/i.md) B x@[y](./docs/i.md) C\n",
+      "GEMINI.md": "G `@[x](docs/i.md)`\n",
+      "docs/i.md": "---\na: 1\n---\n\n  INC  \n\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED docs/i.md imported 3",
+      "LOADED GEMINI.md on-walk"
+    ]
+  },
+  "a plain @path stays text": {
+    "files": {
+      "AGENTS.md": "See @docs/none.md and [x](docs/i.md).\n",
+      "docs/i.md": "I\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk"
+    ]
+  },
+  "an import inside an import stays text": {
+    "files": {
+      "AGENTS.md": "@[a](a.txt)\n",
+      "a.txt": "A @[b](b.md)\n",
+      "b.md": "B\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED a.txt imported",
+      "DROPPED b.md too-deep"
+    ]
+  },
+  "imports that lead nowhere stay text": {
+    "home": {
+      "n.md": "N\n"
+    },
+    "files": {
+      "AGENTS.md": "@[a](no.md) @[b](../out.md) @[c](~/n.md) @[d](docs)\n",
+      "docs/x.md": "X\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "DROPPED ../out.md outside-repo",
+      "DROPPED no.md missing",
+      "DROPPED ~/n.md outside-repo"
+    ]
+  },
+  "an import needs no label but an exact path": {
+    "files": {
+      "AGENTS.md": "@[](i.md) @[a]( i.md ) @[b](i.md#x) [c](i.md)\n",
+      "i.md": "I\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED i.md imported",
+      "DROPPED  i.md  missing",
+      "DROPPED i.md#x missing"
+    ]
+  },
+  "without a repo an import cannot leave the launch directory": {
+    "git": "none",
+    "files": {
+      "pkg/AGENTS.md": "P @[a](../i.md) @[b](in.md)\n",
+      "i.md": "I\n",
+      "pkg/in.md": "IN\n"
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED pkg/AGENTS.md on-walk",
+      "LOADED pkg/in.md imported",
+      "DROPPED i.md outside-repo"
+    ]
+  },
+  "in a repo an import can leave the launch directory": {
+    "files": {
+      "pkg/AGENTS.md": "P @[a](../i.md)\n",
+      "i.md": "I\n"
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED pkg/AGENTS.md on-walk",
+      "LOADED i.md imported"
+    ]
+  },
+  "home files import from anywhere in the home folder": {
+    "home": {
+      ".gemini/GEMINI.md": "H @[a](~/n.md) @[b](config/m.md)\n",
+      "n.md": "N\n",
+      ".gemini/config/m.md": "M\n"
+    },
+    "files": {},
+    "expect": [
+      "LOADED ~/.gemini/GEMINI.md user-file",
+      "LOADED ~/n.md imported",
+      "LOADED ~/.gemini/config/m.md imported"
+    ]
+  },
+  "a file that loads is also pasted where it is imported": {
+    "files": {
+      "AGENTS.md": "A @[g](GEMINI.md) @[m](.agents/rules/m.md)\n",
+      "GEMINI.md": "G\n",
+      ".agents/rules/m.md": "---\ntrigger: manual\n---\nM\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED .agents/rules/m.md imported",
+      "LOADED GEMINI.md on-walk"
+    ]
+  },
+  "a file is cut at the end of a line": {
+    "files": {
+      "AGENTS.md": {
+        "fill": 30000
+      }
+    },
+    "expect": [
+      "TRUNCATED AGENTS.md cut"
+    ]
+  },
+  "24,000 bytes fit": {
+    "files": {
+      "AGENTS.md": {
+        "fill": 24000
+      }
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk 24000"
+    ]
+  },
+  "a newline right after the limit still ends the last line": {
+    "files": {
+      "AGENTS.md": {
+        "repeat": "x",
+        "times": 24000,
+        "then": "\nrest\n"
+      }
+    },
+    "expect": [
+      "TRUNCATED AGENTS.md cut 24001"
+    ]
+  },
+  "a first line over the limit loses the whole file": {
+    "files": {
+      "AGENTS.md": {
+        "repeat": "x",
+        "times": 24001
+      }
+    },
+    "expect": [
+      "TRUNCATED AGENTS.md cut 0"
+    ]
+  },
+  "an import counts for the file that it is pasted into": {
+    "files": {
+      "AGENTS.md": "TOP\n@[x](i.md)\nAFTER\n",
+      "i.md": {
+        "fill": 25000
+      }
+    },
+    "expect": [
+      "TRUNCATED AGENTS.md cut 14",
+      "TRUNCATED i.md cut"
+    ]
+  },
+  "the text after an import is cut first": {
+    "files": {
+      "AGENTS.md": {
+        "first": "@[x](i.md)\n",
+        "repeat": "after\n",
+        "times": 500
+      },
+      "i.md": {
+        "fill": 22000
+      }
+    },
+    "expect": [
+      "TRUNCATED AGENTS.md cut",
+      "LOADED i.md imported 21999"
+    ]
+  },
+  "over the shared budget the largest file is only named": {
+    "files": {
+      "AGENTS.md": {
+        "fill": 22000
+      },
+      "GEMINI.md": {
+        "fill": 23000
+      },
+      "pkg/AGENTS.md": {
+        "fill": 21000
+      }
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED AGENTS.md on-walk 22000",
+      "LOADED pkg/AGENTS.md on-walk 21000",
+      "DROPPED GEMINI.md path-only"
+    ]
+  },
+  "20,000 tokens of three bytes fit": {
+    "files": {
+      "AGENTS.md": {
+        "fill": 15000
+      },
+      "GEMINI.md": {
+        "fill": 15000
+      },
+      "pkg/AGENTS.md": {
+        "fill": 15000
+      },
+      "pkg/GEMINI.md": {
+        "fill": 15000
+      }
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED AGENTS.md on-walk 15000",
+      "LOADED GEMINI.md on-walk 15000",
+      "LOADED pkg/AGENTS.md on-walk 15000",
+      "LOADED pkg/GEMINI.md on-walk 15000"
+    ]
+  },
+  "of equal files the first goes": {
+    "files": {
+      "AGENTS.md": {
+        "fill": 20000
+      },
+      "GEMINI.md": {
+        "fill": 20000
+      },
+      ".agents/AGENTS.md": {
+        "fill": 20000
+      }
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED GEMINI.md on-walk",
+      "DROPPED .agents/AGENTS.md path-only"
+    ]
+  },
+  "home files give way first, however small": {
+    "home": {
+      ".gemini/GEMINI.md": "HOME\n",
+      ".gemini/config/rules/r.md": "---\ntrigger: always_on\ndescription: mine\n---\nR\n"
+    },
+    "files": {
+      "AGENTS.md": {
+        "fill": 23000
+      },
+      "GEMINI.md": {
+        "fill": 23000
+      },
+      "pkg/AGENTS.md": {
+        "fill": 23000
+      }
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED GEMINI.md on-walk",
+      "LOADED pkg/AGENTS.md on-walk",
+      "DROPPED AGENTS.md path-only",
+      "DROPPED ~/.gemini/GEMINI.md path-only",
+      "DROPPED ~/.gemini/config/rules/r.md path-only"
+    ]
+  },
+  "an import goes with the file that it is pasted into": {
+    "files": {
+      "AGENTS.md": "A @[x](i.md)\n",
+      "i.md": {
+        "fill": 23000
+      },
+      "GEMINI.md": {
+        "fill": 22000
+      },
+      "pkg/AGENTS.md": {
+        "fill": 21000
+      }
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED GEMINI.md on-walk",
+      "LOADED pkg/AGENTS.md on-walk",
+      "DROPPED AGENTS.md path-only",
+      "DROPPED i.md path-only"
+    ]
+  },
+  "a cut file counts with the note that says so": {
+    "files": {
+      "AGENTS.md": {
+        "repeat": "eighty characters on each line, so that a line ends right at the limit, one two\n",
+        "times": 375
+      },
+      "GEMINI.md": {
+        "fill": 18000
+      },
+      "pkg/AGENTS.md": {
+        "fill": 18000
+      }
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED GEMINI.md on-walk",
+      "LOADED pkg/AGENTS.md on-walk",
+      "DROPPED AGENTS.md path-only"
+    ]
+  },
+  "links to one file load it once": {
+    "files": {
+      "AGENTS.md": "S\n",
+      "GEMINI.md": {
+        "link": "AGENTS.md"
+      },
+      ".agents/AGENTS.md": {
+        "link": "../AGENTS.md"
+      }
+    },
+    "expect": [
+      "LOADED GEMINI.md on-walk",
+      "DROPPED .agents/AGENTS.md already-loaded",
+      "DROPPED AGENTS.md already-loaded"
+    ]
+  },
+  "of links to one file the nearest folder wins, and a rules folder before it": {
+    "home": {
+      ".gemini/GEMINI.md": {
+        "link": "../../repo/AGENTS.md"
+      }
+    },
+    "files": {
+      "AGENTS.md": "S\n",
+      "pkg/AGENTS.md": {
+        "link": "../AGENTS.md"
+      },
+      "GEMINI.md": "T\n",
+      ".agents/rules/GEMINI.md": {
+        "link": "../../GEMINI.md"
+      }
+    },
+    "cwd": "pkg",
+    "expect": [
+      "LOADED pkg/AGENTS.md on-walk",
+      "LOADED .agents/rules/GEMINI.md on-walk",
+      "DROPPED AGENTS.md already-loaded",
+      "DROPPED GEMINI.md already-loaded",
+      "DROPPED ~/.gemini/GEMINI.md already-loaded"
+    ]
+  },
+  "a link to nothing is skipped": {
+    "files": {
+      "AGENTS.md": {
+        "link": "gone.md"
+      },
+      "GEMINI.md": "G\n"
+    },
+    "expect": [
+      "LOADED GEMINI.md on-walk"
+    ]
+  },
+  "copies with the same text all load": {
+    "files": {
+      "AGENTS.md": "S\n",
+      "GEMINI.md": "S\n"
+    },
+    "expect": [
+      "LOADED AGENTS.md on-walk",
+      "LOADED GEMINI.md on-walk"
+    ]
+  }
+}

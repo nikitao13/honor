@@ -49,7 +49,7 @@ export function explain(unit: ContextUnit, tool: string): string | null {
     case 'glob-match': return `loads when the target is read: it matches ${params.patterns}`;
     case 'needs-target': return `loads when ${tool} reads a file matching ${params.patterns}`;
     case 'agent-decides': return `the model chooses whether to read it from its description; ${tool} never adds it by itself`;
-    case 'manual-only': return `${tool} adds it only when someone @-mentions it; it has no globs and is not always applied`;
+    case 'manual-only': return params.trigger ? `its ${params.trigger} is manual, so ${tool} adds it only when someone @-mentions it` : `${tool} adds it only when someone @-mentions it; it has no globs and is not always applied`;
     case 'needs-approval': return `${cameFrom ?? `links to ${params.to}`}; it is outside the launch folder, so ${tool} asks first`;
     case 'cut-on-read': {
       const cut = unit.truncation!;
@@ -79,6 +79,10 @@ export function explain(unit: ContextUnit, tool: string): string | null {
     case 'oversize': return `lost: larger than ${bytes(Number(params.max))}, so ${tool} skips it`;
     case 'blank-shadow': return `lost: hidden by ${params.winner}, which is blank`;
     case 'over-budget': return `lost: ${budget()}`;
+    case 'path-only': return `lost: ${cameFrom ? `${cameFrom}, which is over the limit` : `the files need ${count(Number(params.total))} tokens and share ${count(Number(params.max))}, so ${tool} sends only its path`}`;
+    case 'no-trigger': return `lost: ${tool} loads no rule without a valid trigger in its frontmatter`;
+    case 'never-attached': return `lost: ${tool} never loaded a rule with trigger: glob when honor was checked against it`;
+    case 'outside-repo': return `lost: ${cameFrom}, but ${tool} imports nothing from outside the repo`;
     case 'unreadable': return 'lost: the file cannot be read';
     case 'sibling-unreadable': return `lost: ${params.cause} cannot be read, so ${tool} loads no project files`;
   }

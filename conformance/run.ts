@@ -32,7 +32,7 @@ export interface Tool {
   version(program: string): Promise<string>;
   /** What the real tool sent, in a form that `expected` can match. */
   actual(bench: Bench, program: string): Promise<string>;
-  expected(loaded: Loaded[], result: CompiledContext): string;
+  expected(loaded: Loaded[], result: CompiledContext, bench: Bench): string;
   parallel: number;
 }
 
@@ -66,8 +66,9 @@ async function check(tool: Tool, program: string, c: Case): Promise<string | nul
       const kept = unit.segments.filter((s) => s.fate === 'loaded').map((s) => bytes.subarray(s.start, s.end));
       return { path, unit, text: new TextDecoder('utf-8', { ignoreBOM: true }).decode(Buffer.concat(kept)) };
     });
-    const expected = tool.expected(loaded, result);
-    const actual = await tool.actual({ base, repo, home, cwd, target: c.target ? join(repo, c.target) : null, env }, program);
+    const bench: Bench = { base, repo, home, cwd, target: c.target ? join(repo, c.target) : null, env };
+    const expected = tool.expected(loaded, result, bench);
+    const actual = await tool.actual(bench, program);
     if (expected === actual) return null;
     let at = 0;
     while (expected[at] === actual[at]) at++;

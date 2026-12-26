@@ -27,10 +27,11 @@ npx honor-ctx --check
 - **Codex** stops reading at 32 KB by default, so the rules in your deepest folder go first.
 - **Claude Code** skips a nested `AGENTS.md` once the repo has a `CLAUDE.md`.
 - **a broken `@import`** disappears without a message.
+- **Antigravity** drops a rule file that has no `trigger`, and cuts every file at 24,000 bytes.
 
 `honor` works out what each tool does with your files. it is **offline and read-only**: no model, no network, no writes (except the job summary in `--format github`), no dependencies. the same files on the same kind of disk always give the same answer.
 
-**covers** Claude Code, Codex, Grok Build (the app, formerly Cursor), OpenCode 2 and Pi.
+**covers** Claude Code, Codex, Grok Build (the app, formerly Cursor), OpenCode 2, Pi and Antigravity (the `agy` program and the desktop app).
 
 ## quick start
 
@@ -82,7 +83,7 @@ in the menu, pick a command and press enter. check, list and budget run at once;
 <br>
 
 - **`target`** is the file being worked on, for rules that depend on it. `--list` and `--find` take one.
-- **`--cwd <dir>`** is the folder the agent is started in. it matters because Codex and Pi never load files below it.
+- **`--cwd <dir>`** is the folder the agent is started in. it matters because Codex, Pi and Antigravity never load files below it.
 - **`--scope all`** includes your personal files, such as `~/.claude/CLAUDE.md`. the check leaves them out by default; the menu includes them until you turn them off.
 
 `honor --help` lists every option.
@@ -222,7 +223,7 @@ errors fail the check, warnings fail it with `--strict`, and info never does. a 
 | rule | severity | fires when |
 |---|---|---|
 | HN101 truncated | error | a size limit cuts a file |
-| HN102 over-budget | error | a size limit loses a whole file |
+| HN102 over-budget | error | a size limit loses a whole file; Antigravity then sends only its path |
 | HN103 near-cap | warning | files use more than 85% of a shared limit |
 | HN104 may-be-cut | warning | a file that loads on demand may be too long for some models |
 
@@ -235,7 +236,7 @@ errors fail the check, warnings fail it with `--strict`, and info never does. a 
 
 | rule | severity | fires when |
 |---|---|---|
-| HN201 broken-import | error, info | an imported file does not exist; info if `@name` may be a package, an alias or a handle, or is a code file named in a sentence |
+| HN201 broken-import | error, info | an imported file does not exist, or is outside the repo in Antigravity; info if `@name` may be a package, an alias or a handle, or is a code file named in a sentence |
 | HN202 import-too-deep | error | an import is past the depth limit |
 | HN203 import-cycle | info | files import each other |
 | HN204 import-needs-approval | info, warning | an import or a linked rule waits for approval, or a `.gitignore` leaves the file out; a warning if it surely leaves the repo |
@@ -251,10 +252,10 @@ errors fail the check, warnings fail it with `--strict`, and info never does. a 
 | rule | severity | fires when |
 |---|---|---|
 | HN301 dead-glob | warning | a pattern in a rule or in config matches no files, or a file listed in config does not exist |
-| HN302 bad-frontmatter | warning | frontmatter cannot be parsed |
-| HN303 unknown-key | warning | a key from another tool, such as `globs`, does not limit the rule |
+| HN302 bad-frontmatter | warning | frontmatter cannot be parsed, or holds a list where the tool wants text |
+| HN303 unknown-key | warning | a key from another tool, such as `globs`, does not limit the rule, or does not make it load |
 | HN304 bad-glob | warning | a pattern can never match, such as `./src/**` |
-| HN305 rule-never-applies | warning, info | a Cursor rule loads only when someone mentions it; info if the model decides from its description |
+| HN305 rule-never-applies | warning, info | a Cursor rule loads only when someone mentions it, or an Antigravity rule has no working `trigger`; info if the model decides |
 | HN306 globs-ignored | info | a Cursor rule has `globs`, but `alwaysApply: true` overrides them |
 
 </details>
@@ -342,6 +343,7 @@ every behaviour is written down with its evidence, and the same test repos run t
 | OpenCode | 2.6.7 | the real program |
 | Grok Build app, formerly Cursor | 3.36.4 | the loader it ships |
 | Pi | 1.11.0 | the loader it ships |
+| Antigravity CLI (`agy`) | 1.6.3 | the real program |
 
 these comparisons ran on Windows. each pull request repeats them on the versions above, on Linux, and OpenCode on Windows too. a daily [workflow](.github/workflows/tool-drift.yml) also runs them on the newest release of each tool, and fails when a result changes or differs from `honor`.
 
@@ -357,6 +359,19 @@ sizes are exact. token counts are bytes ÷ 4, an estimate, and never affect the 
 Cursor was renamed Grok Build on 2026-11-30, and the name now covers two programs that read instruction files differently. `--tool cursor` is the app; the terminal program (`grok`) is not covered.
 
 the app builds its prompts on a server, so what can be checked is which files it collects: `npm run conformance:cursor` runs the loader from an installed app on every fixture. the rest comes from the rules page on docs.grok.com (marked `docs`) or is `assumed` (see [ASSUMPTIONS.md](ASSUMPTIONS.md)). the results are for the default settings, where the app also reads `CLAUDE.md` files.
+
+</details>
+
+<details>
+<summary><b>Antigravity</b></summary>
+
+<br>
+
+`--tool antigravity` stands for the `agy` program and the Antigravity desktop app. every fixture ran through `agy`. the app has its own engine, which contains the same rule code, but **what the app sends was not compared**: its engine signs in with your account. treat the results as very likely for the app, and proven for `agy`.
+
+- **`trigger: glob`** is documented to load a rule when a matching file is used. `agy` 1.6.3 never did in our runs without its terminal interface, so `honor` warns about such rules.
+- **`rules.json`**, plugins and `personal_customization_dir` can add or leave out rules. `honor` does not read them yet.
+- **the Antigravity IDE, the Gemini app and Gemini CLI** are other programs and are not covered.
 
 </details>
 

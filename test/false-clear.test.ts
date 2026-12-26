@@ -30,7 +30,7 @@ describe('a nested AGENTS.md that Claude skips', () => {
     expect(run(files).filter((d) => d.rule === 'HN406')).toMatchObject([{ severity: 'warning', loss: true, tools: ['claude'], path: 'packages/api/AGENTS.md' }]);
     expect(cli(files, '--fail-on-dropped').code).toBe(1);
     expect(cli(files, '--strict').code).toBe(2);
-    expect(cli(files).out).toContain('All 5 tools load the same instructions at the start, but not everything arrives: see above');
+    expect(cli(files).out).toContain('All 6 tools load the same instructions at the start, but not everything arrives: see above');
   });
 
   test('a count of no errors has no error mark', () => {

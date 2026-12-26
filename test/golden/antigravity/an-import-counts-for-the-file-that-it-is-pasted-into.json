@@ -1,0 +1,158 @@
+{
+  "tool": {
+    "id": "antigravity",
+    "name": "Antigravity",
+    "verifiedVersion": "1.6.3"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "AGENTS.md:AGENTS.md",
+      "path": "AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "TRUNCATED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "cut",
+        "kind": "loss",
+        "params": {
+          "max": 24000,
+          "usedBefore": 0
+        },
+        "facts": [
+          "file-cap"
+        ]
+      },
+      "file": {
+        "bytes": 21,
+        "estTokens": 6
+      },
+      "loaded": {
+        "bytes": 14,
+        "estTokens": 4
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 14,
+          "startLine": 1,
+          "endLine": 2,
+          "fate": "loaded"
+        },
+        {
+          "start": 14,
+          "end": 21,
+          "startLine": 2,
+          "endLine": 3,
+          "fate": "cut"
+        }
+      ],
+      "truncation": {
+        "limitId": "per-file",
+        "unit": "bytes",
+        "max": 24000,
+        "usedBefore": 0,
+        "keptBytes": 14,
+        "lostBytes": 7,
+        "cutLine": 2,
+        "totalLines": 3,
+        "splitsCharacter": false
+      }
+    },
+    {
+      "id": "AGENTS.md:i.md",
+      "path": "i.md",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "TRUNCATED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "cut",
+        "kind": "loss",
+        "params": {
+          "max": 24000,
+          "usedBefore": 0
+        },
+        "facts": [
+          "file-cap"
+        ]
+      },
+      "file": {
+        "bytes": 25000,
+        "estTokens": 6250
+      },
+      "loaded": {
+        "bytes": 23993,
+        "estTokens": 5999
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 23993,
+          "startLine": 1,
+          "endLine": 2510,
+          "fate": "loaded"
+        },
+        {
+          "start": 23993,
+          "end": 25000,
+          "startLine": 2511,
+          "endLine": 2611,
+          "fate": "cut"
+        }
+      ],
+      "truncation": {
+        "limitId": "per-file",
+        "unit": "bytes",
+        "max": 24000,
+        "usedBefore": 0,
+        "keptBytes": 23993,
+        "lostBytes": 1007,
+        "cutLine": 2511,
+        "totalLines": 2611,
+        "splitsCharacter": false
+      },
+      "importedFrom": {
+        "path": "AGENTS.md",
+        "line": 2,
+        "hop": 1
+      }
+    }
+  ],
+  "budgets": [
+    {
+      "id": "rules",
+      "unit": "tokens",
+      "max": 20000,
+      "used": 8007
+    }
+  ],
+  "totals": {
+    "always": {
+      "bytes": 24007,
+      "estTokens": 6003
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "the desktop app itself: honor was compared with the agy program, and the app has an engine of its own with the same rule code",
+    "rules.json files, which can leave out rules or add others, and personal_customization_dir in .gemini/config.json",
+    "rules that plugins bring, and folders added with --add-dir"
+  ],
+  "assumptions": []
+}

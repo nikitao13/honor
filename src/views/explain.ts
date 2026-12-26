@@ -6,10 +6,10 @@ interface Note { why: string; fix: string }
 /** Offline notes for each rule: why it fires and how to resolve it. */
 const NOTES: Record<string, Note> = {
   HN101: { why: 'A tool reads only the first part of a file and drops the rest, and this file is longer than that. The instructions after the cut never reach the model.', fix: 'Shorten the file, or move the later parts into smaller files that the tool loads separately.' },
-  HN102: { why: 'The files a tool always loads add up to more than its combined size cap, so some of them are left out completely.', fix: 'Cut the always-loaded files down, or move detail into files that load only on demand (nested folders, path rules, imports).' },
+  HN102: { why: 'The files a tool always loads add up to more than its combined size cap, so some of them are left out completely. Antigravity then sends only their paths.', fix: 'Cut the always-loaded files down, or move detail into files that load only on demand (nested folders, path rules, imports).' },
   HN103: { why: 'The always-loaded files are close to the tool\'s size cap. A small edit could push instructions out.', fix: 'Trim the files now, so growth does not silently drop instructions later.' },
   HN104: { why: 'A file may be cut short, but the tool\'s documented limit could not be checked against its behaviour.', fix: 'Shorten the file below the limit to be safe.' },
-  HN201: { why: 'A file imports another file (for example @path/to/file.md) that does not exist, so the imported text is never loaded.', fix: 'Fix the path, create the missing file, or remove the import.' },
+  HN201: { why: 'A file imports another file (for example @path/to/file.md) that does not exist, or that the tool never imports because it is outside the repo, so the imported text is never loaded.', fix: 'Fix the path, create the missing file, or remove the import.' },
   HN202: { why: 'Imports are nested deeper than the tool follows, so the deepest files are never loaded.', fix: 'Flatten the chain: import the deep files directly from the first file.' },
   HN203: { why: 'Files import each other in a loop. The tool stops at the repeat, so nothing is lost, but the loop is usually a mistake.', fix: 'Remove one import in the cycle.' },
   HN204: { why: 'The tool asks for approval before it follows this import or linked rule, so it may not load in unattended runs such as CI. Or a .gitignore leaves the imported file out, so other machines and CI do not have it.', fix: 'Approve the import in the tool, or inline the text if it must always load.' },
@@ -18,7 +18,7 @@ const NOTES: Record<string, Note> = {
   HN302: { why: 'A rule file\'s front matter cannot be parsed, so the tool may ignore the settings in it.', fix: 'Fix the YAML between the --- lines (quotes, indentation, colons).' },
   HN303: { why: 'The front matter has a key the tool does not know, so the setting has no effect.', fix: 'Fix the spelling or remove the key.' },
   HN304: { why: 'A glob in the front matter is not valid for this tool.', fix: 'Rewrite the glob in the syntax the tool documents.' },
-  HN305: { why: 'The tool needs a switch (such as alwaysApply or a description) before a rule is used, and this rule has none, so it never applies.', fix: 'Add the missing setting to the rule\'s front matter.' },
+  HN305: { why: 'The tool needs a switch (such as alwaysApply, trigger or a description) before a rule is used, and this rule has none that works, so it never applies.', fix: 'Add the missing setting to the rule\'s front matter.' },
   HN306: { why: 'This tool ignores the globs in the front matter, so the rule loads in every case or never, whatever the globs say.', fix: 'No action needed if that is intended; otherwise use the tool\'s own way of scoping rules.' },
   HN401: { why: 'An empty or blank file sits where another file would be loaded, and it takes that file\'s place, so the real instructions are hidden.', fix: 'Delete the blank file, or put the instructions in it.' },
   HN402: { why: 'Separate files (such as CLAUDE.md and AGENTS.md) hold similar text. Tools that read different files see different copies, which drift apart.', fix: 'Keep one file and make the other a symlink or an import of it.' },

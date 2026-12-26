@@ -1,4 +1,4 @@
-import type { ContextUnit, Limit } from '../core/types.ts';
+import type { ContextUnit, Limit, ToolSpec } from '../core/types.ts';
 import { bytes, count } from '../views/style.ts';
 import { factsOf } from './read.ts';
 import type { Finding, Repo, Run } from './types.ts';
@@ -32,7 +32,15 @@ function forUnit(run: Run, unit: ContextUnit): Finding[] {
   if (code === 'cut' || code === 'over-budget') {
     const limit = spec.limits.find((l) => inLimit(l)(unit));
     if (!limit) {
-      const { cutLine, lostBytes } = unit.truncation!;
+      const { cutLine, lostBytes, keptBytes } = unit.truncation!;
+      if (spec.block) {
+        const max = bytes(Number(params.max));
+        return [{
+          ...base, rule: 'HN101', line: cutLine, loss: true, message: `${bytes(lostBytes)} lost${keptBytes === 0 && !unit.importedFrom ? ', since the first line alone is over the limit' : ''}`,
+          detail: `${spec.name} keeps the whole lines in ${max} of each file, with what it imports`,
+          next: keptBytes === 0 && !unit.importedFrom ? `break it into shorter lines, and keep it under ${max}` : `keep ${unit.importedFrom?.path ?? unit.path}, with what it imports, under ${max}`,
+        }];
+      }
       return [{
         ...base, rule: 'HN101', line: cutLine, loss: true, message: `${bytes(lostBytes)} lost`,
         detail: `${spec.name} keeps ${bytes(Number(params.max))} of each file`,
@@ -55,6 +63,15 @@ function forUnit(run: Run, unit: ContextUnit): Finding[] {
       message: code === 'cut' ? `${bytes(lost)} lost` : `the whole file, ${bytes(lost)}, is lost`,
       detail: `${bytes(Number(params.max))} cap${earlier.length > 0 ? `, ${bytes(Number(params.usedBefore))} used by ${from}` : ''}`,
       next: `${trim ? `trim ${trim.path} by ${bytes(over)}` : `trim the files that share the cap by ${bytes(over)}`}, or raise ${settingOf(limit)}`,
+    }];
+  }
+  if (code === 'path-only' && !unit.importedFrom) {
+    const { max, total, tokens } = params;
+    return [{
+      ...base, rule: 'HN102', line: null, loss: true,
+      message: `the whole file, ${bytes(unit.file.bytes)}, is lost: ${spec.name} sends only its path`,
+      detail: `all files share ${count(Number(max))} tokens and need ${count(Number(total))}, ${count(Number(tokens))} of them for this one`,
+      next: `trim the files that load by about ${bytes((Number(total) - Number(max)) * spec.block!.budget.bytesPerToken)} in all`,
     }];
   }
   if (code === 'oversize') {
@@ -84,6 +101,7 @@ function forUnit(run: Run, unit: ContextUnit): Finding[] {
 
 function nearCap(run: Run): { used: number; finding: Finding }[] {
   const { spec, result, launchDir } = run;
+  if (spec.block) return nearBlock(run, spec.block);
   return spec.limits.flatMap((limit): { used: number; finding: Finding }[] => {
     const { max, used } = result.budgets.find((b) => b.id === limit.id)!;
     const over = result.units.some((u) => inLimit(limit)(u) && (u.reason.code === 'cut' || u.reason.code === 'over-budget'));
@@ -95,4 +113,15 @@ function nearCap(run: Run): { used: number; finding: Finding }[] {
       next: `${bytes(max - used)} left for files in deeper folders`,
     } }];
   });
+}
+
+function nearBlock({ spec, result, launchDir }: Run, { budget }: NonNullable<ToolSpec['block']>): { used: number; finding: Finding }[] {
+  const { max, used } = result.budgets.find((b) => b.id === budget.id)!;
+  const top = largest(result.units.filter((u) => u.order !== null && u.when === 'start'));
+  if (!top || used / max <= NEAR || result.units.some((u) => u.reason.code === 'path-only')) return [];
+  return [{ used, finding: {
+    rule: 'HN103', tool: spec.id, path: top.path, line: null, launchDir, facts: factsOf(spec, [budget.fact]),
+    message: `the files use ${Math.floor((used / max) * 100)}% of the ${count(max)} tokens that they share`,
+    next: `about ${bytes((max - used) * budget.bytesPerToken)} left for files in deeper folders`,
+  } }];
 }

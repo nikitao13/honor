@@ -1,0 +1,219 @@
+{
+  "tool": {
+    "id": "antigravity",
+    "name": "Antigravity",
+    "verifiedVersion": "1.6.3"
+  },
+  "scenario": {
+    "launchDir": "pkg",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "AGENTS.md:pkg/AGENTS.md",
+      "path": "pkg/AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": ".agents/rules/GEMINI.md:.agents/rules/GEMINI.md",
+      "path": ".agents/rules/GEMINI.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rules-names"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "AGENTS.md:AGENTS.md",
+      "path": "AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "already-loaded",
+        "kind": "by-design",
+        "params": {
+          "winner": "pkg/AGENTS.md"
+        },
+        "facts": [
+          "same-file"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ]
+    },
+    {
+      "id": "GEMINI.md:GEMINI.md",
+      "path": "GEMINI.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "already-loaded",
+        "kind": "by-design",
+        "params": {
+          "winner": ".agents/rules/GEMINI.md"
+        },
+        "facts": [
+          "same-file"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ]
+    },
+    {
+      "id": "user:GEMINI.md:~/.gemini/GEMINI.md",
+      "path": "~/.gemini/GEMINI.md",
+      "outsideRepo": true,
+      "scope": "user",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "already-loaded",
+        "kind": "by-design",
+        "params": {
+          "winner": "pkg/AGENTS.md"
+        },
+        "facts": [
+          "same-file"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [
+    {
+      "id": "rules",
+      "unit": "tokens",
+      "max": 20000,
+      "used": 2
+    }
+  ],
+  "totals": {
+    "always": {
+      "bytes": 4,
+      "estTokens": 2
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "the desktop app itself: honor was compared with the agy program, and the app has an engine of its own with the same rule code",
+    "rules.json files, which can leave out rules or add others, and personal_customization_dir in .gemini/config.json",
+    "rules that plugins bring, and folders added with --add-dir"
+  ],
+  "assumptions": []
+}

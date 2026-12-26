@@ -20,7 +20,7 @@ const table: Record<RuleId, { fires: Partial<Case>; as: string; silent: Partial<
   HN101: {
     fires: { files: { 'AGENTS.md': { fill: 30_000 }, 'a/AGENTS.md': { fill: 5000 } } },
     as: 'HN101 error codex a/AGENTS.md:320 | 2,232 B lost when started in a (32,768 B cap, 30,000 B used by AGENTS.md)',
-    silent: { files: { 'AGENTS.md': { fill: 30_000 }, 'a/AGENTS.md': { fill: 2768 } } },
+    silent: { files: { 'AGENTS.md': { fill: 16_384 }, 'a/AGENTS.md': { fill: 16_384 } } },
   },
   HN102: {
     fires: { files: { 'AGENTS.md': { fill: 32_768 }, 'a/AGENTS.md': 'A\n' } },
@@ -124,17 +124,17 @@ const table: Record<RuleId, { fires: Partial<Case>; as: string; silent: Partial<
   },
   HN501: {
     fires: { files: { 'AGENTS.md': 'x'.repeat(16_001) } },
-    as: 'HN501 info claude+codex+cursor+opencode+pi AGENTS.md | 16,001 B always loaded',
+    as: 'HN501 info claude+codex+cursor+opencode+pi+antigravity AGENTS.md | 16,001 B always loaded',
     silent: { files: { 'AGENTS.md': 'x'.repeat(16_000) } },
   },
   HN502: {
     fires: { files: { 'a/AGENTS.md': 'A\n' } },
-    as: 'HN502 info codex+pi a/AGENTS.md | loads only when started in or below a/',
+    as: 'HN502 info codex+pi+antigravity a/AGENTS.md | loads only when started in or below a/',
     silent: { files: { 'AGENTS.md': 'A\n', '.claude/worktrees/w/AGENTS.md': 'W\n', '.claude/CLAUDE.md': 'C\n' } },
   },
   HN601: {
     fires: { files: { 'AGENTS.md': 'ok\n<!-- hidden -->\n' } },
-    as: 'HN601 warning - AGENTS.md:2 | Claude Code strips this HTML comment, but Codex, Cursor, OpenCode, Pi keeps it verbatim',
+    as: 'HN601 warning - AGENTS.md:2 | Claude Code strips this HTML comment, but Codex, Cursor, OpenCode, Pi, Antigravity keeps it verbatim',
     silent: { files: { 'AGENTS.md': 'ok\n```\n<!-- code -->\n```\n' } },
   },
   HN602: {
@@ -306,9 +306,9 @@ describe('details', () => {
   test('a broken link counts only for tools that would load it', () => {
     const tools = (c: Partial<Case>) => run(c).filter((d) => d.rule === 'HN403').map((d) => `${d.severity} ${d.path} ${d.tools}`);
     const link = { link: 'none.md' };
-    expect(tools({ files: { 'AGENTS.md': link, 'CLAUDE.md': 'C\n' } })).toEqual(['error AGENTS.md codex,cursor,opencode,pi']);
+    expect(tools({ files: { 'AGENTS.md': link, 'CLAUDE.md': 'C\n' } })).toEqual(['error AGENTS.md codex,cursor,opencode,pi,antigravity']);
     expect(tools({ files: { 'AGENTS.md': 'A\n', 'CLAUDE.md': link } })).toEqual(['error CLAUDE.md claude,cursor']);
-    expect(tools({ files: { 'a/b/AGENTS.md': link } })).toEqual(['error a/b/AGENTS.md claude,codex,cursor,opencode,pi']);
+    expect(tools({ files: { 'a/b/AGENTS.md': link } })).toEqual(['error a/b/AGENTS.md claude,codex,cursor,opencode,pi,antigravity']);
     expect(tools({ files: { '.claude/rules': { link: '../none' } } })).toEqual(['error .claude/rules claude']);
     expect(tools({ files: { '.claude/rules/team': { link: '../../none' }, '.claude/rules/x.txt': link } })).toEqual(['error .claude/rules/team claude']);
     expect(tools({ scope: 'all', files: { 'TEAM.md': link }, home: { '.codex/config.toml': 'project_doc_fallback_filenames = ["TEAM.md"]\n' } })).toEqual(['error TEAM.md codex']);
@@ -358,11 +358,11 @@ describe('details', () => {
     expect(only('HN402', { files: { 'CLAUDE.md': 'x\n', 'AGENTS.md': 'y\n' } }, ['claude'])).toEqual([]);
   });
   test('an unreadable file is one finding for the tools that skip it', () => {
-    expect(only('HN405', { files: { 'AGENTS.md': { unreadable: true } } })).toEqual(['HN405 error claude+codex+cursor+opencode+pi AGENTS.md | cannot be read, so it is skipped']);
+    expect(only('HN405', { files: { 'AGENTS.md': { unreadable: true } } })).toEqual(['HN405 error claude+codex+cursor+opencode+pi+antigravity AGENTS.md | cannot be read, so it is skipped']);
   });
   test('checking one launch folder', () => {
     const { env, scenario } = inMemory({ files: { 'AGENTS.md': { fill: 30_000 }, 'a/AGENTS.md': { fill: 5000 }, 'b/AGENTS.md': { fill: 5000 } }, expect: [] });
-    const out = check(env, specs, { root: scenario.root, scope: 'repo', launchDir: '/w/repo/b' });
+    const out = check(env, specs.filter((s) => s.id === 'codex'), { root: scenario.root, scope: 'repo', launchDir: '/w/repo/b' });
     expect(out.launchDirs).toEqual(['b']);
     expect(out.diagnostics.filter((d) => d.rule === 'HN101').map((d) => d.path)).toEqual(['b/AGENTS.md']);
   });

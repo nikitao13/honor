@@ -1,12 +1,14 @@
 import { posix } from 'node:path';
 import type { Environment, Platform, ReadOnlyFs, Scenario } from '../src/core/types.ts';
+import antigravityCases from './fixtures/antigravity.json' with { type: 'json' };
 import claudeCases from './fixtures/claude.json' with { type: 'json' };
 import codexCases from './fixtures/codex.json' with { type: 'json' };
 import cursorCases from './fixtures/cursor.json' with { type: 'json' };
 import opencodeCases from './fixtures/opencode.json' with { type: 'json' };
 import piCases from './fixtures/pi.json' with { type: 'json' };
 
-export type Content = string | { fill: number } | { dir: true } | { link: string } | { unreadable: true };
+/** `repeat` writes `first`, then the text that many times, then `then`. */
+export type Content = string | { fill: number } | { first?: string; repeat: string; times: number; then?: string } | { dir: true } | { link: string } | { unreadable: true };
 
 export interface Case {
   /** The tool treats this repo differently on Windows. Its expectation is the one for Linux. */
@@ -28,7 +30,7 @@ export interface Case {
 
 const load = (json: unknown): [string, Case][] => Object.entries(json as Record<string, Case>);
 export const casesFor: Record<string, [string, Case][]> = {
-  claude: load(claudeCases), codex: load(codexCases), cursor: load(cursorCases), opencode: load(opencodeCases), pi: load(piCases),
+  antigravity: load(antigravityCases), claude: load(claudeCases), codex: load(codexCases), cursor: load(cursorCases), opencode: load(opencodeCases), pi: load(piCases),
 };
 export const cases = casesFor.codex!;
 
@@ -51,6 +53,7 @@ export function expand(text: string, repoNative: string, homeNative: string): st
 export function textOf(content: Content, repoNative: string, homeNative = ''): string | null {
   if (typeof content === 'string') return expand(content, repoNative, homeNative);
   if ('fill' in content) return fill(content.fill);
+  if ('repeat' in content) return (content.first ?? '') + content.repeat.repeat(content.times) + (content.then ?? '');
   return null;
 }
 

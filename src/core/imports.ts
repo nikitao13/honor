@@ -108,5 +108,5 @@ export function followImports(
     for (let next = waiting.shift(); next; next = waiting.shift()) next();
   };
 
-  return { placeImports, placeWithImports, waitForApproval, placeWaiting };
+  return { placeImports, placeWithImports, waitForApproval, placeWaiting, notInCheckout };
 }

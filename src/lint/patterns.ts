@@ -19,7 +19,54 @@ export function patterns(repo: Repo): Finding[] {
     done.add(`${spec.id}\n${unit.path}`);
     return inRule(repo, run, slot, unit.path, inside === 0 ? '' : unit.path.slice(0, inside - 1));
   }));
-  return [...listed(repo), ...inRules];
+  return [...listed(repo), ...inRules, ...triggers(repo)];
+}
+
+/** Rules that never load, or that the model knows too little about, because of the key that says when they load. */
+function triggers(repo: Repo): Finding[] {
+  const done = new Set<string>();
+  return repo.runs.flatMap((run) => run.result.units.flatMap((unit): Finding[] => {
+    const { spec } = run;
+    const trigger = slotOf(spec, unit)?.trigger;
+    const { code } = unit.reason;
+    if (!trigger || unit.importedFrom || !['no-trigger', 'never-attached', 'agent-decides'].includes(code)) return [];
+    if (done.has(`${spec.id}\n${unit.path}`)) return [];
+    done.add(`${spec.id}\n${unit.path}`);
+    const text = textAt(repo, onDisk(repo, run, unit.path));
+    if (text === null) return [];
+    const { key, values, descriptionKey, textOnly, lookalikes } = trigger;
+    const { state, fields } = readFrontmatter(text, true);
+    const { ofKey } = linesIn(text, key);
+    const always = Object.keys(values).find((value) => values[value] === 'always')!;
+    const about = { tool: spec.id, path: unit.path, launchDir: '.', facts: factsOf(spec, unit.reason.facts) };
+    const add = `add ${key}: ${always} between --- lines at the top, or another trigger`;
+    if (code === 'agent-decides') {
+      const described = ![undefined, null, ''].includes(fields[descriptionKey] as string);
+      return described ? [] : [{
+        ...about, rule: 'HN305', line: ofKey(key), severity: 'info', message: `the model decides from the ${descriptionKey} whether to read this rule, and there is none`,
+        next: `add a ${descriptionKey} that says when the rule applies`,
+      }];
+    }
+    if (code === 'never-attached') {
+      return [{
+        ...about, rule: 'HN305', line: ofKey(key), loss: true,
+        message: `${spec.name}'s docs say that ${key}: ${String(fields[key])} loads a rule when a matching file is used, but it never loaded when honor was checked against ${spec.verified.version}`,
+        next: `use ${key}: ${always}, or put the text in a file that always loads`,
+      }];
+    }
+    const lost = { ...about, loss: true } as const;
+    const list = textOnly.find((name) => typeof fields[name] === 'object' && fields[name] !== null);
+    if (state === 'bad') return [{ ...lost, rule: 'HN302', line: 1, message: 'the frontmatter cannot be parsed, so this rule never loads', next: 'fix the YAML between the --- lines' }];
+    if (list !== undefined) {
+      return [{ ...lost, rule: 'HN302', line: ofKey(list), message: `${list} is not plain text, so ${spec.name} never loads this rule`, next: `write ${list} as one text, such as ${list}: "a, b"` }];
+    }
+    if (Object.hasOwn(fields, key)) {
+      return [{ ...lost, rule: 'HN305', line: ofKey(key), message: `${key}: ${JSON.stringify(fields[key])} means nothing to ${spec.name}, so this rule never loads`, next: `use one of ${Object.keys(values).join(', ')}` }];
+    }
+    const other = lookalikes.find((name) => Object.hasOwn(fields, name));
+    if (other !== undefined) return [{ ...lost, rule: 'HN303', line: ofKey(other), message: `${spec.name} ignores ${other} and finds no ${key}, so this rule never loads`, next: add }];
+    return [{ ...lost, rule: 'HN305', line: 1, message: `no ${key} in the frontmatter, so ${spec.name} never loads this rule`, next: add }];
+  }));
 }
 
 /** Files and patterns listed in config that lead nowhere. */

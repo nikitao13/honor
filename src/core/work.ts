@@ -38,8 +38,8 @@ export interface Found {
   oversize: boolean;
   /** Null when the file does not depend on what is being read. */
   patterns: string[] | null;
-  /** Set when the slot has a gate and the file is not switched on: nothing adds it unless a pattern matches. */
-  hold?: 'agent-decides' | 'manual-only';
+  /** Set when the slot has a gate or a trigger and the file is not switched on: nothing adds it unless a pattern matches. */
+  hold?: 'agent-decides' | 'manual-only' | 'never-attached' | 'no-trigger';
 }
 export interface Picked {
   winner: Found | null;
@@ -59,6 +59,10 @@ export interface Arrival {
   /** Folder that patterns of the file, and of what it imports, start from. */
   base?: string;
 }
+
+/** Whether a file without instructions stays out. */
+export const leftOutAsBlank = (slot: Slot, file: Found): boolean =>
+  file.blank && (slot.loadsBlank === 'spaces' ? file.cleaned.text === '' : !slot.loadsBlank);
 
 export const NOTHING: Cleaned = { text: '', removed: [], removedBytes: [], blank: true };
 export const sizeOf = (bytes: number): Size => ({ bytes, estTokens: Math.ceil(bytes / 4) });

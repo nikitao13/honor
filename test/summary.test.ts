@@ -13,9 +13,9 @@ const text = (bytes: number): string => 'x'.repeat(bytes - 1) + '\n';
 describe('when nothing is wrong', () => {
   test('every tool loads the same file', () => {
     expect(run({ files: { 'AGENTS.md': text(390) } })).toMatchInlineSnapshot(`
-      "┌  repo  5 tools · scope: repo
+      "┌  repo  6 tools · scope: repo
       │
-      ◆  ✓ No problems  ·  All 5 tools load the same instructions
+      ◆  ✓ No problems  ·  All 6 tools load the same instructions
       │
       │  ✓ AGENTS.md  ~98 tokens
       │
@@ -46,20 +46,20 @@ describe('when nothing is wrong', () => {
   test('the tools load different files', () => {
     const out = run({ files: { 'AGENTS.md': text(390) }, home: { '.claude/CLAUDE.md': text(60), '.codex/AGENTS.md': text(1268) } }, ['--scope', 'all']);
     expect(out).toMatchInlineSnapshot(`
-      "┌  repo  5 tools · scope: all
+      "┌  repo  6 tools · scope: all
       │
       ◆  ✓ No problems  ·  2 files do not load in every tool
       │
-      │                        Claude   Codex   Grok   OpenCode   Pi
-      │  ───────────────────────────────────────────────────────────
+      │                        Claude   Codex   Grok   OpenCode   Pi   Antigravity
+      │  ─────────────────────────────────────────────────────────────────────────
       │  Project
-      │  AGENTS.md               ✓        ✓      ✓        ✓       ✓
+      │  AGENTS.md               ✓        ✓      ✓        ✓       ✓         ✓
       │
       │  Personal
-      │  ~/.claude/CLAUDE.md     ✓        ○      ○        ✓       ○
-      │  ~/.codex/AGENTS.md      ○        ✓      ○        ○       ○
-      │  ───────────────────────────────────────────────────────────
-      │  Tokens                 113      415     98      113      98
+      │  ~/.claude/CLAUDE.md     ✓        ○      ○        ✓       ○         ○
+      │  ~/.codex/AGENTS.md      ○        ✓      ○        ○       ○         ○
+      │  ─────────────────────────────────────────────────────────────────────────
+      │  Tokens                 113      415     98      113      98       98
       │
       │  ✓ loads   ○ misses
       │
@@ -83,7 +83,7 @@ describe('when nothing is wrong', () => {
   });
   test('no files', () => {
     expect(run({})).toMatchInlineSnapshot(`
-      "┌  repo  5 tools · scope: repo
+      "┌  repo  6 tools · scope: repo
       │
       ◆  ✓ No problems  ·  No instruction files found
       │
@@ -133,12 +133,12 @@ test('a terminal too narrow for the table gets a list', () => {
   const c = { files: { 'AGENTS.md': text(390) }, home: { '.claude/CLAUDE.md': text(60), '.codex/AGENTS.md': text(1268) } };
   const out = run(c, ['--scope', 'all'], { tty: true, columns: 50, env: { NO_COLOR: '1' } });
   expect(out).toMatchInlineSnapshot(`
-    "┌  repo  5 tools · scope: all
+    "┌  repo  6 tools · scope: all
     │
     ◆  ✓ No problems  ·  2 files do not load in every
     │  tool
     │
-    │  ✓ All 5 tools load
+    │  ✓ All 6 tools load
     │    ✓ AGENTS.md  ~98 tokens
     │
     │  ○ Claude and OpenCode load
@@ -158,19 +158,19 @@ describe('files with the same text', () => {
   test('are one row, which names them all', () => {
     const home = { '.claude/CLAUDE.md': '@rules.md\n', '.claude/rules.md': rulesText, '.codex/AGENTS.md': rulesText.replace('\n', '\r\n'), '.config/opencode/AGENTS.md': rulesText };
     expect(run({ files: { 'AGENTS.md': text(390) }, home }, ['--scope', 'all'])).toMatchInlineSnapshot(`
-      "┌  repo  5 tools · scope: all
+      "┌  repo  6 tools · scope: all
       │
-      ◆  ✓ No problems  ·  Grok and Pi miss files
+      ◆  ✓ No problems  ·  1 file does not load in every tool
       │
-      │                       Claude   Codex   Grok   OpenCode   Pi
-      │  ──────────────────────────────────────────────────────────
+      │                       Claude   Codex   Grok   OpenCode   Pi   Antigravity
+      │  ────────────────────────────────────────────────────────────────────────
       │  Project
-      │  AGENTS.md              ✓        ✓      ✓        ✓       ✓
+      │  AGENTS.md              ✓        ✓      ✓        ✓       ✓         ✓
       │
       │  Personal
-      │  rules.md +2 copies     ✓        ✓      ○        ✓       ○
-      │  ──────────────────────────────────────────────────────────
-      │  Tokens                401      398     98      398      98
+      │  rules.md +2 copies     ✓        ✓      ○        ✓       ○         ○
+      │  ────────────────────────────────────────────────────────────────────────
+      │  Tokens                401      398     98      398      98       98
       │
       │  ✓ loads   ○ misses
       │
@@ -243,7 +243,7 @@ describe('a file that only points to others', () => {
   });
   test('is folded when a repo has a CLAUDE.md that imports AGENTS.md, also for a tool that reads both', () => {
     const out = run({ files: { 'AGENTS.md': text(390), 'CLAUDE.md': '@AGENTS.md\n' } });
-    expect(out).toContain('All 5 tools load the same instructions');
+    expect(out).toContain('All 6 tools load the same instructions');
     expect(out).not.toContain('CLAUDE.md');
   });
   test('stays when a tool reads it and does not get what it points to', () => {
@@ -277,7 +277,7 @@ describe('layouts', () => {
   const rulesText = text(1200);
   const c = {
     files: { 'AGENTS.md': text(390) },
-    home: { '.claude/CLAUDE.md': '@team-rules.md\n', '.claude/team-rules.md': rulesText, '.codex/AGENTS.md': rulesText, '.config/opencode/AGENTS.md': rulesText, '.pi/agent/AGENTS.md': rulesText },
+    home: { '.claude/CLAUDE.md': '@team-rules.md\n', '.claude/team-rules.md': rulesText, '.codex/AGENTS.md': rulesText, '.config/opencode/AGENTS.md': rulesText, '.pi/agent/AGENTS.md': rulesText, '.gemini/AGENTS.md': rulesText },
   };
   const all = ['--scope', 'all'];
   const end = '│\n└  honor --list shows every file and why\n';
@@ -285,19 +285,19 @@ describe('layouts', () => {
   test('table: files under headings, and the gap in the first line', () => {
     const out = run(c, all);
     expect(out).toMatchInlineSnapshot(`
-      "┌  repo  5 tools · scope: all
+      "┌  repo  6 tools · scope: all
       │
       ◆  ✓ No problems  ·  Grok misses 1 file
       │
-      │                            Claude   Codex   Grok   OpenCode   Pi
-      │  ────────────────────────────────────────────────────────────────
+      │                            Claude   Codex   Grok   OpenCode   Pi    Antigravity
+      │  ──────────────────────────────────────────────────────────────────────────────
       │  Project
-      │  AGENTS.md                   ✓        ✓      ✓        ✓        ✓
+      │  AGENTS.md                   ✓        ✓      ✓        ✓        ✓         ✓
       │
       │  Personal
-      │  team-rules.md +3 copies     ✓        ✓      ○        ✓        ✓
-      │  ────────────────────────────────────────────────────────────────
-      │  Tokens                     402      398     98      398      398
+      │  team-rules.md +4 copies     ✓        ✓      ○        ✓        ✓         ✓
+      │  ──────────────────────────────────────────────────────────────────────────────
+      │  Tokens                     402      398     98      398      398       398
       │
       │  ✓ loads   ○ misses
       │
@@ -308,28 +308,29 @@ describe('layouts', () => {
     expect(Math.max(...out.split('\n').map((l) => l.length))).toBe(out.match(/│ {2}─+/)![0].length);
   });
   test('list: files under the tools that load them', () => {
-    expect(run(c, [...all, '--layout', 'list'])).toBe(`┌  repo  5 tools · scope: all
+    expect(run(c, [...all, '--layout', 'list'])).toBe(`┌  repo  6 tools · scope: all
 │
 ◆  ✓ No problems  ·  Grok misses 1 file
 │
-│  ✓ All 5 tools load
+│  ✓ All 6 tools load
 │    ✓ AGENTS.md  ~98 tokens
 │
 │  ○ All but Grok load
-│    ✓ ~/.claude/team-rules.md +3 copies  ~300 tokens
+│    ✓ ~/.claude/team-rules.md +4 copies  ~300 tokens
 ${end}`);
   });
   test('tools: a row for each tool, with a bar for its size', () => {
     const bar = '━'.repeat(16);
-    expect(run(c, [...all, '--layout', 'tools'])).toBe(`┌  repo  5 tools · scope: all
+    expect(run(c, [...all, '--layout', 'tools'])).toBe(`┌  repo  6 tools · scope: all
 │
 ◆  ✓ No problems  ·  Grok misses 1 file
 │
-│  Claude    ${bar}  402 tok  AGENTS.md, team-rules.md
-│  Codex     ${bar}  398 tok  AGENTS.md, team-rules.md
-│  Grok      ${'━'.repeat(4)}${'─'.repeat(12)}   98 tok  AGENTS.md  ○ misses team-rules.md
-│  OpenCode  ${bar}  398 tok  AGENTS.md, team-rules.md
-│  Pi        ${bar}  398 tok  AGENTS.md, team-rules.md
+│  Claude       ${bar}  402 tok  AGENTS.md, team-rules.md
+│  Codex        ${bar}  398 tok  AGENTS.md, team-rules.md
+│  Grok         ${'━'.repeat(4)}${'─'.repeat(12)}   98 tok  AGENTS.md  ○ misses team-rules.md
+│  OpenCode     ${bar}  398 tok  AGENTS.md, team-rules.md
+│  Pi           ${bar}  398 tok  AGENTS.md, team-rules.md
+│  Antigravity  ${bar}  398 tok  AGENTS.md, team-rules.md
 ${end}`);
   });
   test.each(['table', 'list', 'tools'])('%s: works without colour, in plain ASCII and in a narrow terminal', (layout) => {
@@ -358,7 +359,7 @@ ${end}`);
   test('sizes stay on the line of their file in a narrow terminal', () => {
     const narrow = { tty: true, columns: 45, env: { NO_COLOR: '1' } };
     const out = run(c, [...all, '--layout', 'list'], narrow);
-    expect(out).toMatch(/^│ {4}✓ ~\/…\/team-rules\.md \+3 copies +~300$/m);
+    expect(out).toMatch(/^│ {4}✓ ~\/…\/team-rules\.md \+4 copies +~300$/m);
     expect(out).not.toMatch(/^│? *tokens$/m);
   });
   test('files that share a name keep their folder', () => {
