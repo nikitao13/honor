@@ -4,6 +4,12 @@
 
 **see which agent instructions your coding tools really load,<br>and fail CI when some are silently lost.**
 
+try it on your repo, with node 22 or later:
+
+```sh
+npx honor-ctx --check
+```
+
 [![ci](https://github.com/nikitao13/honor/actions/workflows/ci.yml/badge.svg)](https://github.com/nikitao13/honor/actions/workflows/ci.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 [![node 22+](https://img.shields.io/badge/node-22%2B-339933?logo=nodedotjs&logoColor=white)](package.json)
