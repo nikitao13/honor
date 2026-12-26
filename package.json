@@ -1,6 +1,6 @@
 {
   "name": "honor-ctx",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Shows which agent instructions each coding tool really loads, and what gets silently lost.",
   "license": "MIT",
   "repository": {
