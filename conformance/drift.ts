@@ -156,7 +156,7 @@ if (!source || positionals.length !== 1 || (values['verified-only'] && values.la
 }
 const isApp = id === 'antigravity-app';
 const spec = specs.find((s) => s.id === (isApp ? 'antigravity' : id))!;
-const name = isApp ? 'Antigravity app' : spec.name;
+const toolName = isApp ? 'Antigravity app' : spec.name;
 const pinned = isApp ? ANTIGRAVITY_APP.version : spec.verified.version;
 
 // A version or an npm tag. Anything else could name a path outside the scratch folder or an option for npm.
@@ -183,7 +183,7 @@ function run(version: string, { args, env, offline: cutOff }: Installed): Run {
   process.stderr.write(done.stderr);
   const run = parseRun(done.stdout);
   outputs.set(run, done.stdout);
-  console.log(`${name} ${version}: reports ${run.version}; ${count(run)} same of ${run.results.size}`);
+  console.log(`${toolName} ${version}: reports ${run.version}; ${count(run)} same of ${run.results.size}`);
   return run;
 }
 
@@ -222,23 +222,23 @@ try {
   if (values.out !== undefined) {
     let existing: VerifiedFile | null = null;
     try { existing = JSON.parse(readFileSync(values.out, 'utf8')) as VerifiedFile; } catch { /* new file */ }
-    const record = buildVerifiedRecord({ tool: id, name, verifiedVersion: pinned, checkedVersion: latest, date: new Date().toISOString().slice(0, 10), os: process.platform, before, after, drift });
+    const record = buildVerifiedRecord({ tool: id, name: toolName, verifiedVersion: pinned, checkedVersion: latest, date: new Date().toISOString().slice(0, 10), os: process.platform, before, after, drift });
     writeFileSync(values.out, `${JSON.stringify(mergeVerified(existing, record), null, 2)}\n`);
   }
 
-  note(`### ${name}: verified ${pinned}, checked ${latest}`);
+  note(`### ${toolName}: verified ${pinned}, checked ${latest}`);
   if (unmatched.length > 0) {
-    for (const name of unmatched.slice(0, 10)) console.log(`::error title=honor differs from ${name} ${pinned}::${name}`);
-    if (unmatched.length > 10) console.log(`::error title=honor differs from ${name} ${pinned}::${unmatched.length - 10} more fixtures differ; see the job summary`);
-    note(`**honor differs from ${name} ${pinned}, the verified version, on ${unmatched.length} fixture(s):**`);
+    for (const name of unmatched.slice(0, 10)) console.log(`::error title=honor differs from ${toolName} ${pinned}::${name}`);
+    if (unmatched.length > 10) console.log(`::error title=honor differs from ${toolName} ${pinned}::${unmatched.length - 10} more fixtures differ; see the job summary`);
+    note(`**honor differs from ${toolName} ${pinned}, the verified version, on ${unmatched.length} fixture(s):**`);
     for (const name of unmatched) note(`- ${name}`);
     note(`Correct \`src/specs/${spec.id}.ts\`, then run \`npm run conformance:${id}\`.`);
     process.exitCode = 1;
   }
   if (drift.changed.length > 0) {
-    for (const c of drift.changed.slice(0, 10)) console.log(`::error title=${name} ${latest} loads files differently::${c.name}: ${c.was} on ${pinned}, ${c.now} on ${latest}`);
-    if (drift.changed.length > 10) console.log(`::error title=${name} ${latest} loads files differently::${drift.changed.length - 10} more fixtures changed; see the job summary`);
-    note(`**${name} ${latest} behaves differently from ${pinned} on ${drift.changed.length} fixture(s):**`);
+    for (const c of drift.changed.slice(0, 10)) console.log(`::error title=${toolName} ${latest} loads files differently::${c.name}: ${c.was} on ${pinned}, ${c.now} on ${latest}`);
+    if (drift.changed.length > 10) console.log(`::error title=${toolName} ${latest} loads files differently::${drift.changed.length - 10} more fixtures changed; see the job summary`);
+    note(`**${toolName} ${latest} behaves differently from ${pinned} on ${drift.changed.length} fixture(s):**`);
     for (const c of drift.changed) note(`- ${c.name}: ${c.was} on ${pinned}, ${c.now} on ${latest}`);
     note(`Compare the real tool's changelog, update \`src/specs/${spec.id}.ts\` and the README table, then run \`npm run conformance:${id}\` on the system the README names.`);
     process.exitCode = 1;
@@ -248,7 +248,7 @@ try {
     note(values['verified-only'] ? `honor matches ${pinned}.` : `No newer release; honor matches ${pinned}.`);
   }
 } catch (error) {
-  console.log(`::error title=${name} drift check could not run::${String((error as Error).message).split('\n')[0]}`);
+  console.log(`::error title=${toolName} drift check could not run::${String((error as Error).message).split('\n')[0]}`);
   console.error(error);
   process.exitCode = 2;
 } finally {

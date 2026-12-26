@@ -344,8 +344,9 @@ every behaviour is written down with its evidence, and the same test repos run t
 | Grok Build app, formerly Cursor | 3.36.4 | the loader it ships |
 | Pi | 1.11.0 | the loader it ships |
 | Antigravity CLI (`agy`) | 1.6.4 | the real program |
+| Antigravity desktop app | 2.43.1 | its real engine |
 
-these comparisons ran on Windows. each pull request repeats them on the versions above, on Linux, and OpenCode on Windows too. a daily [workflow](.github/workflows/tool-drift.yml) also runs them on the newest release of each tool, and fails when a result changes or differs from `honor`.
+these comparisons ran on Windows, except the Antigravity app's, which runs on Linux only. each pull request repeats them on the versions above, on Linux, and OpenCode on Windows too. a daily [workflow](.github/workflows/tool-drift.yml) also runs them on the newest release of each tool, and fails when a result changes or differs from `honor`.
 
 **not covered:** OpenCode 1.x (the npm package `opencode-ai`, still widely used), the `grok` terminal program, and settings that an organisation pushes. `honor --list` names what it cannot see for each tool.
 
@@ -367,9 +368,10 @@ the app builds its prompts on a server, so what can be checked is which files it
 
 <br>
 
-`--tool antigravity` stands for the `agy` program and the Antigravity desktop app. every fixture ran through `agy`. the app has its own engine, which contains the same rule code, but **what the app sends was not compared**: its engine signs in with your account. treat the results as very likely for the app, and proven for `agy`.
+`--tool antigravity` stands for the `agy` program and the Antigravity desktop app. every fixture ran through both. the app has its own engine, which was started directly, without the app's window, in the [gateway mode](https://docs.cloud.google.com/gemini/enterprise/docs/ai-developer-tools/deploy-enterprise-gateway) that Google made for companies. no account is involved.
 
-- **`trigger: glob`** is documented to load a rule when a matching file is used. `agy` 1.6.4 never did in our runs without its terminal interface, so `honor` warns about such rules.
+- **over the shared limit of 20,000 tokens** the two differ. when the project files alone are over it, app 2.43.1 drops every file from your home folder, and `agy` 1.6.4 keeps the ones that still fit. `honor` shows what `agy` does.
+- **`trigger: glob`** is documented to load a rule when a matching file is used. neither `agy` 1.6.4, run without its terminal interface, nor the app's engine ever did in our runs, so `honor` warns about such rules.
 - **`rules.json`**, plugins and `personal_customization_dir` can add or leave out rules. `honor` does not read them yet.
 - **the Antigravity IDE, the Gemini app and Gemini CLI** are other programs and are not covered.
 

@@ -223,7 +223,7 @@ describe('the documented example', () => {
       │  Conditional
       │    ○ services/billing/AGENTS.md  5,200 B · ~1,300 tok · nested
       │      └ loads only if Antigravity is started in or below services/billing/
-      │  · not checked: the desktop app itself: honor was compared with the agy program, and the app has an engine of its own with the same rule code
+      │  · not checked: how the desktop app differs over the shared limit: app 2.43.1 then drops files from the home folder that agy 1.6.4 still loads
       │  · not checked: rules.json files, which can leave out rules or add others, and personal_customization_dir in .gemini/config.json
       │  · not checked: rules that plugins bring, and folders added with --add-dir
       │
