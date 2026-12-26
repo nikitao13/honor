@@ -178,7 +178,7 @@ export function checkText(
   for (const line of loads.lines) lines.push(rail(style, line));
 
   const footNotes: string[] = [];
-  for (const note of notes) footNotes.push(`note: ${clean(note)}`);
+  for (const note of notes) footNotes.push(clean(note));
   if (diagnostics.length === 0 && ignored > 0) footNotes.push(`${plural(ignored, 'finding')} ignored by .honorrc.json`);
   const [start, ...others] = launchDirs;
   if (start !== '.') footNotes.push(`This is for a tool started in ${clean(start!)}/`);
@@ -186,7 +186,8 @@ export function checkText(
   if (scope === 'repo') footNotes.push('Your personal files are left out; honor --scope all adds them.');
 
   lines.push(rail(style));
-  for (const line of footNotes) lines.push(rail(style, paint(style, 'dim', line)));
+  for (const line of footNotes) lines.push(rail(style, paint(style, 'gray', line)));
+  if (footNotes.length > 0) lines.push(rail(style));
   lines.push(frameEnd(style, 'honor --list shows every file and why'));
   return `${lines.join('\n')}\n`;
 }
