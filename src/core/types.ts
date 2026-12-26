@@ -27,7 +27,8 @@ export interface Setting<T extends SettingValue> {
 /** Text removed before a file reaches the model. */
 export interface Cleaning {
   bom?: true;
-  frontmatter?: true;
+  /** 'own-lines': both markers stand alone on their line, and blank lines may come first. */
+  frontmatter?: true | 'own-lines';
   /** Block-level HTML comments. Comments inside a paragraph or code stay. */
   htmlComments?: true;
   /** Whitespace at both ends. 'at-start': only in files present when the session starts. */
@@ -49,13 +50,17 @@ export interface Slot {
     ending: string;
     /** The tool takes files in the order the disk lists them, which differs between disks. */
     diskOrder?: boolean;
+    /** Folders inside it are not searched. */
+    flat?: true;
+    /** Names that another slot takes. */
+    except?: string[];
   };
   /** Config key holding more names, tried after `names`. */
   extraNames?: Setting<string[]>;
   /** What makes a candidate win. With 'exists', a blank or unreadable file still beats its siblings. */
   accept: 'exists' | 'readable' | 'non-blank';
-  /** A blank winner is still sent to the model, as an empty entry. */
-  loadsBlank?: true;
+  /** A blank winner is still sent to the model, as an empty entry. 'spaces': only when it holds some white space. */
+  loadsBlank?: true | 'spaces';
   clean?: Cleaning;
   /** One unreadable file loses every file in this slot. */
   readErrorDropsAll?: { fact: FactId };
@@ -79,6 +84,23 @@ export interface Slot {
     gate?: { key: string; descriptionKey: string; fact: FactId };
   };
   /**
+   * Frontmatter key whose value says when the file loads. A file with any other value, or without the key, never loads.
+   * Neither does one where a key in `textOnly` holds a list or a map.
+   */
+  trigger?: {
+    key: string;
+    values: Record<string, 'always' | 'agent-decides' | 'manual-only' | 'never-attached'>;
+    descriptionKey: string;
+    textOnly: string[];
+    /** Keys that other tools use for the same purpose. This tool ignores them. */
+    lookalikes: string[];
+    facts: { load: FactId; neverAttached: FactId };
+  };
+  /** For `ToolSpec.block`: comes before all files without this, in the order of the slots. */
+  leads?: true;
+  /** For `ToolSpec.block`: of several links to one file, the one in this slot counts. */
+  claimsFirst?: true;
+  /**
    * The tool reads this file for the sake of another tool. Notes about what stays text in it are left out of a
    * check that covers other tools too, since they would only repeat what that tool's owner already sees.
    */
@@ -95,6 +117,8 @@ export interface Slot {
    * read, never loads.
    */
   linkedOutside?: { approval: FactId; never: FactId };
+  /** A link that leaves the repo never loads. Without a repo, one that leaves the launch directory. */
+  insideRepo?: FactId;
   /** What each value of `ToolSpec.mode` does to this slot. Default: 'on'. 'on-read': nothing loads at the start. */
   modes?: Record<string, 'on' | 'off' | 'fallback' | 'on-read'>;
   /** For 'fallback': the slot loads only if none of these has content on the walk. */
@@ -183,6 +207,24 @@ export interface ToolSpec {
     outsideNeedsApproval: true;
     facts: { load: FactId; tooDeep: FactId; missing: FactId; fileType: FactId; approval: FactId };
   };
+  /**
+   * For a tool that puts every file into one block of text: what a file refers to as `@[label](path)` is pasted into it,
+   * one level deep, each result is cut on its own, and when the block is too large, whole files are replaced by their path.
+   * Files are sorted by the depth of their absolute path, then by the path.
+   */
+  block?: {
+    paste: {
+      /** How a pasted file is read. */
+      slot: Slot;
+      facts: { load: FactId; tooDeep: FactId; missing: FactId; outside: FactId };
+    };
+    /** Bytes for each file with what is pasted into it, cut after a whole line. In `note`, % is the number of bytes lost. */
+    cutAt: { max: number; note: string; fact: FactId };
+    /** In tokens. Files get their share in turn, those of the project first and the smallest first. One that does not fit is skipped. */
+    budget: { id: string; max: number; bytesPerToken: number; fact: FactId };
+    /** The order of the files. */
+    fact: FactId;
+  };
   /** Additional files or globs named in config, loaded after the project walk. */
   listedFiles?: {
     setting: Setting<string[]>;
@@ -246,6 +288,7 @@ export type ReasonCode =
   | 'needs-launch-dir' | 'needs-target' | 'agent-decides' | 'manual-only' | 'needs-approval' | 'remote-url'
   | 'overridden' | 'blank' | 'not-on-launch-path' | 'untrusted' | 'disabled' | 'other-file-present' | 'glob-no-match'
   | 'gitignored' | 'excluded' | 'already-loaded' | 'same-text' | 'main-checkout' | 'file-type'
+  | 'no-trigger' | 'never-attached' | 'path-only' | 'outside-repo'
   | 'blank-shadow' | 'over-budget' | 'oversize' | 'unreadable' | 'sibling-unreadable' | 'missing' | 'too-deep' | 'linked-outside';
 
 export interface Reason {
@@ -319,7 +362,7 @@ export interface CompiledContext {
   tool: { id: string; name: string; verifiedVersion: string };
   scenario: { launchDir: string; target: string | null; scope: 'repo' | 'all' };
   units: ContextUnit[];
-  budgets: { id: string; unit: 'bytes'; max: number; used: number }[];
+  budgets: { id: string; unit: 'bytes' | 'tokens'; max: number; used: number }[];
   /** `onRead` is what reading the target adds. `conditional` is what other scenarios could add. */
   totals: { always: Size; onRead: Size; conditional: Size };
   notes: string[];

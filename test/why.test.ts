@@ -38,11 +38,12 @@ describe('text output', () => {
       │
       ◆  services/billing/AGENTS.md:104
       │  "Round half to even, after tax."
-      │  ✗ claude    dropped · by design: Claude Code skips this because CLAUDE.md exists
-      │  ✗ codex     dropped · by design: not on the launch path; try --cwd services/billing
-      │  ✓ cursor    loaded · loads when the target is read
-      │  ✓ opencode  loaded · loads when the target is read
-      │  ✗ pi        dropped · by design: not on the launch path; try --cwd services/billing
+      │  ✗ claude       dropped · by design: Claude Code skips this because CLAUDE.md exists
+      │  ✗ codex        dropped · by design: not on the launch path; try --cwd services/billing
+      │  ✓ cursor       loaded · loads when the target is read
+      │  ✓ opencode     loaded · loads when the target is read
+      │  ✗ pi           dropped · by design: not on the launch path; try --cwd services/billing
+      │  ✗ antigravity  dropped · by design: not on the launch path; try --cwd services/billing
       │
       └  1 match in 1 file. Loaded by cursor, opencode.
       "
@@ -54,13 +55,14 @@ describe('text output', () => {
       │
       ◆  services/billing/AGENTS.md:104
       │  "Round half to even, after tax."
-      │  ✗ claude    dropped · by design: Claude Code skips this because CLAUDE.md exists
-      │  ✗ codex     dropped · lost: past the cut at line 88 (32,768 B cap, 28,900 B already used)
-      │  ✓ cursor    loaded
-      │  ✓ opencode  loaded
-      │  ✓ pi        loaded
+      │  ✗ claude       dropped · by design: Claude Code skips this because CLAUDE.md exists
+      │  ✗ codex        dropped · lost: past the cut at line 88 (32,768 B cap, 28,900 B already used)
+      │  ✓ cursor       loaded
+      │  ✓ opencode     loaded
+      │  ✓ pi           loaded
+      │  ✓ antigravity  loaded
       │
-      └  1 match in 1 file. Loaded by cursor, opencode, pi.
+      └  1 match in 1 file. Loaded by cursor, opencode, pi, antigravity.
       "
     `);
   });
@@ -71,7 +73,7 @@ describe('text output', () => {
       ◆  docs/conventions.md:12
       │  "Use conventional commits."
       │  ○ claude  conditional · imported by CLAUDE.md, line 12; it is outside the launch folder, so Claude Code asks first
-      │  - not read: codex, cursor, opencode, pi
+      │  - not read: codex, cursor, opencode, pi, antigravity
       │
       └  1 match in 1 file. No tool loads it. Conditional for claude.
       "
@@ -121,7 +123,7 @@ describe('search', () => {
   test('a file several tools know is searched once', () => {
     const { matches } = JSON.parse(run(['rule', '--json'], { files: { 'AGENTS.md': 'rule\n', 'CLAUDE.md': '@AGENTS.md\n' }, expect: [] }).out);
     expect(matches).toHaveLength(1);
-    expect(matches[0].tools.map((t: { status: string }) => t.status)).toEqual(['LOADED', 'LOADED', 'LOADED', 'LOADED', 'LOADED']);
+    expect(matches[0].tools.map((t: { status: string }) => t.status)).toEqual(['LOADED', 'LOADED', 'LOADED', 'LOADED', 'LOADED', 'LOADED']);
   });
   test('a long line is shortened around the match', () => {
     const line = one(`${'a '.repeat(300)}needle${' b'.repeat(300)}\n`, 'needle').split('\n')[3]!;

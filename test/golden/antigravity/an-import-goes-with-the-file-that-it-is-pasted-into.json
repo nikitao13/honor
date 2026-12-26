@@ -1,0 +1,192 @@
+{
+  "tool": {
+    "id": "antigravity",
+    "name": "Antigravity",
+    "verifiedVersion": "1.6.4"
+  },
+  "scenario": {
+    "launchDir": "pkg",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "GEMINI.md:GEMINI.md",
+      "path": "GEMINI.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 22000,
+        "estTokens": 5500
+      },
+      "loaded": {
+        "bytes": 22000,
+        "estTokens": 5500
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 22000,
+          "startLine": 1,
+          "endLine": 2311,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "AGENTS.md:pkg/AGENTS.md",
+      "path": "pkg/AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 21000,
+        "estTokens": 5250
+      },
+      "loaded": {
+        "bytes": 21000,
+        "estTokens": 5250
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 21000,
+          "startLine": 1,
+          "endLine": 2211,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "AGENTS.md:AGENTS.md",
+      "path": "AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "path-only",
+        "kind": "loss",
+        "params": {
+          "max": 20000,
+          "total": 22002,
+          "tokens": 7668
+        },
+        "facts": [
+          "budget"
+        ]
+      },
+      "file": {
+        "bytes": 13,
+        "estTokens": 4
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 13,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "cut"
+        }
+      ]
+    },
+    {
+      "id": "AGENTS.md:i.md",
+      "path": "i.md",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "path-only",
+        "kind": "loss",
+        "params": {
+          "max": 20000,
+          "total": 22002,
+          "tokens": 7668
+        },
+        "facts": [
+          "budget"
+        ]
+      },
+      "file": {
+        "bytes": 23000,
+        "estTokens": 5750
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 23000,
+          "startLine": 1,
+          "endLine": 2411,
+          "fate": "cut"
+        }
+      ],
+      "importedFrom": {
+        "path": "AGENTS.md",
+        "line": 1,
+        "hop": 1
+      }
+    }
+  ],
+  "budgets": [
+    {
+      "id": "rules",
+      "unit": "tokens",
+      "max": 20000,
+      "used": 14334
+    }
+  ],
+  "totals": {
+    "always": {
+      "bytes": 43000,
+      "estTokens": 10750
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "the desktop app itself: honor was compared with the agy program, and the app has an engine of its own with the same rule code",
+    "rules.json files, which can leave out rules or add others, and personal_customization_dir in .gemini/config.json",
+    "rules that plugins bring, and folders added with --add-dir"
+  ],
+  "assumptions": []
+}

@@ -159,7 +159,7 @@ function linkedRules(repo: Repo): Finding[] {
       if (code === 'linked-outside') {
         // From another folder the link may stay inside, and there the rule loads.
         return reached.has(unit.path) ? [] : [{
-          ...base, rule: 'HN406', loss: true, message: `${spec.name} does not load this rule, because it links to ${params.to}, outside the launch folder`,
+          ...base, rule: 'HN406', loss: true, message: `${spec.name} does not load this rule, because it links to ${params.to}, outside the ${params.because === 'repo' ? 'repo' : 'launch folder'}`,
           next: 'put the file itself here, or link to one inside the folder',
         }];
       }

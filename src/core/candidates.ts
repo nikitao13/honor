@@ -44,6 +44,14 @@ export function findCandidates({ env, spec, config, home, unusedDir, within, dis
         if (!file.patterns) file.hold = described ? 'agent-decides' : 'manual-only';
       }
     }
+    if (bytes && slot.trigger) {
+      const { key, values, textOnly } = slot.trigger;
+      const { fields } = readFrontmatter(decode(bytes).replace(/^\ufeff/, ''), slot.clean?.frontmatter === 'own-lines');
+      const value = fields[key];
+      const known = typeof value === 'string' && Object.hasOwn(values, value) && !textOnly.some((k) => typeof fields[k] === 'object' && fields[k] !== null);
+      const effect = known ? values[value]! : 'no-trigger';
+      if (effect !== 'always') file.hold = effect;
+    }
     cache.set(`${slot.id}\n${path}`, file);
     return file;
   };
@@ -84,7 +92,7 @@ export function findCandidates({ env, spec, config, home, unusedDir, within, dis
   };
 
   /** Every file with the slot's ending below its folder, in path order. */
-  const filesIn = (folder: string, ending: string): { files: string[]; absent: string[] } => {
+  const filesIn = (folder: string, { ending, flat, except }: NonNullable<Slot['folder']>): { files: string[]; absent: string[] } => {
     const files: string[] = [];
     const absent: string[] = [];
     const visited = new Set<string>();
@@ -95,12 +103,12 @@ export function findCandidates({ env, spec, config, home, unusedDir, within, dis
       for (const { name } of list(dir).sort((a, b) => byCodeUnit(a.name, b.name))) {
         const path = join(dir, name);
         const kind = fs.stat(path);
-        const endsRight = name.endsWith(ending);
+        const endsRight = name.endsWith(ending) && !except?.includes(name);
         if (kind === 'dir') {
-          visit(path);
+          if (!flat) visit(path);
         } else if (kind === 'file' && endsRight) files.push(path);
         // A link to nothing. Without an ending it was probably meant to be a folder.
-        else if (kind === null && (endsRight || !name.includes('.'))) absent.push(path);
+        else if (kind === null && (endsRight || (!flat && !name.includes('.')))) absent.push(path);
       }
     };
     const kind = fs.stat(folder);
@@ -125,12 +133,12 @@ export function findCandidates({ env, spec, config, home, unusedDir, within, dis
   /** One result per independent choice: a folder slot takes every file. */
   const choose = (slot: Slot, dir: string): Picked[] => {
     if (!slot.folder) return [pick(slot, namesOf.get(slot)!, dir)];
-    const { path, ending } = slot.folder;
+    const { path } = slot.folder;
     const base = path.startsWith('~/') ? home : dir;
     if (base === null) return [];
     const folder = join(base, path.replace(/^~\//, ''));
     if (within(unusedDir, folder)) return [];
-    const { files, absent } = filesIn(folder, ending);
+    const { files, absent } = filesIn(folder, slot.folder);
     if (slot.folder.diskOrder && files.length > 1) {
       notes.push(`Files in ${display(folder)} load in the order the disk lists them, which honor cannot see. They are shown sorted by name, and the real order may differ.`);
     }

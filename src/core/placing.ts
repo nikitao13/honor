@@ -12,6 +12,7 @@ const KINDS: Record<ReasonCode, Reason['kind']> = {
   'other-file-present': 'by-design', 'glob-no-match': 'by-design', excluded: 'by-design', 'already-loaded': 'by-design', 'same-text': 'by-design',
   'main-checkout': 'by-design', 'file-type': 'by-design', gitignored: 'by-design', 'linked-outside': 'by-design',
   cut: 'loss', 'cut-on-read': 'loss', 'blank-shadow': 'loss', 'over-budget': 'loss', oversize: 'loss', unreadable: 'loss',
+  'no-trigger': 'loss', 'never-attached': 'loss', 'path-only': 'loss', 'outside-repo': 'loss',
   'sibling-unreadable': 'loss', missing: 'loss', 'too-deep': 'loss',
 };
 
@@ -31,7 +32,7 @@ export function startPlacing({ scenario: { root }, spec, within, display, identi
   ): ContextUnit => {
     const { segments: given, ...rest } = extra;
     const bytes = file.bytes ?? new Uint8Array();
-    const segments = given ?? segmentsOf(bytes, [[bytes.length, reason.code === 'over-budget' ? 'cut' : 'unloaded']]);
+    const segments = given ?? segmentsOf(bytes, [[bytes.length, reason.code === 'over-budget' || reason.code === 'path-only' ? 'cut' : 'unloaded']]);
     const path = display(file.path);
     reported.add(file.path);
     return {
@@ -179,5 +180,5 @@ export function startPlacing({ scenario: { root }, spec, within, display, identi
     };
   }
 
-  return { loaded, conditional, dropped, reported, placed, ruledOut, unit, drop, dropOthers, place };
+  return { loaded, conditional, dropped, reported, placed, ruledOut, unit, drop, dropOthers, place, cutAfter };
 }

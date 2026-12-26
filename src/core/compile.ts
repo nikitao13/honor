@@ -1,3 +1,4 @@
+import { placeBlock, type Root } from './block.ts';
 import { type Budget, spend } from './budget.ts';
 import { findCandidates } from './candidates.ts';
 import { envFlag, loadConfig } from './config.ts';
@@ -13,7 +14,7 @@ import { startPlacing } from './placing.ts';
 import { spelled } from './spelling.ts';
 import { findCheckout, sameRepoWorktrees } from './trust.ts';
 import type { CompiledContext, ContextUnit, Environment, FactId, Limit, ReasonCode, Scenario, Scope, Size, Slot, ToolSpec, Trace } from './types.ts';
-import type { Arrival, Found, Params, Picked, Waiting, Work } from './work.ts';
+import { type Arrival, type Found, leftOutAsBlank, type Params, type Picked, type Waiting, type Work } from './work.ts';
 
 export { absolutePath } from './config-dir.ts';
 
@@ -98,10 +99,21 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   const placing = startPlacing(work, excluded);
   const { loaded, conditional, dropped, reported, placed, drop, dropOthers, place } = placing;
   const byPattern: Waiting[] = [];
-  const { placeImports, placeWithImports, waitForApproval, placeWaiting } = followImports(work, candidates, placing, byPattern);
+  const { placeImports, placeWithImports, waitForApproval, placeWaiting, notInCheckout } = followImports(work, candidates, placing, byPattern);
 
-  /** A file that no rule adds by itself: the model may pick it, or only a person can. */
+  /** For a tool with one block: what goes in, and what is placed after it because a file in it can import the same file. */
+  const block: Root[] = [];
+  const afterBlock: (() => void)[] = [];
+
+  /** A file that no rule adds by itself: the model may pick it, only a person can, or nothing does. */
   const held = (slot: Slot, file: Found, scope: Scope): void => {
+    if (slot.trigger) {
+      const { load, neverAttached } = slot.trigger.facts;
+      const code = file.hold!;
+      if (code === 'no-trigger' || code === 'never-attached') drop(slot, file, scope, code, {}, [code === 'no-trigger' ? load : neverAttached]);
+      else afterBlock.push(() => { place(slot, file, { scope, status: 'CONDITIONAL', when: 'start', code, params: { trigger: slot.trigger!.key }, facts: [load] }); });
+      return;
+    }
     place(slot, file, { scope, status: 'CONDITIONAL', when: 'start', code: file.hold!, params: {}, facts: [slot.patterns!.gate!.fact] });
   };
 
@@ -116,6 +128,13 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   const start = (slot: Slot, file: Found, scope: Scope, code: ReasonCode, dir: string): void => {
     const base = slot.patterns?.base === 'launch-dir' ? launchDir : dir;
     const arrival: Arrival = { scope, status: 'LOADED', when: 'start', code, params: {}, facts: [slot.fact], base };
+    if (slot.insideRepo && scope !== 'user' && !file.blank) {
+      const target = work.follow(file.path);
+      if (!within(work.follow(config.markerRoot ?? launchDir), target)) {
+        drop(slot, file, scope, 'linked-outside', { to: display(target), because: 'repo' }, [slot.insideRepo]);
+        return;
+      }
+    }
     const to = leadsOutside(slot, file);
     if (to !== null && file.patterns) {
       drop(slot, file, scope, 'linked-outside', { to, because: 'patterns' }, [slot.linkedOutside!.never]);
@@ -126,8 +145,10 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
       if (modeOf(slot) !== 'on-read') placeImports(slot, file, arrival, 1);
     } else if (file.hold && !file.blank) {
       held(slot, file, scope);
-    } else if (file.blank && !slot.loadsBlank) {
+    } else if (leftOutAsBlank(slot, file)) {
       drop(slot, file, scope, 'blank');
+    } else if (spec.block) {
+      block.push({ slot, file, scope, code });
     } else {
       placeWithImports(slot, file, arrival);
     }
@@ -231,6 +252,8 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
   for (const [limit, files] of sharing) {
     spend(work, placing, limit, budgets.get(limit)!, files, (slot, file, scope) => start(slot, file, scope, 'on-walk', parent(file.path)!));
   }
+  const blockTokens = spec.block ? placeBlock(work, candidates, placing, block, notInCheckout) : 0;
+  afterBlock.forEach((placeHeld) => placeHeld());
   placeListed(work, candidates, placing);
 
   // ---- Files below the launch directory, or elsewhere on the way to the target ----
@@ -267,7 +290,9 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
           placeImports(slot, file, onRead, 1);
         } else if (file.hold && found && !file.blank) {
           held(slot, file, scope);
-        } else if (file.blank && !slot.loadsBlank) {
+        } else if (file.hold === 'no-trigger' || file.hold === 'never-attached') {
+          held(slot, file, scope);
+        } else if (leftOutAsBlank(slot, file)) {
           drop(slot, file, scope, 'blank');
         } else if (!file.bytes) {
           drop(slot, file, scope, 'unreadable');
@@ -378,7 +403,10 @@ export function compile(env: Environment, spec: ToolSpec, scenario: Scenario, tr
       scope: scenario.scope,
     },
     units,
-    budgets: [...budgets].map(([limit, { max, used }]) => ({ id: limit.id, unit: 'bytes', max, used })),
+    budgets: [
+      ...[...budgets].map(([limit, { max, used }]) => ({ id: limit.id, unit: 'bytes' as const, max, used })),
+      ...(spec.block ? [{ id: spec.block.budget.id, unit: 'tokens' as const, max: spec.block.budget.max, used: blockTokens }] : []),
+    ],
     totals: { always: loadedWhen('start'), onRead: loadedWhen('on-read'), conditional: sum(conditional.map((u) => u.file)) },
     notes: [...new Set(notes)].sort(byCodeUnit),
     notInspectable: spec.notInspectable,

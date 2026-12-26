@@ -4,4 +4,4 @@
   entry: honor --check
   language: node
   pass_filenames: false
-  files: '(^|/)(AGENTS(\.override)?\.md|CLAUDE(\.local)?\.md|\.cursorrules|opencode\.jsonc?|\.honorrc\.json)$|\.mdc$|(^|/)\.claude/rules/|(^|/)\.cursor/rules/|(^|/)\.codex/config\.toml$'
+  files: '(^|/)(AGENTS(\.override)?\.md|CLAUDE(\.local)?\.md|GEMINI\.md|\.cursorrules|opencode\.jsonc?|\.honorrc\.json)$|\.mdc$|(^|/)\.claude/rules/|(^|/)\.cursor/rules/|(^|/)[._]agents?/rules/|(^|/)\.codex/config\.toml$'

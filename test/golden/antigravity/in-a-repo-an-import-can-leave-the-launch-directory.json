@@ -1,0 +1,123 @@
+{
+  "tool": {
+    "id": "antigravity",
+    "name": "Antigravity",
+    "verifiedVersion": "1.6.4"
+  },
+  "scenario": {
+    "launchDir": "pkg",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "AGENTS.md:pkg/AGENTS.md",
+      "path": "pkg/AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 16,
+        "estTokens": 4
+      },
+      "loaded": {
+        "bytes": 16,
+        "estTokens": 4
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 16,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "AGENTS.md:i.md",
+      "path": "i.md",
+      "outsideRepo": false,
+      "scope": "import",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "imported",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "paste"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 1,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 1,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        },
+        {
+          "start": 1,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "stripped"
+        }
+      ],
+      "importedFrom": {
+        "path": "pkg/AGENTS.md",
+        "line": 1,
+        "hop": 1
+      }
+    }
+  ],
+  "budgets": [
+    {
+      "id": "rules",
+      "unit": "tokens",
+      "max": 20000,
+      "used": 2
+    }
+  ],
+  "totals": {
+    "always": {
+      "bytes": 17,
+      "estTokens": 5
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "the desktop app itself: honor was compared with the agy program, and the app has an engine of its own with the same rule code",
+    "rules.json files, which can leave out rules or add others, and personal_customization_dir in .gemini/config.json",
+    "rules that plugins bring, and folders added with --add-dir"
+  ],
+  "assumptions": []
+}

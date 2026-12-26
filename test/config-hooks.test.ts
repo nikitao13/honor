@@ -65,7 +65,7 @@ describe('published files', () => {
     const [hook] = parse(readFileSync('.pre-commit-hooks.yaml', 'utf8'));
     expect(hook).toMatchObject({ id: 'honor', name: 'honor agent instructions', entry: 'honor --check', language: 'node', pass_filenames: false });
     const files = new RegExp(hook.files);
-    for (const path of ['AGENTS.md', 'a/AGENTS.override.md', 'CLAUDE.local.md', 'x/y.mdc', '.claude/rules/a.md', '.cursor/rules/a.md', '.cursorrules', 'opencode.jsonc', '.codex/config.toml', '.honorrc.json']) {
+    for (const path of ['AGENTS.md', 'a/AGENTS.override.md', 'CLAUDE.local.md', 'x/y.mdc', '.claude/rules/a.md', '.cursor/rules/a.md', '.cursorrules', 'opencode.jsonc', '.codex/config.toml', '.honorrc.json', 'GEMINI.md', 'a/.agents/GEMINI.md', '.agents/rules/a.md', '.agent/rules/a.md', 'a/_agents/rules/a.md']) {
       expect(files.test(path), path).toBe(true);
     }
     expect(files.test('src/index.ts')).toBe(false);

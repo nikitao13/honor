@@ -2,20 +2,21 @@
  * Installs the version of a tool that honor was verified against and the latest release, runs the same
  * conformance suite on both and fails when a fixture differs from honor on the verified version or comes
  * out differently on the latest. Run it as
- * `node conformance/drift.ts <claude|codex|cursor|opencode|pi> [--latest <version or tag> | --verified-only]`.
+ * `node conformance/drift.ts <antigravity|claude|codex|cursor|opencode|pi> [--latest <version or tag> | --verified-only]`.
  *
  * The tools are installed from npm into scratch folders, and the Cursor app (now Grok Build) is unpacked there
- * from its Linux package; model calls go to a mock on this machine, so no account or key is needed. honor
+ * from its Linux package, as is agy from its GitHub release; model calls go to a mock on this machine, so no account or key is needed. honor
  * itself reads nothing but the fixtures it writes.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { specs } from '../src/specs/index.ts';
 import {
-  buildVerifiedRecord, compareRuns, CURSOR_BUILDS, cursorBuild, cursorDeb, failing, mergeVerified, parseRun, settle,
+  AGY_PACKAGES, agyLatest, agyPackage, agyVersion, buildVerifiedRecord, compareRuns, CURSOR_BUILDS, cursorBuild, cursorDeb, failing, mergeVerified, parseRun, settle,
   type Run, type VerifiedFile,
 } from './drift-core.ts';
 import { npm } from './npm.ts';
@@ -71,7 +72,30 @@ function fromCursor(): Source {
   };
 }
 
+/** The program, from the packages on its GitHub releases. */
+function fromAgy(): Source {
+  return {
+    latest: async (wanted) => wanted ?? agyVersion((await fetch(agyLatest, { redirect: 'manual' })).headers.get('location') ?? ''),
+    install: async (version) => {
+      if (process.platform !== 'linux') throw new Error('the package is for Linux; run `npm run conformance:antigravity` against an installed agy');
+      const url = agyPackage(version);
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`${url} answered ${response.status}`);
+      const bytes = Buffer.from(await response.arrayBuffer());
+      const known = AGY_PACKAGES[version];
+      const sum = createHash('sha256').update(bytes).digest('hex');
+      if (version === pinned && sum !== known) throw new Error(`${url} has the checksum ${sum}, not ${known ?? 'one listed in AGY_PACKAGES in conformance/drift-core.ts'}`);
+      const folder = join(scratch, version);
+      mkdirSync(folder);
+      writeFileSync(join(scratch, `${version}.tar.gz`), bytes);
+      execFileSync('tar', ['-xzf', join(scratch, `${version}.tar.gz`), '-C', folder], { stdio: 'inherit' });
+      return { args: ['--program', join(folder, 'antigravity')], env: {} };
+    },
+  };
+}
+
 const SOURCES: Record<string, Source> = {
+  antigravity: fromAgy(),
   claude: fromNpm('@anthropic-ai/claude-code', 'claude'),
   codex: fromNpm('@openai/codex', 'codex'),
   cursor: fromCursor(),

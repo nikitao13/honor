@@ -49,7 +49,7 @@ export function explain(unit: ContextUnit, tool: string): string | null {
     case 'glob-match': return `loads when the target is read: it matches ${params.patterns}`;
     case 'needs-target': return `loads when ${tool} reads a file matching ${params.patterns}`;
     case 'agent-decides': return `the model chooses whether to read it from its description; ${tool} never adds it by itself`;
-    case 'manual-only': return `${tool} adds it only when someone @-mentions it; it has no globs and is not always applied`;
+    case 'manual-only': return params.trigger ? `its ${params.trigger} is manual, so ${tool} adds it only when someone @-mentions it` : `${tool} adds it only when someone @-mentions it; it has no globs and is not always applied`;
     case 'needs-approval': return `${cameFrom ?? `links to ${params.to}`}; it is outside the launch folder, so ${tool} asks first`;
     case 'cut-on-read': {
       const cut = unit.truncation!;
@@ -74,11 +74,15 @@ export function explain(unit: ContextUnit, tool: string): string | null {
     case 'file-type': return `by design: ${cameFrom}, but ${tool} does not import .${params.ending} files`;
     case 'gitignored': return `by design: ${cameFrom}, but a .gitignore leaves it out, so a fresh checkout does not have it`;
     case 'missing': return from ? `lost: ${cameFrom}, but it does not exist` : `lost: listed in your ${tool} config, but it does not exist`;
-    case 'linked-outside': return `by design: links to ${params.to}, outside the launch folder; ${tool} never loads such a rule ${params.because === 'patterns' ? 'if it has patterns' : 'from a folder below the launch folder'}`;
+    case 'linked-outside': return params.because === 'repo' ? `by design: links to ${params.to}, outside the repo; ${tool} never loads such a rule` : `by design: links to ${params.to}, outside the launch folder; ${tool} never loads such a rule ${params.because === 'patterns' ? 'if it has patterns' : 'from a folder below the launch folder'}`;
     case 'too-deep': return `lost: ${cameFrom}, more than ${params.max} imports deep`;
     case 'oversize': return `lost: larger than ${bytes(Number(params.max))}, so ${tool} skips it`;
     case 'blank-shadow': return `lost: hidden by ${params.winner}, which is blank`;
     case 'over-budget': return `lost: ${budget()}`;
+    case 'path-only': return `lost: ${cameFrom ? `${cameFrom}, which is over the limit` : `the files need ${count(Number(params.total))} tokens and share ${count(Number(params.max))}, so ${tool} sends only its path`}`;
+    case 'no-trigger': return `lost: ${tool} loads no rule without a valid trigger in its frontmatter`;
+    case 'never-attached': return `lost: ${tool} never loaded a rule with trigger: glob when honor was checked against it`;
+    case 'outside-repo': return `lost: ${cameFrom}, but ${tool} imports nothing from outside the repo`;
     case 'unreadable': return 'lost: the file cannot be read';
     case 'sibling-unreadable': return `lost: ${params.cause} cannot be read, so ${tool} loads no project files`;
   }

@@ -76,6 +76,14 @@ describe('compile text', () => {
       │  ✓ services/billing/AGENTS.md  5,200 B · ~1,300 tok · project
       │  · not checked: .pi/SYSTEM.md and .pi/APPEND_SYSTEM.md, which load only once Pi trusts the project
       │
+      ◆  Antigravity  always 29,193 B · ~7,299 tok
+      │  ▲ AGENTS.md  23,993 of 28,900 B · ~5,999 tok · cut short · project
+      │    └ cut at line 2,511 of 3,001: 24,000 B cap, 0 B already used
+      │  ✓ services/billing/AGENTS.md  5,200 B · ~1,300 tok · project
+      │  · not checked: the desktop app itself: honor was compared with the agy program, and the app has an engine of its own with the same rule code
+      │  · not checked: rules.json files, which can leave out rules or add others, and personal_customization_dir in .gemini/config.json
+      │  · not checked: rules that plugins bring, and folders added with --add-dir
+      │
       └  ~tok = bytes / 4, an estimate. Bytes are exact.
       "
     `);

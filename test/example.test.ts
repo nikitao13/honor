@@ -43,13 +43,14 @@ describe('the documented example', () => {
     expect(out).toMatchInlineSnapshot(`
       "┌  repo  started at: ./ · scope: all
       │
-      │              ALWAYS            CONDITIONAL      LARGEST
-      │  ──────────────────────────────────────────────────────────────────
-      │  ✓ claude    10,564 B  ~2,641  1,500 B    ~375  docs/conventions.md  6,400 B
-      │  ▲ codex     28,900 B  ~7,225  5,200 B  ~1,300  AGENTS.md  28,900 B · 88% of cap
-      │  ✓ cursor    31,860 B  ~7,965  6,700 B  ~1,675  AGENTS.md  28,900 B
-      │  ✓ opencode  30,104 B  ~7,526  6,700 B  ~1,675  AGENTS.md  28,900 B
-      │  ✓ pi        28,900 B  ~7,225  6,700 B  ~1,675  AGENTS.md  28,900 B
+      │                 ALWAYS            CONDITIONAL      LARGEST
+      │  ─────────────────────────────────────────────────────────────────────
+      │  ✓ claude       10,564 B  ~2,641  1,500 B    ~375  docs/conventions.md  6,400 B
+      │  ▲ codex        28,900 B  ~7,225  5,200 B  ~1,300  AGENTS.md  28,900 B · 88% of cap
+      │  ✓ cursor       31,860 B  ~7,965  6,700 B  ~1,675  AGENTS.md  28,900 B
+      │  ✓ opencode     30,104 B  ~7,526  6,700 B  ~1,675  AGENTS.md  28,900 B
+      │  ✓ pi           28,900 B  ~7,225  6,700 B  ~1,675  AGENTS.md  28,900 B
+      │  ○ antigravity       0 B      ~0  5,200 B  ~1,300  AGENTS.md  0 B · 0% of cap
       │
       └  ~ marks tokens: bytes / 4, an estimate. Bytes are exact.
       "
@@ -80,9 +81,13 @@ describe('the documented example', () => {
     const { code, out } = show();
     expect(code).toBe(1);
     expect(out).toMatchInlineSnapshot(`
-      "┌  repo  5 tools · scope: repo
+      "┌  repo  6 tools · scope: repo
       │
-      ◆  ✗ 2 errors  ▲ 2 warnings  ○ 5 info
+      ◆  ✗ 3 errors  ▲ 2 warnings  ○ 5 info
+      │
+      │  ✗ AGENTS.md:1  HN101 truncated · antigravity
+      │    28,900 B lost, since the first line alone is over the limit (Antigravity keeps the whole lines in 24,000 B of each file, with what it imports)
+      │    → break it into shorter lines, and keep it under 24,000 B
       │
       │  ✗ services/billing/AGENTS.md:100  HN101 truncated · codex
       │    1,332 B lost when started in services/billing (32,768 B cap, 28,900 B used by AGENTS.md)
@@ -104,20 +109,20 @@ describe('the documented example', () => {
       │  ○ CLAUDE.md:12  HN204 import-needs-approval · claude · @docs/conventions.md waits for approval when started in services/billing or src/db
       │  ○ CLAUDE.md  HN402 separate-files · differs from AGENTS.md, and neither imports the other
       │  ○ AGENTS.md  HN501 large-file · 4 tools · 28,900 B always loaded
-      │  ○ services/billing/AGENTS.md  HN502 launch-path-only · codex, pi · loads only when started in or below services/billing/
+      │  ○ services/billing/AGENTS.md  HN502 launch-path-only · 3 tools · loads only when started in or below services/billing/
       │  ○ src/db/CLAUDE.md  HN502 launch-path-only · pi · loads only when started in or below src/db/
       │
       ◆  3 files do not load in every tool
       │
-      │                        Claude   Codex   Grok    OpenCode    Pi
-      │  ───────────────────────────────────────────────────────────────
-      │  CLAUDE.md               ✓        ○       ✓        ○         ○
-      │  docs/conventions.md     ✓        ○       ○        ○         ○
-      │  AGENTS.md               ○        ✓       ✓        ✓         ✓
-      │  ───────────────────────────────────────────────────────────────
-      │  Tokens                2,340    7,225   7,965    7,225     7,225
+      │                        Claude   Codex   Grok    OpenCode    Pi     Antigravity
+      │  ─────────────────────────────────────────────────────────────────────────────
+      │  CLAUDE.md               ✓        ○       ✓        ○         ○          ○
+      │  docs/conventions.md     ✓        ○       ○        ○         ○          ○
+      │  AGENTS.md               ○        ✓       ✓        ✓         ✓          ▲
+      │  ─────────────────────────────────────────────────────────────────────────────
+      │  Tokens                2,340    7,225   7,965    7,225     7,225        0
       │
-      │  ✓ loads   ○ misses
+      │  ✓ loads   ▲ cut short   ○ misses
       │
       │  2 more files load only in some folders or for some files.
       │
@@ -132,7 +137,7 @@ describe('the documented example', () => {
 
   test('totals', () => {
     const totals = Object.entries(at()).map(([id, { totals: t }]) => [id, t.always.bytes, t.conditional.bytes]);
-    expect(totals).toEqual([['claude', 10_564, 1500], ['codex', 28_900, 5200], ['cursor', 31_860, 6700], ['opencode', 30_104, 6700], ['pi', 28_900, 6700]]);
+    expect(totals).toEqual([['claude', 10_564, 1500], ['codex', 28_900, 5200], ['cursor', 31_860, 6700], ['opencode', 30_104, 6700], ['pi', 28_900, 6700], ['antigravity', 0, 5200]]);
   });
 
   test('text output', () => {
@@ -210,6 +215,17 @@ describe('the documented example', () => {
       │    ✗ CLAUDE.md  2,960 B · project
       │      └ by design: replaced by AGENTS.md
       │  · not checked: .pi/SYSTEM.md and .pi/APPEND_SYSTEM.md, which load only once Pi trusts the project
+      │
+      ◆  Antigravity  always 0 B · ~0 tok
+      │  Loaded
+      │    ▲ AGENTS.md  0 of 28,900 B · ~0 tok · cut short · project
+      │      └ cut at line 1 of 1: 24,000 B cap, 0 B already used
+      │  Conditional
+      │    ○ services/billing/AGENTS.md  5,200 B · ~1,300 tok · nested
+      │      └ loads only if Antigravity is started in or below services/billing/
+      │  · not checked: the desktop app itself: honor was compared with the agy program, and the app has an engine of its own with the same rule code
+      │  · not checked: rules.json files, which can leave out rules or add others, and personal_customization_dir in .gemini/config.json
+      │  · not checked: rules that plugins bring, and folders added with --add-dir
       │
       └  ~tok = bytes / 4, an estimate. Bytes are exact.
       ┌  repo  started at: services/billing · target: services/billing/invoice.py · scope: all

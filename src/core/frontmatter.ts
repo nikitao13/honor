@@ -5,10 +5,12 @@ import { isScalar, parseDocument, visit } from 'yaml';
 const BLOCK = /^---(?=(\s*\n))\1([\s\S]*?)---\s*\n?/;
 /** An opening marker followed by a key, but no closing marker. A blank line can match in one way only, or many of them take forever. */
 const UNCLOSED = /^---[ \t]*\r?\n(?:[^\S\n]*\n)*[a-zA-Z_-]+:\s/;
+/** For tools that want each marker alone on its line. Lines before the first may be blank. */
+const OWN_LINES = /^(?=(\s*))\1---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/;
 const NEEDS_QUOTES = /[{}[\]*&#!|>%@`]|: /;
 
 /** Characters taken up by frontmatter at the start of the text. */
-export const frontmatterEnd = (text: string): number => BLOCK.exec(text)?.[0].length ?? 0;
+export const frontmatterEnd = (text: string, ownLines = false): number => (ownLines ? OWN_LINES : BLOCK).exec(text)?.[0].length ?? 0;
 
 /** Values that YAML would reject, such as `paths: *.ts`, are quoted and tried again. */
 function repaired(yaml: string): string {
@@ -45,8 +47,8 @@ export interface Frontmatter {
   fields: Record<string, unknown>;
 }
 
-export function readFrontmatter(text: string): Frontmatter {
-  const block = BLOCK.exec(text)?.[2];
+export function readFrontmatter(text: string, ownLines = false): Frontmatter {
+  const block = (ownLines ? OWN_LINES : BLOCK).exec(text)?.[2];
   if (block === undefined) return { state: UNCLOSED.test(text) ? 'bad' : 'none', fields: {} };
   for (const yaml of [block, repaired(block)]) {
     try {

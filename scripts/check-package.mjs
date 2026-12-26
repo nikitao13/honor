@@ -29,7 +29,7 @@ try {
 
   writeFileSync(join(app, 'AGENTS.md'), 'Instructions.\n');
   const cleanOut = run('npx --no-install honor --check --ascii', app);
-  if (!cleanOut.includes('+ No problems  -  All 5 tools load the same instructions')) {
+  if (!cleanOut.includes('+ No problems  -  All 6 tools load the same instructions')) {
     throw new Error(`check on a clean folder: unexpected output:\n${cleanOut}`);
   }
 

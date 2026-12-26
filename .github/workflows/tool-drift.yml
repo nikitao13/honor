@@ -4,7 +4,7 @@ name: tool-drift
 # version honor was verified against. A job fails when a fixture differs from honor on the verified version,
 # or comes out differently on the new release.
 # The suites call no model: each tool talks to a mock server on the runner, so no secrets are used.
-# The only network use is npm, to download the tools, and Cursor's download service, for its Linux package.
+# The only network use is npm, to download the tools, Cursor's download service, for its Linux package, and GitHub, for agy.
 on:
   schedule:
     - cron: '17 5 * * *'
@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tool: [claude, codex, cursor, opencode, pi]
+        tool: [claude, codex, cursor, opencode, pi, antigravity]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

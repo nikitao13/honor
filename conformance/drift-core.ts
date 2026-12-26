@@ -62,6 +62,20 @@ export function cursorBuild(url: string): { version: string; url: string } {
   return { version, url };
 }
 
+/** SHA-256 of the Linux package of each `agy` release honor was verified against, as listed on its GitHub release. */
+export const AGY_PACKAGES: Record<string, string> = { '1.6.4': '67034c90fbd89a50bf474a1031c2aef8a4af9233ee9bab085a103636cd417ff0' };
+
+const AGY = 'https://github.com/google-antigravity/antigravity-cli/releases';
+export const agyLatest = `${AGY}/latest`;
+export const agyPackage = (version: string): string => `${AGY}/download/${version}/agy_cli_linux_x64.tar.gz`;
+
+/** Reads the address that the request for the newest release redirects to. */
+export function agyVersion(url: string): string {
+  const version = /\/releases\/tag\/(\d+\.\d+\.\d+)$/.exec(url)?.[1];
+  if (!version || url !== `${AGY}/tag/${version}`) throw new Error(`not a release of agy: ${JSON.stringify(url)}`);
+  return version;
+}
+
 export interface Drift {
   /** Fixtures whose outcome changed from the pinned version to the other one. */
   changed: { name: string; was: Status | 'missing'; now: Status | 'missing' }[];

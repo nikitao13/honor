@@ -1,6 +1,6 @@
 import { frontmatterEnd } from '../core/frontmatter.ts';
 import { findImports } from '../core/markdown.ts';
-import { byCodeUnit, join, relative } from '../core/paths.ts';
+import { basename, byCodeUnit, join, relative } from '../core/paths.ts';
 import { lineFinder } from '../core/text.ts';
 import type { ContextUnit } from '../core/types.ts';
 import { factsOf, folderOf, inRepo, onDisk, type Ref, refsIn, slotOf, textAt } from './read.ts';
@@ -41,7 +41,7 @@ export function imports(repo: Repo): Finding[] {
   };
   const found = repo.runs.flatMap((run) => (run.spec.imports
     ? run.result.units.flatMap((unit) => forImport(repo, run, unit, refAt))
-    : run.result.units.flatMap((unit) => notExpanded(repo, run, unit, refs))));
+    : run.result.units.flatMap((unit) => [...(run.spec.block ? forPasted(run, unit) : []), ...notExpanded(repo, run, unit, refs)])));
   return [...found, ...backslashes(repo), ...cycles(repo)];
 }
 
@@ -130,6 +130,27 @@ function forImport(repo: Repo, run: Run, unit: ContextUnit, refAt: RefAt): Findi
   }];
 }
 
+/** Imports with a label, which are surely meant as such. */
+function forPasted({ spec, launchDir }: Run, unit: ContextUnit): Finding[] {
+  const { code, facts } = unit.reason;
+  if (!unit.importedFrom) return [];
+  const { path, line } = unit.importedFrom;
+  const base = { tool: spec.id, path, line, key: `${path}:${line}:${unit.path}`, launchDir, facts: factsOf(spec, facts) };
+  switch (code) {
+    case 'missing': return [{ ...base, rule: 'HN201', loss: true, message: `${unit.path} does not exist, so the import stays text`, next: 'create the file or remove the import' }];
+    case 'outside-repo': return [{
+      ...base, rule: 'HN201', loss: true, message: `${unit.path} ${unit.outsideRepo ? 'is' : 'links to a file'} outside the repo, and ${spec.name} imports nothing from there`, next: 'move the file into the repo',
+    }];
+    case 'gitignored': return [{
+      ...base, rule: 'HN204', severity: 'info', message: `${unit.path} is left out by a .gitignore, so a fresh checkout does not have it`, next: 'commit the file if everyone needs it',
+    }];
+    case 'too-deep': return [{
+      ...base, rule: 'HN202', loss: true, message: `${unit.path} is imported by an imported file, and ${spec.name} follows only one import`, next: 'import it from the file that loads first',
+    }];
+    default: return [];
+  }
+}
+
 function notExpanded(repo: Repo, run: Run, unit: ContextUnit, refs: (absolute: string) => Ref[]): Finding[] {
   if (unit.status === 'DROPPED' || unit.reason.code === 'remote-url') return [];
   // A file that the tool reads only for another tool is that tool's business, unless this tool is the one asked about.
@@ -140,7 +161,8 @@ function notExpanded(repo: Repo, run: Run, unit: ContextUnit, refs: (absolute: s
     .filter((ref) => inRepo(repo, ref.to) && repo.env.fs.stat(ref.to) === 'file' && !loads.has(ref.to) && !repo.shared.notInCheckout(relative(repo.root, ref.to)))
     .map((ref) => ({
       rule: 'HN205', tool: run.spec.id, path: unit.path, line: ref.line, key: `${unit.path}:${ref.line}:${ref.written}`, launchDir: '.', facts: [],
-      message: `${ref.written} stays literal text`, next: 'repeat what matters in this file',
+      message: `${ref.written} stays literal text`,
+      next: run.spec.block ? `write @[${basename(ref.to)}](${ref.written.slice(1)}) for ${run.spec.name}, or repeat what matters in this file` : 'repeat what matters in this file',
     }));
 }
 

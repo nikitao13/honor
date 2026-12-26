@@ -1,0 +1,98 @@
+{
+  "tool": {
+    "id": "antigravity",
+    "name": "Antigravity",
+    "verifiedVersion": "1.6.4"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "AGENTS.md:AGENTS.md",
+      "path": "AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "TRUNCATED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "cut",
+        "kind": "loss",
+        "params": {
+          "max": 24000,
+          "usedBefore": 0
+        },
+        "facts": [
+          "file-cap"
+        ]
+      },
+      "file": {
+        "bytes": 30000,
+        "estTokens": 7500
+      },
+      "loaded": {
+        "bytes": 23993,
+        "estTokens": 5999
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 23993,
+          "startLine": 1,
+          "endLine": 2510,
+          "fate": "loaded"
+        },
+        {
+          "start": 23993,
+          "end": 30000,
+          "startLine": 2511,
+          "endLine": 3111,
+          "fate": "cut"
+        }
+      ],
+      "truncation": {
+        "limitId": "per-file",
+        "unit": "bytes",
+        "max": 24000,
+        "usedBefore": 0,
+        "keptBytes": 23993,
+        "lostBytes": 6007,
+        "cutLine": 2511,
+        "totalLines": 3111,
+        "splitsCharacter": false
+      }
+    }
+  ],
+  "budgets": [
+    {
+      "id": "rules",
+      "unit": "tokens",
+      "max": 20000,
+      "used": 8005
+    }
+  ],
+  "totals": {
+    "always": {
+      "bytes": 23993,
+      "estTokens": 5999
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "the desktop app itself: honor was compared with the agy program, and the app has an engine of its own with the same rule code",
+    "rules.json files, which can leave out rules or add others, and personal_customization_dir in .gemini/config.json",
+    "rules that plugins bring, and folders added with --add-dir"
+  ],
+  "assumptions": []
+}

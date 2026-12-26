@@ -1,0 +1,289 @@
+{
+  "tool": {
+    "id": "antigravity",
+    "name": "Antigravity",
+    "verifiedVersion": "1.6.4"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": ".agents/rules/*:.agents/rules/bom.md",
+      "path": ".agents/rules/bom.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rules"
+        ]
+      },
+      "file": {
+        "bytes": 38,
+        "estTokens": 10
+      },
+      "loaded": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 33,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 33,
+          "end": 38,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": ".agents/rules/*:.agents/rules/colon.md",
+      "path": ".agents/rules/colon.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rules"
+        ]
+      },
+      "file": {
+        "bytes": 51,
+        "estTokens": 13
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 45,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "stripped"
+        },
+        {
+          "start": 45,
+          "end": 51,
+          "startLine": 5,
+          "endLine": 5,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": ".agents/rules/*:.agents/rules/lead.md",
+      "path": ".agents/rules/lead.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 2,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rules"
+        ]
+      },
+      "file": {
+        "bytes": 33,
+        "estTokens": 9
+      },
+      "loaded": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 28,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "stripped"
+        },
+        {
+          "start": 28,
+          "end": 33,
+          "startLine": 5,
+          "endLine": 5,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": ".agents/rules/*:.agents/rules/quoted.md",
+      "path": ".agents/rules/quoted.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 3,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rules"
+        ]
+      },
+      "file": {
+        "bytes": 54,
+        "estTokens": 14
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 47,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "stripped"
+        },
+        {
+          "start": 47,
+          "end": 54,
+          "startLine": 5,
+          "endLine": 5,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": ".agents/rules/*:.agents/rules/star.md",
+      "path": ".agents/rules/star.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 4,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rules"
+        ]
+      },
+      "file": {
+        "bytes": 44,
+        "estTokens": 11
+      },
+      "loaded": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 39,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "stripped"
+        },
+        {
+          "start": 39,
+          "end": 44,
+          "startLine": 5,
+          "endLine": 5,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": ".agents/rules/*:.agents/rules/trail.md",
+      "path": ".agents/rules/trail.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 5,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rules"
+        ]
+      },
+      "file": {
+        "bytes": 38,
+        "estTokens": 10
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 31,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 31,
+          "end": 38,
+          "startLine": 4,
+          "endLine": 5,
+          "fate": "loaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [
+    {
+      "id": "rules",
+      "unit": "tokens",
+      "max": 20000,
+      "used": 14
+    }
+  ],
+  "totals": {
+    "always": {
+      "bytes": 35,
+      "estTokens": 12
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 0,
+      "estTokens": 0
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "the desktop app itself: honor was compared with the agy program, and the app has an engine of its own with the same rule code",
+    "rules.json files, which can leave out rules or add others, and personal_customization_dir in .gemini/config.json",
+    "rules that plugins bring, and folders added with --add-dir"
+  ],
+  "assumptions": []
+}
