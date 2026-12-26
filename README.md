@@ -28,20 +28,33 @@
 
 ## quick start
 
-`honor` is not on npm yet. until the first release, build it from source with Node 22 or later:
+install globally with Node 22 or later:
+
+```sh
+npm install -g honor-ctx
+honor
+```
+
+or run once without installing:
+
+```sh
+npx honor-ctx
+```
+
+<details>
+<summary><b>build from source</b></summary>
+
+<br>
 
 ```sh
 git clone https://github.com/nikitao13/honor.git
 cd honor
 npm ci
 npm run build
-```
-
-then point it at a repo:
-
-```sh
 node dist/honor.mjs --root path/to/your/repo
 ```
+
+</details>
 
 ## commands
 
@@ -129,24 +142,35 @@ the output `exit-code` holds the exit code.
 </details>
 
 <details>
-<summary><b>pre-commit hook</b></summary>
+<summary><b>git hooks (pre-commit / pre-push)</b></summary>
 
 <br>
 
-for [pre-commit](https://pre-commit.com). it builds `honor` from this repo and needs Node 22 or later.
+for [pre-commit](https://pre-commit.com) (needs Node 22 or later):
 
 ```yaml
 repos:
   - repo: https://github.com/nikitao13/honor
-    rev: <tag or commit>
+    rev: v0.1.2
     hooks:
       - id: honor
+        # optional: run on pre-push instead of pre-commit
+        # stages: [pre-push]
 ```
+
+or as a plain git hook (`.git/hooks/pre-commit`, `.git/hooks/pre-push`, Husky, or lefthook):
+
+```sh
+#!/bin/sh
+exec honor --check
+```
+
+use `npx --yes honor-ctx@0.1 --check` if teammates do not have `honor` installed globally, and add `--strict` to fail on warnings too.
 
 </details>
 
 <details>
-<summary><b>with npx, once it is released</b></summary>
+<summary><b>with npx in CI</b></summary>
 
 <br>
 
