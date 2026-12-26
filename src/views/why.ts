@@ -79,6 +79,7 @@ export function whyText(
   if (matches.length === 0) return `No match for "${clean(query)}" in the ${files(filesSearched)} found.\n`;
 
   const specs = new Map<string, ToolSpec>(compiled.map((item) => [item.spec.id, item.spec]));
+  const shortName = (id: string) => specs.get(id)!.short;
   const lines = [header(compiled[0]!.result, repoName, style)];
 
   // Group matches by file, then cluster lines with identical tool fates so repetitive tool blocks collapse.
@@ -125,7 +126,7 @@ export function whyText(
       const fates = cluster.items[0]!.tools;
       const active = fates.filter((f) => f.status !== null);
       const unread = fates.filter((f) => f.status === null);
-      const width = active.length > 0 ? Math.max(...active.map((f) => f.tool.length)) : 0;
+      const width = active.length > 0 ? Math.max(...active.map((f) => shortName(f.tool).length)) : 0;
 
       for (const fate of active) {
         const name = specs.get(fate.tool)!.name;
@@ -134,14 +135,14 @@ export function whyText(
         const statusTone = tone(fate.status!, kind);
         const glyph = paint(style, statusTone, symbol(fate.status!, style));
         const toolLabel = statusTone === 'dim'
-          ? paint(style, 'gray', fate.tool.padEnd(width))
-          : paint(style, 'bold', fate.tool.padEnd(width));
+          ? paint(style, 'gray', shortName(fate.tool).padEnd(width))
+          : paint(style, 'bold', shortName(fate.tool).padEnd(width));
         const statusText = paint(style, statusTone === 'dim' ? 'gray' : statusTone, STATUS_WORD[fate.status!]);
         const trail = why ? `${paint(style, 'gray', sep)}${paint(style, 'gray', clean(why))}` : '';
         lines.push(rail(style, `${glyph} ${toolLabel}  ${statusText}${trail}`));
       }
       if (unread.length > 0) {
-        const names = unread.map((f) => f.tool).join(', ');
+        const names = unread.map((f) => shortName(f.tool)).join(', ');
         lines.push(rail(style, paint(style, 'gray', `- not read: ${names}`)));
       }
     }
@@ -155,9 +156,9 @@ export function whyText(
   const places = new Set(matches.map((m) => m.path)).size;
   const summary = [
     `${count(matches.length)} match${matches.length === 1 ? '' : 'es'} in ${files(places).replace('instruction ', '')}.`,
-    loaded.length > 0 ? `Loaded by ${loaded.join(', ')}.` : specs.size === 1 ? 'Not loaded.' : 'No tool loads it.',
-    partly.length > 0 ? `Partly loaded by ${partly.join(', ')}.` : '',
-    conditional.length > 0 ? `Conditional for ${conditional.join(', ')}.` : '',
+    loaded.length > 0 ? `Loaded by ${loaded.map(shortName).join(', ')}.` : specs.size === 1 ? 'Not loaded.' : 'No tool loads it.',
+    partly.length > 0 ? `Partly loaded by ${partly.map(shortName).join(', ')}.` : '',
+    conditional.length > 0 ? `Conditional for ${conditional.map(shortName).join(', ')}.` : '',
   ];
   lines.push(rail(style));
   for (const { id, claim } of assumptionsIn(matches, compiled)) lines.push(rail(style, paint(style, 'gray', `assumed (${id}): ${clean(claim)} ${assumptionLink(id)}`)));

@@ -1,7 +1,7 @@
 {
   "tool": {
-    "id": "cursor",
-    "name": "Cursor",
+    "id": "grok-build",
+    "name": "Grok Build",
     "verifiedVersion": "3.36.4"
   },
   "scenario": {
@@ -15,32 +15,32 @@
       "path": "AGENTS.md",
       "outsideRepo": false,
       "scope": "project",
-      "status": "LOADED",
-      "when": "start",
-      "order": 0,
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
       "reason": {
-        "code": "on-walk",
-        "kind": "loaded",
+        "code": "blank",
+        "kind": "by-design",
         "params": {},
         "facts": [
           "per-dir"
         ]
       },
       "file": {
-        "bytes": 15,
-        "estTokens": 4
+        "bytes": 4,
+        "estTokens": 1
       },
       "loaded": {
-        "bytes": 15,
-        "estTokens": 4
+        "bytes": 0,
+        "estTokens": 0
       },
       "segments": [
         {
           "start": 0,
-          "end": 15,
+          "end": 4,
           "startLine": 1,
-          "endLine": 4,
-          "fate": "loaded"
+          "endLine": 2,
+          "fate": "unloaded"
         }
       ]
     }
@@ -48,8 +48,8 @@
   "budgets": [],
   "totals": {
     "always": {
-      "bytes": 15,
-      "estTokens": 4
+      "bytes": 0,
+      "estTokens": 0
     },
     "onRead": {
       "bytes": 0,

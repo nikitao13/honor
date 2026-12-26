@@ -1,18 +1,18 @@
 {
   "tool": {
-    "id": "cursor",
-    "name": "Cursor",
+    "id": "grok-build",
+    "name": "Grok Build",
     "verifiedVersion": "3.36.4"
   },
   "scenario": {
-    "launchDir": "pkg",
+    "launchDir": ".",
     "target": null,
     "scope": "all"
   },
   "units": [
     {
-      "id": "cursorrules:.cursorrules",
-      "path": ".cursorrules",
+      "id": "agents-md:AGENTS.md",
+      "path": "AGENTS.md",
       "outsideRepo": false,
       "scope": "project",
       "status": "LOADED",
@@ -23,40 +23,6 @@
         "kind": "loaded",
         "params": {},
         "facts": [
-          "legacy"
-        ]
-      },
-      "file": {
-        "bytes": 4,
-        "estTokens": 1
-      },
-      "loaded": {
-        "bytes": 4,
-        "estTokens": 1
-      },
-      "segments": [
-        {
-          "start": 0,
-          "end": 4,
-          "startLine": 1,
-          "endLine": 1,
-          "fate": "loaded"
-        }
-      ]
-    },
-    {
-      "id": "agents-md:AGENTS.md",
-      "path": "AGENTS.md",
-      "outsideRepo": false,
-      "scope": "project",
-      "status": "LOADED",
-      "when": "start",
-      "order": 1,
-      "reason": {
-        "code": "on-walk",
-        "kind": "loaded",
-        "params": {},
-        "facts": [
           "per-dir"
         ]
       },
@@ -79,19 +45,21 @@
       ]
     },
     {
-      "id": "agents-md:pkg/AGENTS.md",
-      "path": "pkg/AGENTS.md",
+      "id": "claude-md:CLAUDE.md",
+      "path": "CLAUDE.md",
       "outsideRepo": false,
       "scope": "project",
-      "status": "LOADED",
-      "when": "start",
-      "order": 2,
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
       "reason": {
-        "code": "on-walk",
-        "kind": "loaded",
-        "params": {},
+        "code": "already-loaded",
+        "kind": "by-design",
+        "params": {
+          "winner": "AGENTS.md"
+        },
         "facts": [
-          "per-dir"
+          "same-file"
         ]
       },
       "file": {
@@ -99,8 +67,8 @@
         "estTokens": 1
       },
       "loaded": {
-        "bytes": 2,
-        "estTokens": 1
+        "bytes": 0,
+        "estTokens": 0
       },
       "segments": [
         {
@@ -108,7 +76,7 @@
           "end": 2,
           "startLine": 1,
           "endLine": 1,
-          "fate": "loaded"
+          "fate": "unloaded"
         }
       ]
     }
@@ -116,8 +84,8 @@
   "budgets": [],
   "totals": {
     "always": {
-      "bytes": 8,
-      "estTokens": 3
+      "bytes": 2,
+      "estTokens": 1
     },
     "onRead": {
       "bytes": 0,

@@ -38,14 +38,14 @@ describe('text output', () => {
       │
       ◆  services/billing/AGENTS.md:104
       │  "Round half to even, after tax."
-      │  ✗ claude       dropped · by design: Claude Code skips this because CLAUDE.md exists
-      │  ✗ codex        dropped · by design: not on the launch path; try --cwd services/billing
-      │  ✓ cursor       loaded · loads when the target is read
-      │  ✓ opencode     loaded · loads when the target is read
-      │  ✗ pi           dropped · by design: not on the launch path; try --cwd services/billing
-      │  ✗ antigravity  dropped · by design: not on the launch path; try --cwd services/billing
+      │  ✗ Claude       dropped · by design: Claude Code skips this because CLAUDE.md exists
+      │  ✗ Codex        dropped · by design: not on the launch path; try --cwd services/billing
+      │  ✓ Grok Build   loaded · loads when the target is read
+      │  ✓ OpenCode     loaded · loads when the target is read
+      │  ✗ Pi           dropped · by design: not on the launch path; try --cwd services/billing
+      │  ✗ Antigravity  dropped · by design: not on the launch path; try --cwd services/billing
       │
-      └  1 match in 1 file. Loaded by cursor, opencode.
+      └  1 match in 1 file. Loaded by Grok Build, OpenCode.
       "
     `);
   });
@@ -55,14 +55,14 @@ describe('text output', () => {
       │
       ◆  services/billing/AGENTS.md:104
       │  "Round half to even, after tax."
-      │  ✗ claude       dropped · by design: Claude Code skips this because CLAUDE.md exists
-      │  ✗ codex        dropped · lost: past the cut at line 88 (32,768 B cap, 28,900 B already used)
-      │  ✓ cursor       loaded
-      │  ✓ opencode     loaded
-      │  ✓ pi           loaded
-      │  ✓ antigravity  loaded
+      │  ✗ Claude       dropped · by design: Claude Code skips this because CLAUDE.md exists
+      │  ✗ Codex        dropped · lost: past the cut at line 88 (32,768 B cap, 28,900 B already used)
+      │  ✓ Grok Build   loaded
+      │  ✓ OpenCode     loaded
+      │  ✓ Pi           loaded
+      │  ✓ Antigravity  loaded
       │
-      └  1 match in 1 file. Loaded by cursor, opencode, pi, antigravity.
+      └  1 match in 1 file. Loaded by Grok Build, OpenCode, Pi, Antigravity.
       "
     `);
   });
@@ -72,10 +72,10 @@ describe('text output', () => {
       │
       ◆  docs/conventions.md:12
       │  "Use conventional commits."
-      │  ○ claude  conditional · imported by CLAUDE.md, line 12; it is outside the launch folder, so Claude Code asks first
-      │  - not read: codex, cursor, opencode, pi, antigravity
+      │  ○ Claude  conditional · imported by CLAUDE.md, line 12; it is outside the launch folder, so Claude Code asks first
+      │  - not read: Codex, Grok Build, OpenCode, Pi, Antigravity
       │
-      └  1 match in 1 file. No tool loads it. Conditional for claude.
+      └  1 match in 1 file. No tool loads it. Conditional for Claude.
       "
     `);
   });
@@ -97,16 +97,16 @@ describe('fate of one line', () => {
     expect(before).toBe('DROPPED');
   });
   test('text removed before loading', () => {
-    expect(one('a\n\n<!-- secret rule -->\n\nb\n', 'secret rule')).toContain('✗ claude  dropped · lost: ');
-    expect(one('---\nowner: secret rule\n---\nb\n', 'secret rule')).toContain('✗ claude  dropped · lost: ');
+    expect(one('a\n\n<!-- secret rule -->\n\nb\n', 'secret rule')).toContain('✗ Claude  dropped · lost: ');
+    expect(one('---\nowner: secret rule\n---\nb\n', 'secret rule')).toContain('✗ Claude  dropped · lost: ');
   });
   test('removed text in a file that would load later', () => {
     const out = run(['secret rule', '--tool', 'claude'], { files: { 'sub/CLAUDE.md': 'a\n\n<!-- secret rule -->\n\nb\n' }, expect: [] }).out;
-    expect(out).toContain('✗ claude  dropped');
+    expect(out).toContain('✗ Claude  dropped');
     expect(out).not.toContain('conditional');
   });
   test('a second copy on the line that does load counts', () => {
-    expect(one('<!-- rule --> rule\n', 'rule')).toContain('✓ claude  loaded');
+    expect(one('<!-- rule --> rule\n', 'rule')).toContain('✓ Claude  loaded');
   });
 });
 
@@ -135,7 +135,7 @@ describe('search', () => {
     expect(out.match(/CLAUDE\.md/g)).toHaveLength(1);
     expect(out).toContain('L1  first rule');
     expect(out).toContain('L2  second rule');
-    expect(out).toContain('- not read: codex');
+    expect(out).toContain('- not read: Codex');
   });
   test('control characters are not printed', () => {
     expect(one('rule \u001b[31mred\n', 'rule')).not.toContain('\u001b');

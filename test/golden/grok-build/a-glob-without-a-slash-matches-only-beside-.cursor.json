@@ -1,34 +1,36 @@
 {
   "tool": {
-    "id": "cursor",
-    "name": "Cursor",
+    "id": "grok-build",
+    "name": "Grok Build",
     "verifiedVersion": "3.36.4"
   },
   "scenario": {
     "launchDir": ".",
-    "target": null,
+    "target": "src/a.ts",
     "scope": "all"
   },
   "units": [
     {
-      "id": "agents-md:AGENTS.md",
-      "path": "AGENTS.md",
+      "id": "rules:src/.cursor/rules/own.mdc",
+      "path": "src/.cursor/rules/own.mdc",
       "outsideRepo": false,
-      "scope": "project",
+      "scope": "nested",
       "status": "LOADED",
-      "when": "start",
+      "when": "on-read",
       "order": 0,
       "reason": {
-        "code": "on-walk",
+        "code": "glob-match",
         "kind": "loaded",
-        "params": {},
+        "params": {
+          "patterns": "*.ts"
+        },
         "facts": [
-          "per-dir"
+          "globs"
         ]
       },
       "file": {
-        "bytes": 2,
-        "estTokens": 1
+        "bytes": 24,
+        "estTokens": 6
       },
       "loaded": {
         "bytes": 2,
@@ -37,78 +39,96 @@
       "segments": [
         {
           "start": 0,
-          "end": 2,
+          "end": 22,
           "startLine": 1,
-          "endLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 22,
+          "end": 24,
+          "startLine": 4,
+          "endLine": 4,
           "fate": "loaded"
         }
       ]
     },
     {
-      "id": "claude-md:CLAUDE.md",
-      "path": "CLAUDE.md",
+      "id": "rules:.cursor/rules/deep.mdc",
+      "path": ".cursor/rules/deep.mdc",
       "outsideRepo": false,
       "scope": "project",
       "status": "LOADED",
-      "when": "start",
+      "when": "on-read",
       "order": 1,
       "reason": {
-        "code": "on-walk",
+        "code": "glob-match",
         "kind": "loaded",
-        "params": {},
+        "params": {
+          "patterns": "**/*.ts"
+        },
         "facts": [
-          "third-party"
+          "globs"
         ]
       },
       "file": {
-        "bytes": 13,
-        "estTokens": 4
+        "bytes": 27,
+        "estTokens": 7
       },
       "loaded": {
-        "bytes": 13,
-        "estTokens": 4
+        "bytes": 2,
+        "estTokens": 1
       },
       "segments": [
         {
           "start": 0,
-          "end": 13,
+          "end": 25,
           "startLine": 1,
-          "endLine": 2,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 25,
+          "end": 27,
+          "startLine": 4,
+          "endLine": 4,
           "fate": "loaded"
         }
       ]
     },
     {
-      "id": "claude-local:CLAUDE.local.md",
-      "path": "CLAUDE.local.md",
+      "id": "rules:.cursor/rules/top.mdc",
+      "path": ".cursor/rules/top.mdc",
       "outsideRepo": false,
-      "scope": "local",
-      "status": "LOADED",
-      "when": "start",
-      "order": 2,
+      "scope": "project",
+      "status": "DROPPED",
+      "when": null,
+      "order": null,
       "reason": {
-        "code": "on-walk",
-        "kind": "loaded",
-        "params": {},
+        "code": "glob-no-match",
+        "kind": "by-design",
+        "params": {
+          "patterns": "*.ts"
+        },
         "facts": [
-          "third-party"
+          "globs"
         ]
       },
       "file": {
-        "bytes": 2,
-        "estTokens": 1
+        "bytes": 24,
+        "estTokens": 6
       },
       "loaded": {
-        "bytes": 2,
-        "estTokens": 1
+        "bytes": 0,
+        "estTokens": 0
       },
       "segments": [
         {
           "start": 0,
-          "end": 2,
+          "end": 24,
           "startLine": 1,
-          "endLine": 1,
-          "fate": "loaded"
+          "endLine": 4,
+          "fate": "unloaded"
         }
       ]
     }
@@ -116,12 +136,12 @@
   "budgets": [],
   "totals": {
     "always": {
-      "bytes": 17,
-      "estTokens": 6
-    },
-    "onRead": {
       "bytes": 0,
       "estTokens": 0
+    },
+    "onRead": {
+      "bytes": 4,
+      "estTokens": 2
     },
     "conditional": {
       "bytes": 0,
@@ -135,5 +155,7 @@
     "plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads",
     "the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model"
   ],
-  "assumptions": []
+  "assumptions": [
+    "A-CU-2"
+  ]
 }

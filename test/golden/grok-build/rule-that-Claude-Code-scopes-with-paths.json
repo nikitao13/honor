@@ -1,7 +1,7 @@
 {
   "tool": {
-    "id": "cursor",
-    "name": "Cursor",
+    "id": "grok-build",
+    "name": "Grok Build",
     "verifiedVersion": "3.36.4"
   },
   "scenario": {
@@ -11,74 +11,60 @@
   },
   "units": [
     {
-      "id": "agents-md:AGENTS.md",
-      "path": "AGENTS.md",
+      "id": "rules:.cursor/rules/p.mdc",
+      "path": ".cursor/rules/p.mdc",
       "outsideRepo": false,
       "scope": "project",
-      "status": "TRUNCATED",
-      "when": "start",
-      "order": 0,
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
       "reason": {
-        "code": "cut",
-        "kind": "loss",
-        "params": {
-          "max": 102400,
-          "usedBefore": 0
-        },
+        "code": "manual-only",
+        "kind": "conditional",
+        "params": {},
         "facts": [
-          "file-cap"
+          "rule-gate"
         ]
       },
       "file": {
-        "bytes": 110000,
-        "estTokens": 27500
+        "bytes": 24,
+        "estTokens": 6
       },
       "loaded": {
-        "bytes": 102400,
-        "estTokens": 25600
+        "bytes": 0,
+        "estTokens": 0
       },
       "segments": [
         {
           "start": 0,
-          "end": 102400,
+          "end": 22,
           "startLine": 1,
-          "endLine": 10319,
-          "fate": "loaded"
+          "endLine": 3,
+          "fate": "stripped"
         },
         {
-          "start": 102400,
-          "end": 110000,
-          "startLine": 10319,
-          "endLine": 11010,
-          "fate": "cut"
+          "start": 22,
+          "end": 24,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "unloaded"
         }
-      ],
-      "truncation": {
-        "limitId": "per-file",
-        "unit": "bytes",
-        "max": 102400,
-        "usedBefore": 0,
-        "keptBytes": 102400,
-        "lostBytes": 7600,
-        "cutLine": 10319,
-        "totalLines": 11010,
-        "splitsCharacter": false
-      }
+      ]
     }
   ],
   "budgets": [],
   "totals": {
     "always": {
-      "bytes": 102400,
-      "estTokens": 25600
+      "bytes": 0,
+      "estTokens": 0
     },
     "onRead": {
       "bytes": 0,
       "estTokens": 0
     },
     "conditional": {
-      "bytes": 0,
-      "estTokens": 0
+      "bytes": 24,
+      "estTokens": 6
     }
   },
   "notes": [],

@@ -45,12 +45,12 @@ describe('the documented example', () => {
       │
       │                 ALWAYS            CONDITIONAL      LARGEST
       │  ─────────────────────────────────────────────────────────────────────
-      │  ✓ claude       10,564 B  ~2,641  1,500 B    ~375  docs/conventions.md  6,400 B
-      │  ▲ codex        28,900 B  ~7,225  5,200 B  ~1,300  AGENTS.md  28,900 B · 88% of cap
-      │  ✓ cursor       31,860 B  ~7,965  6,700 B  ~1,675  AGENTS.md  28,900 B
-      │  ✓ opencode     30,104 B  ~7,526  6,700 B  ~1,675  AGENTS.md  28,900 B
-      │  ✓ pi           28,900 B  ~7,225  6,700 B  ~1,675  AGENTS.md  28,900 B
-      │  ○ antigravity       0 B      ~0  5,200 B  ~1,300  AGENTS.md  0 B · 0% of cap
+      │  ✓ Claude       10,564 B  ~2,641  1,500 B    ~375  docs/conventions.md  6,400 B
+      │  ▲ Codex        28,900 B  ~7,225  5,200 B  ~1,300  AGENTS.md  28,900 B · 88% of cap
+      │  ✓ Grok Build   31,860 B  ~7,965  6,700 B  ~1,675  AGENTS.md  28,900 B
+      │  ✓ OpenCode     30,104 B  ~7,526  6,700 B  ~1,675  AGENTS.md  28,900 B
+      │  ✓ Pi           28,900 B  ~7,225  6,700 B  ~1,675  AGENTS.md  28,900 B
+      │  ○ Antigravity       0 B      ~0  5,200 B  ~1,300  AGENTS.md  0 B · 0% of cap
       │
       └  ~ marks tokens: bytes / 4, an estimate. Bytes are exact.
       "
@@ -114,13 +114,13 @@ describe('the documented example', () => {
       │
       ◆  3 files do not load in every tool
       │
-      │                        Claude   Codex   Grok    OpenCode    Pi     Antigravity
-      │  ─────────────────────────────────────────────────────────────────────────────
-      │  CLAUDE.md               ✓        ○       ✓        ○         ○          ○
-      │  docs/conventions.md     ✓        ○       ○        ○         ○          ○
-      │  AGENTS.md               ○        ✓       ✓        ✓         ✓          ▲
-      │  ─────────────────────────────────────────────────────────────────────────────
-      │  Tokens                2,340    7,225   7,965    7,225     7,225        0
+      │                        Claude   Codex   Grok Build   OpenCode    Pi     Antigravity
+      │  ──────────────────────────────────────────────────────────────────────────────────
+      │  CLAUDE.md               ✓        ○         ✓           ○         ○          ○
+      │  docs/conventions.md     ✓        ○         ○           ○         ○          ○
+      │  AGENTS.md               ○        ✓         ✓           ✓         ✓          ▲
+      │  ──────────────────────────────────────────────────────────────────────────────────
+      │  Tokens                2,340    7,225     7,965       7,225     7,225        0
       │
       │  ✓ loads   ▲ cut short   ○ misses
       │
@@ -137,7 +137,7 @@ describe('the documented example', () => {
 
   test('totals', () => {
     const totals = Object.entries(at()).map(([id, { totals: t }]) => [id, t.always.bytes, t.conditional.bytes]);
-    expect(totals).toEqual([['claude', 10_564, 1500], ['codex', 28_900, 5200], ['cursor', 31_860, 6700], ['opencode', 30_104, 6700], ['pi', 28_900, 6700], ['antigravity', 0, 5200]]);
+    expect(totals).toEqual([['claude', 10_564, 1500], ['codex', 28_900, 5200], ['grok-build', 31_860, 6700], ['opencode', 30_104, 6700], ['pi', 28_900, 6700], ['antigravity', 0, 5200]]);
   });
 
   test('text output', () => {
@@ -175,15 +175,15 @@ describe('the documented example', () => {
       │      └ loads only if Codex is started in or below services/billing/
       │  · not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
       │
-      ◆  Cursor  always 31,860 B · ~7,965 tok
+      ◆  Grok Build (formerly Cursor)  always 31,860 B · ~7,965 tok
       │  Loaded
       │    ✓ AGENTS.md  28,900 B · ~7,225 tok · project
       │    ✓ CLAUDE.md  2,960 B · ~740 tok · project
       │  Conditional
       │    ○ services/billing/AGENTS.md  5,200 B · ~1,300 tok · nested
-      │      └ loads when Cursor reads a file in services/billing/
+      │      └ loads when Grok Build reads a file in services/billing/
       │    ○ src/db/CLAUDE.md  1,500 B · ~375 tok · nested
-      │      └ loads when Cursor reads a file in src/db/
+      │      └ loads when Grok Build reads a file in src/db/
       │  · not checked: user rules and team rules, which are set in the app or a dashboard
       │  · not checked: the setting that leaves out CLAUDE.md files ("Include Third-Party Plugins, Skills, and Other Configs"), and files that .cursorignore lists
       │  · not checked: plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads

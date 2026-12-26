@@ -1,6 +1,6 @@
 {
   "name": "honor-ctx",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Shows which agent instructions each coding tool really loads, and what gets silently lost.",
   "license": "MIT",
   "repository": {
@@ -51,7 +51,7 @@
     "conformance:antigravity-app": "node conformance/drift.ts antigravity-app --verified-only",
     "conformance:claude": "node conformance/claude.ts",
     "conformance:codex": "node conformance/codex.ts",
-    "conformance:cursor": "node conformance/cursor.ts",
+    "conformance:grok-build": "node conformance/grok-build.ts",
     "conformance:opencode": "node conformance/opencode.ts",
     "conformance:pi": "node conformance/pi.ts"
   },

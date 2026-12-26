@@ -31,7 +31,7 @@ describe('lint gaps', () => {
 
   test.each(['true', 'false'])('quoted alwaysApply "%s" is called out', (word) => {
     const files = { '.cursor/rules/r.mdc': `---\nalwaysApply: "${word}"\n---\nR\n`, 'src/a.ts': '' };
-    const found = run(files, ['cursor']).filter((d) => d.rule === 'HN305');
+    const found = run(files, ['grok-build']).filter((d) => d.rule === 'HN305');
     expect(found).toHaveLength(1);
     expect(found[0]!.message).toContain('quoted');
     expect(found[0]!.next).toBe(`remove the quotes around ${word}`);
@@ -39,6 +39,6 @@ describe('lint gaps', () => {
 
   test('unquoted alwaysApply is not called out', () => {
     const files = { '.cursor/rules/r.mdc': '---\nalwaysApply: true\n---\nR\n', 'src/a.ts': '' };
-    expect(run(files, ['cursor']).filter((d) => d.message.includes('quoted'))).toEqual([]);
+    expect(run(files, ['grok-build']).filter((d) => d.message.includes('quoted'))).toEqual([]);
   });
 });

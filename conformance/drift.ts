@@ -2,9 +2,9 @@
  * Installs the version of a tool that honor was verified against and the latest release, runs the same
  * conformance suite on both and fails when a fixture differs from honor on the verified version or comes
  * out differently on the latest. Run it as
- * `node conformance/drift.ts <antigravity|antigravity-app|claude|codex|cursor|opencode|pi> [--latest <version or tag> | --verified-only]`.
+ * `node conformance/drift.ts <antigravity|antigravity-app|claude|codex|grok-build|opencode|pi> [--latest <version or tag> | --verified-only]`.
  *
- * The tools are installed from npm into scratch folders, and the Cursor app (now Grok Build) is unpacked there
+ * The tools are installed from npm into scratch folders, and the Grok Build app (formerly Cursor) is unpacked there
  * from its Linux package, as are agy from its GitHub release and the Antigravity app; model calls go to a mock on this machine, so no account or key is needed. honor
  * itself reads nothing but the fixtures it writes.
  */
@@ -47,7 +47,7 @@ function fromNpm(name: string, bin: string | null): Source {
 }
 
 /** The app, from the public Linux package its download page offers. It is unpacked, not installed. */
-function fromCursor(): Source {
+function fromGrokBuild(): Source {
   const addresses = new Map(Object.entries(CURSOR_BUILDS).map(([version, commit]) => [version, cursorDeb(version, commit)]));
   return {
     // `wanted` is a release line such as 3.36; the download service knows no tags and no exact versions.
@@ -58,7 +58,7 @@ function fromCursor(): Source {
       return build.version;
     },
     install: async (version) => {
-      if (process.platform !== 'linux') throw new Error('the app package can only be unpacked on Linux; run `npm run conformance:cursor` against an installed app');
+      if (process.platform !== 'linux') throw new Error('the app package can only be unpacked on Linux; run `npm run conformance:grok-build` against an installed app');
       const url = addresses.get(version);
       if (!url) throw new Error(`no build known for ${version}; add its commit to CURSOR_BUILDS in conformance/drift-core.ts`);
       const response = await fetch(url);
@@ -139,7 +139,7 @@ const SOURCES: Record<string, Source> = {
   'antigravity-app': fromAntigravityApp(),
   claude: fromNpm('@anthropic-ai/claude-code', 'claude'),
   codex: fromNpm('@openai/codex', 'codex'),
-  cursor: fromCursor(),
+  'grok-build': fromGrokBuild(),
   opencode: fromNpm('@opencode/cli', 'opencode'),
   pi: fromNpm('@earendil-works/pi-coding-agent', null),
 };

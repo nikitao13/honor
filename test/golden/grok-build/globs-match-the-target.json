@@ -1,46 +1,55 @@
 {
   "tool": {
-    "id": "cursor",
-    "name": "Cursor",
+    "id": "grok-build",
+    "name": "Grok Build",
     "verifiedVersion": "3.36.4"
   },
   "scenario": {
     "launchDir": ".",
-    "target": null,
+    "target": "src/a.ts",
     "scope": "all"
   },
   "units": [
     {
-      "id": "rules:.cursor/rules/plain.mdc",
-      "path": ".cursor/rules/plain.mdc",
+      "id": "rules:.cursor/rules/g.mdc",
+      "path": ".cursor/rules/g.mdc",
       "outsideRepo": false,
       "scope": "project",
-      "status": "CONDITIONAL",
-      "when": null,
-      "order": null,
+      "status": "LOADED",
+      "when": "on-read",
+      "order": 0,
       "reason": {
-        "code": "manual-only",
-        "kind": "conditional",
-        "params": {},
+        "code": "glob-match",
+        "kind": "loaded",
+        "params": {
+          "patterns": "src/**/*.ts"
+        },
         "facts": [
-          "rule-gate"
+          "globs"
         ]
       },
       "file": {
-        "bytes": 6,
-        "estTokens": 2
+        "bytes": 29,
+        "estTokens": 8
       },
       "loaded": {
-        "bytes": 0,
-        "estTokens": 0
+        "bytes": 2,
+        "estTokens": 1
       },
       "segments": [
         {
           "start": 0,
-          "end": 6,
+          "end": 27,
           "startLine": 1,
-          "endLine": 1,
-          "fate": "unloaded"
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 27,
+          "end": 29,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
         }
       ]
     }
@@ -52,12 +61,12 @@
       "estTokens": 0
     },
     "onRead": {
-      "bytes": 0,
-      "estTokens": 0
+      "bytes": 2,
+      "estTokens": 1
     },
     "conditional": {
-      "bytes": 6,
-      "estTokens": 2
+      "bytes": 0,
+      "estTokens": 0
     }
   },
   "notes": [],
@@ -67,5 +76,7 @@
     "plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads",
     "the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model"
   ],
-  "assumptions": []
+  "assumptions": [
+    "A-CU-2"
+  ]
 }

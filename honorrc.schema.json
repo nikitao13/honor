@@ -10,7 +10,7 @@
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
-      "items": { "enum": ["claude", "codex", "cursor", "opencode", "pi", "antigravity"] }
+      "items": { "enum": ["claude", "codex", "grok-build", "opencode", "pi", "antigravity"] }
     },
     "layout": { "enum": ["table", "list", "tools"] },
     "ignore": {

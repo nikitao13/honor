@@ -1,6 +1,6 @@
 # Assumptions
 
-honor marks a fact `assumed` when no check against the real tool backs it. An assumed fact can never produce an error, only a note. This page explains each one: what honor assumes, what was checked, and why it is still open. Run `npm run conformance:claude`, `npm run conformance:cursor` or `npm run conformance:opencode` to repeat the checks.
+honor marks a fact `assumed` when no check against the real tool backs it. An assumed fact can never produce an error, only a note. This page explains each one: what honor assumes, what was checked, and why it is still open. Run `npm run conformance:claude`, `npm run conformance:grok-build` or `npm run conformance:opencode` to repeat the checks.
 
 Checked on 2026-12-24 with Claude Code 2.1.358 and OpenCode 2.6.7 on Linux (ext4), and on 2026-12-25 with the loader inside the Grok Build app, formerly Cursor, 3.36.4 on Windows.
 
@@ -26,7 +26,7 @@ No source. Copied from Claude Code, where it was seen on Windows only.
 
 **Rules load in alphabetical order, before `AGENTS.md`.**
 
-The rules page says all applicable rules are merged and gives no order. The app's loader hands them over nearest folder first, but the prompt is put together on a server, so that need not be the order the model sees. Claude Code's rule order depends on the disk, so Cursor's may too. honor lists files alphabetically.
+The rules page says all applicable rules are merged and gives no order. The app's loader hands them over nearest folder first, but the prompt is put together on a server, so that need not be the order the model sees. Claude Code's rule order depends on the disk, so Grok Build's may too. honor lists files alphabetically.
 
 ## No longer assumed
 
@@ -34,4 +34,4 @@ The rules page says all applicable rules are merged and gives no order. The app'
 
 **Glob matching in OpenCode instructions (was A-OC-1).** OpenCode 2.6.7 is published as `@opencode/cli`, and the conformance run works with it. Fifteen patterns were compared with the real tool: `*`, `**`, `?`, `{a,b}`, number ranges, `@(a|b)`, dotfiles, case, `./` prefixes and nested folders. This found two differences. picomatch reads `[!0-9]` as the characters `!` and `0-9`, so honor now turns `[!` into `[^`. The negated group `!(a)` also matches differently: `docs/!(a).md` skipped `ab.md`, which OpenCode loads. honor cannot match that exactly, so it adds a note when a pattern uses `!(`. That fixture is offline. The same patterns were run on Windows on 2026-12-26, where OpenCode matches them without regard to case, folder names included, and honor does the same. macOS was not checked.
 
-**Where Cursor's files come from (was A-CU-1 and A-CU-5).** The loader inside the app walks from the launch directory to the filesystem root and does not stop at `.git`. It takes a file reached twice through links once, and skips a link to nothing. The run also showed what the rules page does not say: `CLAUDE.md` and `CLAUDE.local.md` load too unless a setting is turned off, a `.cursorrules` file in the repo root still loads, a file with the same text as one above it is left out, and each file is cut after 100 KB. One difference is left: the loader drops a rule in `.cursor/rules` that has no frontmatter, where honor says that only an @-mention adds it.
+**Where Grok Build's files come from (was A-CU-1 and A-CU-5).** The loader inside the app walks from the launch directory to the filesystem root and does not stop at `.git`. It takes a file reached twice through links once, and skips a link to nothing. The run also showed what the rules page does not say: `CLAUDE.md` and `CLAUDE.local.md` load too unless a setting is turned off, a `.cursorrules` file in the repo root still loads, a file with the same text as one above it is left out, and each file is cut after 100 KB. One difference is left: the loader drops a rule in `.cursor/rules` that has no frontmatter, where honor says that only an @-mention adds it.

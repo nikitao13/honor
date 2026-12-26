@@ -78,38 +78,38 @@
 <text x="24.0" y="484" fill="#8b949e">│</text>
 <text x="150.0" y="484" textLength="50.4" font-weight="700">Claude</text>
 <text x="225.6" y="484" textLength="42.0" fill="#e3b341">Codex</text>
-<text x="292.8" y="484" textLength="33.6" font-weight="700">Grok</text>
-<text x="351.6" y="484" textLength="67.2" fill="#e3b341">OpenCode</text>
-<text x="444.0" y="484" textLength="16.8" fill="#e3b341">Pi</text>
-<text x="486.0" y="484" textLength="92.4" fill="#e3b341">Antigravity</text>
+<text x="292.8" y="484" textLength="84.0" font-weight="700">Grok Build</text>
+<text x="402.0" y="484" textLength="67.2" fill="#e3b341">OpenCode</text>
+<text x="494.4" y="484" textLength="16.8" fill="#e3b341">Pi</text>
+<text x="536.4" y="484" textLength="92.4" fill="#e3b341">Antigravity</text>
 <text x="24.0" y="505" fill="#8b949e">│</text>
-<path d="M49.2 501h529.2" stroke="#30363d"/>
+<path d="M49.2 501h579.6" stroke="#30363d"/>
 <text x="24.0" y="526" fill="#8b949e">│</text>
 <text x="49.2" y="526" textLength="75.6" font-weight="700">AGENTS.md</text>
 <text x="166.8" y="526" fill="#7ee787">✓</text>
 <text x="242.4" y="526" fill="#7ee787">✓</text>
-<text x="301.2" y="526" fill="#7ee787">✓</text>
-<text x="376.8" y="526" fill="#7ee787">✓</text>
-<text x="444.0" y="526" fill="#7ee787">✓</text>
-<text x="528.0" y="526" fill="#7ee787">✓</text>
+<text x="326.4" y="526" fill="#7ee787">✓</text>
+<text x="427.2" y="526" fill="#7ee787">✓</text>
+<text x="494.4" y="526" fill="#7ee787">✓</text>
+<text x="578.4" y="526" fill="#7ee787">✓</text>
 <text x="24.0" y="547" fill="#8b949e">│</text>
 <text x="49.2" y="547" textLength="75.6" font-weight="700">CLAUDE.md</text>
 <text x="166.8" y="547" fill="#7ee787">✓</text>
 <circle cx="246.6" cy="542" r="4.5" fill="none" stroke="#e3b341" stroke-width="1.6"/>
-<text x="301.2" y="547" fill="#7ee787">✓</text>
-<circle cx="381.0" cy="542" r="4.5" fill="none" stroke="#e3b341" stroke-width="1.6"/>
-<circle cx="448.2" cy="542" r="4.5" fill="none" stroke="#e3b341" stroke-width="1.6"/>
-<circle cx="532.2" cy="542" r="4.5" fill="none" stroke="#e3b341" stroke-width="1.6"/>
+<text x="326.4" y="547" fill="#7ee787">✓</text>
+<circle cx="431.4" cy="542" r="4.5" fill="none" stroke="#e3b341" stroke-width="1.6"/>
+<circle cx="498.6" cy="542" r="4.5" fill="none" stroke="#e3b341" stroke-width="1.6"/>
+<circle cx="582.6" cy="542" r="4.5" fill="none" stroke="#e3b341" stroke-width="1.6"/>
 <text x="24.0" y="568" fill="#8b949e">│</text>
-<path d="M49.2 564h529.2" stroke="#30363d"/>
+<path d="M49.2 564h579.6" stroke="#30363d"/>
 <text x="24.0" y="589" fill="#8b949e">│</text>
 <text x="49.2" y="589" textLength="50.4" fill="#8b949e">Tokens</text>
 <text x="166.8" y="589" textLength="16.8" fill="#8b949e">18</text>
 <text x="234.0" y="589" textLength="16.8" fill="#8b949e">12</text>
-<text x="301.2" y="589" textLength="16.8" fill="#8b949e">19</text>
-<text x="376.8" y="589" textLength="16.8" fill="#8b949e">12</text>
-<text x="444.0" y="589" textLength="16.8" fill="#8b949e">12</text>
-<text x="519.6" y="589" textLength="16.8" fill="#8b949e">12</text>
+<text x="326.4" y="589" textLength="16.8" fill="#8b949e">19</text>
+<text x="427.2" y="589" textLength="16.8" fill="#8b949e">12</text>
+<text x="494.4" y="589" textLength="16.8" fill="#8b949e">12</text>
+<text x="570.0" y="589" textLength="16.8" fill="#8b949e">12</text>
 <text x="24.0" y="610" fill="#8b949e">│</text>
 <text x="24.0" y="631" fill="#8b949e">│</text>
 <text x="49.2" y="631" fill="#8b949e">✓</text>

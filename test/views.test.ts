@@ -76,7 +76,7 @@ describe('budget', () => {
     });
   });
   test('an empty repo', () => {
-    expect(run(['--budget'], {}, {}).out).toMatch(/○ codex +0 B +~0 +0 B +~0 +loads nothing +0% of cap/);
+    expect(run(['--budget'], {}, {}).out).toMatch(/○ Codex +0 B +~0 +0 B +~0 +loads nothing +0% of cap/);
   });
 });
 

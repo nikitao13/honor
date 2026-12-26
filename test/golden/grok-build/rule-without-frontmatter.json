@@ -1,7 +1,7 @@
 {
   "tool": {
-    "id": "cursor",
-    "name": "Cursor",
+    "id": "grok-build",
+    "name": "Grok Build",
     "verifiedVersion": "3.36.4"
   },
   "scenario": {
@@ -11,43 +11,36 @@
   },
   "units": [
     {
-      "id": "rules:.cursor/rules/b.mdc",
-      "path": ".cursor/rules/b.mdc",
+      "id": "rules:.cursor/rules/plain.mdc",
+      "path": ".cursor/rules/plain.mdc",
       "outsideRepo": false,
       "scope": "project",
-      "status": "LOADED",
-      "when": "start",
-      "order": 0,
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
       "reason": {
-        "code": "on-walk",
-        "kind": "loaded",
+        "code": "manual-only",
+        "kind": "conditional",
         "params": {},
         "facts": [
-          "rule-order"
+          "rule-gate"
         ]
       },
       "file": {
-        "bytes": 28,
-        "estTokens": 7
+        "bytes": 6,
+        "estTokens": 2
       },
       "loaded": {
-        "bytes": 2,
-        "estTokens": 1
+        "bytes": 0,
+        "estTokens": 0
       },
       "segments": [
         {
           "start": 0,
-          "end": 26,
+          "end": 6,
           "startLine": 1,
-          "endLine": 3,
-          "fate": "stripped"
-        },
-        {
-          "start": 26,
-          "end": 28,
-          "startLine": 4,
-          "endLine": 4,
-          "fate": "loaded"
+          "endLine": 1,
+          "fate": "unloaded"
         }
       ]
     }
@@ -55,16 +48,16 @@
   "budgets": [],
   "totals": {
     "always": {
-      "bytes": 2,
-      "estTokens": 1
+      "bytes": 0,
+      "estTokens": 0
     },
     "onRead": {
       "bytes": 0,
       "estTokens": 0
     },
     "conditional": {
-      "bytes": 0,
-      "estTokens": 0
+      "bytes": 6,
+      "estTokens": 2
     }
   },
   "notes": [],
@@ -74,7 +67,5 @@
     "plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads",
     "the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model"
   ],
-  "assumptions": [
-    "A-CU-4"
-  ]
+  "assumptions": []
 }

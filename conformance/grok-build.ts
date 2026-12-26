@@ -13,7 +13,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire, isBuiltin } from 'node:module';
 import { dirname, join } from 'node:path';
 import { toSlash } from '../src/cli/node-fs.ts';
-import { cursor } from '../src/specs/cursor.ts';
+import { grokBuild } from '../src/specs/grok-build.ts';
 import { conform } from './run.ts';
 
 interface Rule { fullPath: string; content: string; type?: { type?: { case?: string } } }
@@ -84,7 +84,7 @@ const show = (rules: { path: string; kind: string; text: string | null }[]): str
 /** Files that only wait to load. honor has no text for them, so the loader's is left out as well. */
 const waits = new Set<string>();
 await conform({
-  spec: cursor,
+  spec: grokBuild,
   parallel: 1,
   installed: null,
   version: async () => JSON.parse(readFileSync(join(app, 'product.json'), 'utf8')).version,

@@ -1,0 +1,240 @@
+{
+  "tool": {
+    "id": "grok-build",
+    "name": "Grok Build",
+    "verifiedVersion": "3.36.4"
+  },
+  "scenario": {
+    "launchDir": ".",
+    "target": null,
+    "scope": "all"
+  },
+  "units": [
+    {
+      "id": "rules:.cursor/rules/always.mdc",
+      "path": ".cursor/rules/always.mdc",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 0,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 33,
+        "estTokens": 9
+      },
+      "loaded": {
+        "bytes": 7,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 26,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 26,
+          "end": 33,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "agents-md:AGENTS.md",
+      "path": "AGENTS.md",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "loaded": {
+        "bytes": 2,
+        "estTokens": 1
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 2,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.cursor/rules/described.mdc",
+      "path": ".cursor/rules/described.mdc",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "agent-decides",
+        "kind": "conditional",
+        "params": {},
+        "facts": [
+          "rule-gate"
+        ]
+      },
+      "file": {
+        "bytes": 59,
+        "estTokens": 15
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 54,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "stripped"
+        },
+        {
+          "start": 54,
+          "end": 59,
+          "startLine": 5,
+          "endLine": 5,
+          "fate": "unloaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.cursor/rules/globbed.mdc",
+      "path": ".cursor/rules/globbed.mdc",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "needs-target",
+        "kind": "conditional",
+        "params": {
+          "patterns": "src"
+        },
+        "facts": [
+          "globs"
+        ]
+      },
+      "file": {
+        "bytes": 48,
+        "estTokens": 12
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 43,
+          "startLine": 1,
+          "endLine": 4,
+          "fate": "stripped"
+        },
+        {
+          "start": 43,
+          "end": 48,
+          "startLine": 5,
+          "endLine": 5,
+          "fate": "unloaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:.cursor/rules/manual.mdc",
+      "path": ".cursor/rules/manual.mdc",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "CONDITIONAL",
+      "when": null,
+      "order": null,
+      "reason": {
+        "code": "manual-only",
+        "kind": "conditional",
+        "params": {},
+        "facts": [
+          "rule-gate"
+        ]
+      },
+      "file": {
+        "bytes": 34,
+        "estTokens": 9
+      },
+      "loaded": {
+        "bytes": 0,
+        "estTokens": 0
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 27,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 27,
+          "end": 34,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "unloaded"
+        }
+      ]
+    }
+  ],
+  "budgets": [],
+  "totals": {
+    "always": {
+      "bytes": 9,
+      "estTokens": 3
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
+    },
+    "conditional": {
+      "bytes": 141,
+      "estTokens": 36
+    }
+  },
+  "notes": [],
+  "notInspectable": [
+    "user rules and team rules, which are set in the app or a dashboard",
+    "the setting that leaves out CLAUDE.md files (\"Include Third-Party Plugins, Skills, and Other Configs\"), and files that .cursorignore lists",
+    "plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads",
+    "the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model"
+  ],
+  "assumptions": [
+    "A-CU-2",
+    "A-CU-4"
+  ]
+}
