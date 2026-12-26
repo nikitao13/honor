@@ -1,12 +1,12 @@
 {
   "tool": {
-    "id": "cursor",
-    "name": "Cursor",
+    "id": "grok-build",
+    "name": "Grok Build",
     "verifiedVersion": "3.36.4"
   },
   "scenario": {
     "launchDir": ".",
-    "target": "src/a.ts",
+    "target": null,
     "scope": "all"
   },
   "units": [
@@ -16,21 +16,19 @@
       "outsideRepo": false,
       "scope": "project",
       "status": "LOADED",
-      "when": "on-read",
+      "when": "start",
       "order": 0,
       "reason": {
-        "code": "glob-match",
+        "code": "on-walk",
         "kind": "loaded",
-        "params": {
-          "patterns": "src/**/*.ts"
-        },
+        "params": {},
         "facts": [
-          "globs"
+          "rule-order"
         ]
       },
       "file": {
-        "bytes": 29,
-        "estTokens": 8
+        "bytes": 42,
+        "estTokens": 11
       },
       "loaded": {
         "bytes": 2,
@@ -39,16 +37,16 @@
       "segments": [
         {
           "start": 0,
-          "end": 27,
+          "end": 40,
           "startLine": 1,
-          "endLine": 3,
+          "endLine": 4,
           "fate": "stripped"
         },
         {
-          "start": 27,
-          "end": 29,
-          "startLine": 4,
-          "endLine": 4,
+          "start": 40,
+          "end": 42,
+          "startLine": 5,
+          "endLine": 5,
           "fate": "loaded"
         }
       ]
@@ -57,12 +55,12 @@
   "budgets": [],
   "totals": {
     "always": {
-      "bytes": 0,
-      "estTokens": 0
-    },
-    "onRead": {
       "bytes": 2,
       "estTokens": 1
+    },
+    "onRead": {
+      "bytes": 0,
+      "estTokens": 0
     },
     "conditional": {
       "bytes": 0,
@@ -77,6 +75,6 @@
     "the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model"
   ],
   "assumptions": [
-    "A-CU-2"
+    "A-CU-4"
   ]
 }

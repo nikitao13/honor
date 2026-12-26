@@ -57,7 +57,7 @@ describe('HN603 invisible-unicode', () => {
 describe('broadened HN402', () => {
   const copy = 'one\ntwo\nthree\nfour\nfive\n';
   const near = 'one\ntwo\nthree\nfour\nsix\n';
-  const tools = ['claude', 'codex', 'cursor'];
+  const tools = ['claude', 'codex', 'grok-build'];
   test('AGENTS.override.md copy of AGENTS.md', () => {
     const found = rule(run({ 'AGENTS.md': copy, 'AGENTS.override.md': near }, tools), 'HN402');
     expect(found).toHaveLength(1);
@@ -68,7 +68,7 @@ describe('broadened HN402', () => {
     expect(found).toHaveLength(1);
     expect(found[0]).toMatchObject({ path: '.claude/CLAUDE.md', severity: 'warning' });
   });
-  test('cursor rule that copies AGENTS.md warns, a distinct one is silent', () => {
+  test('Grok Build rule that copies AGENTS.md warns, a distinct one is silent', () => {
     const found = rule(run({
       'AGENTS.md': copy, '.cursor/rules/copy.mdc': `---\nalwaysApply: true\n---\n${near}`, '.cursor/rules/other.mdc': '---\nalwaysApply: true\n---\nalpha\nbeta\n',
     }, tools), 'HN402');

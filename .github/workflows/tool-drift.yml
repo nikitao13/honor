@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tool: [claude, codex, cursor, opencode, pi, antigravity, antigravity-app]
+        tool: [claude, codex, grok-build, opencode, pi, antigravity, antigravity-app]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:

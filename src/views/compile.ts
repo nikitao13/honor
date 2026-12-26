@@ -130,7 +130,7 @@ export function compileText(
     const hasLoss = result.units.some((u) => u.status === 'DROPPED' && u.reason.kind === 'loss');
     const hasCut = result.units.some((u) => u.status === 'TRUNCATED');
     const headTone: Tone = hasLoss ? 'bad' : hasCut ? 'warn' : result.units.some((u) => u.status === 'LOADED') ? 'good' : 'dim';
-    lines.push(rail(style), section(style, result.tool.name, total, headTone));
+    lines.push(rail(style), section(style, spec.formerly ? `${spec.name} (formerly ${spec.formerly})` : spec.name, total, headTone));
 
     if (result.units.length === 0) {
       lines.push(rail(style, paint(style, 'dim', `nothing found; looks for ${spec.slots.flatMap((s) => (s.folder ? [`${s.folder.path}/*${s.folder.ending}`] : s.names)).join(', ')}`)));

@@ -3,7 +3,7 @@ import type { Environment, Platform, ReadOnlyFs, Scenario } from '../src/core/ty
 import antigravityCases from './fixtures/antigravity.json' with { type: 'json' };
 import claudeCases from './fixtures/claude.json' with { type: 'json' };
 import codexCases from './fixtures/codex.json' with { type: 'json' };
-import cursorCases from './fixtures/cursor.json' with { type: 'json' };
+import grokBuildCases from './fixtures/grok-build.json' with { type: 'json' };
 import opencodeCases from './fixtures/opencode.json' with { type: 'json' };
 import piCases from './fixtures/pi.json' with { type: 'json' };
 
@@ -30,7 +30,7 @@ export interface Case {
 
 const load = (json: unknown): [string, Case][] => Object.entries(json as Record<string, Case>);
 export const casesFor: Record<string, [string, Case][]> = {
-  antigravity: load(antigravityCases), claude: load(claudeCases), codex: load(codexCases), cursor: load(cursorCases), opencode: load(opencodeCases), pi: load(piCases),
+  antigravity: load(antigravityCases), claude: load(claudeCases), codex: load(codexCases), 'grok-build': load(grokBuildCases), opencode: load(opencodeCases), pi: load(piCases),
 };
 export const cases = casesFor.codex!;
 

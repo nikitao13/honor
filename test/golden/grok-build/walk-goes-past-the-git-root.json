@@ -1,7 +1,7 @@
 {
   "tool": {
-    "id": "cursor",
-    "name": "Cursor",
+    "id": "grok-build",
+    "name": "Grok Build",
     "verifiedVersion": "3.36.4"
   },
   "scenario": {
@@ -11,9 +11,9 @@
   },
   "units": [
     {
-      "id": "agents-md:AGENTS.md",
-      "path": "AGENTS.md",
-      "outsideRepo": false,
+      "id": "rules:~/.cursor/rules/h.mdc",
+      "path": "~/.cursor/rules/h.mdc",
+      "outsideRepo": true,
       "scope": "project",
       "status": "LOADED",
       "when": "start",
@@ -23,12 +23,12 @@
         "kind": "loaded",
         "params": {},
         "facts": [
-          "per-dir"
+          "rule-order"
         ]
       },
       "file": {
-        "bytes": 2,
-        "estTokens": 1
+        "bytes": 28,
+        "estTokens": 7
       },
       "loaded": {
         "bytes": 2,
@@ -37,7 +37,48 @@
       "segments": [
         {
           "start": 0,
-          "end": 2,
+          "end": 26,
+          "startLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 26,
+          "end": 28,
+          "startLine": 4,
+          "endLine": 4,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "agents-md:~/AGENTS.md",
+      "path": "~/AGENTS.md",
+      "outsideRepo": true,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "per-dir"
+        ]
+      },
+      "file": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 6,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 6,
           "startLine": 1,
           "endLine": 1,
           "fate": "loaded"
@@ -45,38 +86,36 @@
       ]
     },
     {
-      "id": "claude-md:CLAUDE.md",
-      "path": "CLAUDE.md",
+      "id": "agents-md:AGENTS.md",
+      "path": "AGENTS.md",
       "outsideRepo": false,
       "scope": "project",
-      "status": "DROPPED",
-      "when": null,
-      "order": null,
+      "status": "LOADED",
+      "when": "start",
+      "order": 2,
       "reason": {
-        "code": "already-loaded",
-        "kind": "by-design",
-        "params": {
-          "winner": "AGENTS.md"
-        },
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
         "facts": [
-          "same-file"
+          "per-dir"
         ]
       },
       "file": {
-        "bytes": 2,
-        "estTokens": 1
+        "bytes": 5,
+        "estTokens": 2
       },
       "loaded": {
-        "bytes": 0,
-        "estTokens": 0
+        "bytes": 5,
+        "estTokens": 2
       },
       "segments": [
         {
           "start": 0,
-          "end": 2,
+          "end": 5,
           "startLine": 1,
           "endLine": 1,
-          "fate": "unloaded"
+          "fate": "loaded"
         }
       ]
     }
@@ -84,8 +123,8 @@
   "budgets": [],
   "totals": {
     "always": {
-      "bytes": 2,
-      "estTokens": 1
+      "bytes": 13,
+      "estTokens": 5
     },
     "onRead": {
       "bytes": 0,
@@ -103,5 +142,7 @@
     "plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads",
     "the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model"
   ],
-  "assumptions": []
+  "assumptions": [
+    "A-CU-4"
+  ]
 }

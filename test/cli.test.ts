@@ -58,7 +58,7 @@ describe('compile text', () => {
       │    └ cut at line 442 of 590: 32,768 B cap, 28,900 B already used
       │  · not checked: Codex settings pushed by an organisation, and settings given with -c or --profile
       │
-      ◆  Cursor  always 34,100 B · ~8,525 tok
+      ◆  Grok Build (formerly Cursor)  always 34,100 B · ~8,525 tok
       │  ✓ AGENTS.md  28,900 B · ~7,225 tok · project
       │  ✓ services/billing/AGENTS.md  5,200 B · ~1,300 tok · project
       │  · not checked: user rules and team rules, which are set in the app or a dashboard

@@ -50,16 +50,16 @@ describe('when nothing is wrong', () => {
       │
       ◆  ✓ No problems  ·  2 files do not load in every tool
       │
-      │                        Claude   Codex   Grok   OpenCode   Pi   Antigravity
-      │  ─────────────────────────────────────────────────────────────────────────
+      │                        Claude   Codex   Grok Build   OpenCode   Pi   Antigravity
+      │  ───────────────────────────────────────────────────────────────────────────────
       │  Project
-      │  AGENTS.md               ✓        ✓      ✓        ✓       ✓         ✓
+      │  AGENTS.md               ✓        ✓         ✓           ✓       ✓         ✓
       │
       │  Personal
-      │  ~/.claude/CLAUDE.md     ✓        ○      ○        ✓       ○         ○
-      │  ~/.codex/AGENTS.md      ○        ✓      ○        ○       ○         ○
-      │  ─────────────────────────────────────────────────────────────────────────
-      │  Tokens                 113      415     98      113      98       98
+      │  ~/.claude/CLAUDE.md     ✓        ○         ○           ✓       ○         ○
+      │  ~/.codex/AGENTS.md      ○        ✓         ○           ○       ○         ○
+      │  ───────────────────────────────────────────────────────────────────────────────
+      │  Tokens                 113      415        98         113      98       98
       │
       │  ✓ loads   ○ misses
       │
@@ -162,15 +162,15 @@ describe('files with the same text', () => {
       │
       ◆  ✓ No problems  ·  1 file does not load in every tool
       │
-      │                       Claude   Codex   Grok   OpenCode   Pi   Antigravity
-      │  ────────────────────────────────────────────────────────────────────────
+      │                       Claude   Codex   Grok Build   OpenCode   Pi   Antigravity
+      │  ──────────────────────────────────────────────────────────────────────────────
       │  Project
-      │  AGENTS.md              ✓        ✓      ✓        ✓       ✓         ✓
+      │  AGENTS.md              ✓        ✓         ✓           ✓       ✓         ✓
       │
       │  Personal
-      │  rules.md +2 copies     ✓        ✓      ○        ✓       ○         ○
-      │  ────────────────────────────────────────────────────────────────────────
-      │  Tokens                401      398     98      398      98       98
+      │  rules.md +2 copies     ✓        ✓         ○           ✓       ○         ○
+      │  ──────────────────────────────────────────────────────────────────────────────
+      │  Tokens                401      398        98         398      98       98
       │
       │  ✓ loads   ○ misses
       │
@@ -203,13 +203,39 @@ describe('files with the same text', () => {
   });
 });
 
-test('Grok Build is one tool, the app that was called Cursor', () => {
-  const files = { 'AGENTS.md': text(390) };
-  expect(run({ files }, ['--tool', 'cursor'])).toContain('Grok loads 1 file');
-  const help = run({}, ['--help']);
-  expect(help).toMatch(/cursor +the Grok Build app, formerly Cursor/);
-  expect(help).not.toMatch(/\bgrok\b/);
-  expect(run({ files }, ['--tool', 'grok'])).toContain('claude, codex, cursor, opencode, pi');
+describe('Grok Build, the app that was called Cursor', () => {
+  const files = { 'AGENTS.md': 'Use tabs.\n' };
+
+  test.each([
+    ['check', []],
+    ['list', ['--list']],
+    ['budget', ['--budget']],
+    ['worst budget', ['--budget', '--worst']],
+    ['find', ['--find', 'tabs']],
+    ['diff', ['--diff', 'claude,grok-build']],
+  ])('%s calls it Grok Build', (_, argv) => {
+    const out = run({ files }, argv.includes('--diff') ? argv : [...argv, '--tool', 'grok-build']);
+    expect(out).toContain('Grok Build');
+    expect(out).not.toMatch(/grok-build|(?<!\.)\bcursor\b/);
+  });
+
+  test('the list says once what it was called', () => {
+    expect(run({ files }, ['--list']).match(/formerly Cursor/g)).toHaveLength(1);
+  });
+
+  test('grok-build is its only id, and the grok terminal program is not mistaken for it', () => {
+    const help = run({}, ['--help']);
+    expect(help).toMatch(/grok-build +the Grok Build app, formerly Cursor/);
+    expect(help).not.toMatch(/\bgrok\b(?!-build)/);
+    for (const id of ['grok', 'cursor']) {
+      expect(run({ files }, ['--tool', id])).toContain(`unknown tool ${id}; available: claude, codex, grok-build, opencode, pi`);
+    }
+  });
+});
+
+test.each([['budget', ['--budget']], ['worst budget', ['--budget', '--worst']], ['find', ['--find', 'tabs']]])('%s names tools as the check does', (_, argv) => {
+  const out = run({ files: { 'AGENTS.md': 'Use tabs.\n', 'CLAUDE.md': 'Use tabs.\n' } }, argv);
+  for (const name of ['Claude', 'Codex', 'Grok Build', 'OpenCode', 'Pi', 'Antigravity']) expect(out).toContain(name);
 });
 
 describe('a file that only points to others', () => {
@@ -287,17 +313,17 @@ describe('layouts', () => {
     expect(out).toMatchInlineSnapshot(`
       "┌  repo  6 tools · scope: all
       │
-      ◆  ✓ No problems  ·  Grok misses 1 file
+      ◆  ✓ No problems  ·  Grok Build misses 1 file
       │
-      │                            Claude   Codex   Grok   OpenCode   Pi    Antigravity
-      │  ──────────────────────────────────────────────────────────────────────────────
+      │                            Claude   Codex   Grok Build   OpenCode   Pi    Antigravity
+      │  ────────────────────────────────────────────────────────────────────────────────────
       │  Project
-      │  AGENTS.md                   ✓        ✓      ✓        ✓        ✓         ✓
+      │  AGENTS.md                   ✓        ✓         ✓           ✓        ✓         ✓
       │
       │  Personal
-      │  team-rules.md +4 copies     ✓        ✓      ○        ✓        ✓         ✓
-      │  ──────────────────────────────────────────────────────────────────────────────
-      │  Tokens                     402      398     98      398      398       398
+      │  team-rules.md +4 copies     ✓        ✓         ○           ✓        ✓         ✓
+      │  ────────────────────────────────────────────────────────────────────────────────────
+      │  Tokens                     402      398        98         398      398       398
       │
       │  ✓ loads   ○ misses
       │
@@ -310,12 +336,12 @@ describe('layouts', () => {
   test('list: files under the tools that load them', () => {
     expect(run(c, [...all, '--layout', 'list'])).toBe(`┌  repo  6 tools · scope: all
 │
-◆  ✓ No problems  ·  Grok misses 1 file
+◆  ✓ No problems  ·  Grok Build misses 1 file
 │
 │  ✓ All 6 tools load
 │    ✓ AGENTS.md  ~98 tokens
 │
-│  ○ All but Grok load
+│  ○ All but Grok Build load
 │    ✓ ~/.claude/team-rules.md +4 copies  ~300 tokens
 ${end}`);
   });
@@ -323,11 +349,11 @@ ${end}`);
     const bar = '━'.repeat(16);
     expect(run(c, [...all, '--layout', 'tools'])).toBe(`┌  repo  6 tools · scope: all
 │
-◆  ✓ No problems  ·  Grok misses 1 file
+◆  ✓ No problems  ·  Grok Build misses 1 file
 │
 │  Claude       ${bar}  402 tok  AGENTS.md, team-rules.md
 │  Codex        ${bar}  398 tok  AGENTS.md, team-rules.md
-│  Grok         ${'━'.repeat(4)}${'─'.repeat(12)}   98 tok  AGENTS.md  ○ misses team-rules.md
+│  Grok Build   ${'━'.repeat(4)}${'─'.repeat(12)}   98 tok  AGENTS.md  ○ misses team-rules.md
 │  OpenCode     ${bar}  398 tok  AGENTS.md, team-rules.md
 │  Pi           ${bar}  398 tok  AGENTS.md, team-rules.md
 │  Antigravity  ${bar}  398 tok  AGENTS.md, team-rules.md

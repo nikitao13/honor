@@ -1,7 +1,7 @@
 {
   "tool": {
-    "id": "cursor",
-    "name": "Cursor",
+    "id": "grok-build",
+    "name": "Grok Build",
     "verifiedVersion": "3.36.4"
   },
   "scenario": {
@@ -27,8 +27,42 @@
         ]
       },
       "file": {
-        "bytes": 2,
-        "estTokens": 1
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "loaded": {
+        "bytes": 5,
+        "estTokens": 2
+      },
+      "segments": [
+        {
+          "start": 0,
+          "end": 5,
+          "startLine": 1,
+          "endLine": 1,
+          "fate": "loaded"
+        }
+      ]
+    },
+    {
+      "id": "rules:pkg/.cursor/rules/r.mdc",
+      "path": "pkg/.cursor/rules/r.mdc",
+      "outsideRepo": false,
+      "scope": "project",
+      "status": "LOADED",
+      "when": "start",
+      "order": 1,
+      "reason": {
+        "code": "on-walk",
+        "kind": "loaded",
+        "params": {},
+        "facts": [
+          "rule-order"
+        ]
+      },
+      "file": {
+        "bytes": 28,
+        "estTokens": 7
       },
       "loaded": {
         "bytes": 2,
@@ -37,9 +71,16 @@
       "segments": [
         {
           "start": 0,
-          "end": 2,
+          "end": 26,
           "startLine": 1,
-          "endLine": 1,
+          "endLine": 3,
+          "fate": "stripped"
+        },
+        {
+          "start": 26,
+          "end": 28,
+          "startLine": 4,
+          "endLine": 4,
           "fate": "loaded"
         }
       ]
@@ -51,7 +92,7 @@
       "scope": "project",
       "status": "LOADED",
       "when": "start",
-      "order": 1,
+      "order": 2,
       "reason": {
         "code": "on-walk",
         "kind": "loaded",
@@ -61,92 +102,20 @@
         ]
       },
       "file": {
-        "bytes": 2,
-        "estTokens": 1
-      },
-      "loaded": {
-        "bytes": 2,
-        "estTokens": 1
-      },
-      "segments": [
-        {
-          "start": 0,
-          "end": 2,
-          "startLine": 1,
-          "endLine": 1,
-          "fate": "loaded"
-        }
-      ]
-    },
-    {
-      "id": "claude-md:CLAUDE.md",
-      "path": "CLAUDE.md",
-      "outsideRepo": false,
-      "scope": "project",
-      "status": "DROPPED",
-      "when": null,
-      "order": null,
-      "reason": {
-        "code": "same-text",
-        "kind": "by-design",
-        "params": {
-          "winner": "AGENTS.md"
-        },
-        "facts": [
-          "same-text"
-        ]
-      },
-      "file": {
         "bytes": 4,
         "estTokens": 1
       },
       "loaded": {
-        "bytes": 0,
-        "estTokens": 0
+        "bytes": 4,
+        "estTokens": 1
       },
       "segments": [
         {
           "start": 0,
           "end": 4,
           "startLine": 1,
-          "endLine": 3,
-          "fate": "unloaded"
-        }
-      ]
-    },
-    {
-      "id": "claude-md:pkg/CLAUDE.md",
-      "path": "pkg/CLAUDE.md",
-      "outsideRepo": false,
-      "scope": "project",
-      "status": "DROPPED",
-      "when": null,
-      "order": null,
-      "reason": {
-        "code": "same-text",
-        "kind": "by-design",
-        "params": {
-          "winner": "AGENTS.md"
-        },
-        "facts": [
-          "same-text"
-        ]
-      },
-      "file": {
-        "bytes": 2,
-        "estTokens": 1
-      },
-      "loaded": {
-        "bytes": 0,
-        "estTokens": 0
-      },
-      "segments": [
-        {
-          "start": 0,
-          "end": 2,
-          "startLine": 1,
           "endLine": 1,
-          "fate": "unloaded"
+          "fate": "loaded"
         }
       ]
     }
@@ -154,8 +123,8 @@
   "budgets": [],
   "totals": {
     "always": {
-      "bytes": 4,
-      "estTokens": 2
+      "bytes": 11,
+      "estTokens": 4
     },
     "onRead": {
       "bytes": 0,
@@ -173,5 +142,7 @@
     "plain .md files in .cursor/rules, which the rules page says the Agents Window ignores and the terminal UI reads",
     "the .cursor/rules/<name>/RULE.md folder format, which a community report says works and honor does not model"
   ],
-  "assumptions": []
+  "assumptions": [
+    "A-CU-4"
+  ]
 }

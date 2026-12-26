@@ -164,8 +164,10 @@ export interface ConfigFile {
 export interface ToolSpec {
   id: string;
   name: string;
-  /** Heads its column in a table of tools. */
+  /** Names the tool wherever space is short, such as in tables. */
   short: string;
+  /** The name it had before, which `honor --list` adds for people who know it by that one. */
+  formerly?: string;
   verified: { version: string; date: string };
   facts: Record<FactId, Fact>;
   /**

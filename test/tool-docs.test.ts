@@ -37,7 +37,7 @@ test('a missing import in a linked file is looked for where the link leads', () 
 });
 
 test('a glob for the top folder that matches nothing there says how to match everywhere', () => {
-  const rule = (globs: string) => run({ '.cursor/rules/r.mdc': `---\nglobs: "${globs}"\n---\nR\n`, 'src/a.ts': '' }, 'cursor');
+  const rule = (globs: string) => run({ '.cursor/rules/r.mdc': `---\nglobs: "${globs}"\n---\nR\n`, 'src/a.ts': '' }, 'grok-build');
   expect(rule('*.ts')).toMatchObject([{ rule: 'HN301', severity: 'warning', next: expect.stringContaining('**/*.ts') }]);
   expect(rule('**/*.ts')).toEqual([]);
 });

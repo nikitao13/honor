@@ -1,48 +1,69 @@
 {
   "tool": {
-    "id": "cursor",
-    "name": "Cursor",
+    "id": "grok-build",
+    "name": "Grok Build",
     "verifiedVersion": "3.36.4"
   },
   "scenario": {
     "launchDir": ".",
-    "target": null,
+    "target": "pkg/a.ts",
     "scope": "all"
   },
   "units": [
     {
-      "id": "agents-md:AGENTS.md",
-      "path": "AGENTS.md",
+      "id": "claude-md:pkg/CLAUDE.md",
+      "path": "pkg/CLAUDE.md",
       "outsideRepo": false,
-      "scope": "project",
-      "status": "DROPPED",
-      "when": null,
-      "order": null,
+      "scope": "nested",
+      "status": "TRUNCATED",
+      "when": "on-read",
+      "order": 0,
       "reason": {
-        "code": "blank",
-        "kind": "by-design",
-        "params": {},
+        "code": "cut",
+        "kind": "loss",
+        "params": {
+          "max": 102400,
+          "usedBefore": 0
+        },
         "facts": [
-          "per-dir"
+          "file-cap"
         ]
       },
       "file": {
-        "bytes": 4,
-        "estTokens": 1
+        "bytes": 110000,
+        "estTokens": 27500
       },
       "loaded": {
-        "bytes": 0,
-        "estTokens": 0
+        "bytes": 102400,
+        "estTokens": 25600
       },
       "segments": [
         {
           "start": 0,
-          "end": 4,
+          "end": 102400,
           "startLine": 1,
-          "endLine": 2,
-          "fate": "unloaded"
+          "endLine": 10319,
+          "fate": "loaded"
+        },
+        {
+          "start": 102400,
+          "end": 110000,
+          "startLine": 10319,
+          "endLine": 11010,
+          "fate": "cut"
         }
-      ]
+      ],
+      "truncation": {
+        "limitId": "per-file",
+        "unit": "bytes",
+        "max": 102400,
+        "usedBefore": 0,
+        "keptBytes": 102400,
+        "lostBytes": 7600,
+        "cutLine": 10319,
+        "totalLines": 11010,
+        "splitsCharacter": false
+      }
     }
   ],
   "budgets": [],
@@ -52,8 +73,8 @@
       "estTokens": 0
     },
     "onRead": {
-      "bytes": 0,
-      "estTokens": 0
+      "bytes": 102400,
+      "estTokens": 25600
     },
     "conditional": {
       "bytes": 0,

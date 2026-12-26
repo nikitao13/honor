@@ -158,7 +158,7 @@ for [pre-commit](https://pre-commit.com) (needs Node 22 or later):
 ```yaml
 repos:
   - repo: https://github.com/nikitao13/honor
-    rev: v0.2.0
+    rev: v0.2.1
     hooks:
       - id: honor
         # optional: run on pre-push instead of pre-commit
@@ -255,8 +255,8 @@ errors fail the check, warnings fail it with `--strict`, and info never does. a 
 | HN302 bad-frontmatter | warning | frontmatter cannot be parsed, or holds a list where the tool wants text |
 | HN303 unknown-key | warning | a key from another tool, such as `globs`, does not limit the rule, or does not make it load |
 | HN304 bad-glob | warning | a pattern can never match, such as `./src/**` |
-| HN305 rule-never-applies | warning, info | a Cursor rule loads only when someone mentions it, or an Antigravity rule has no working `trigger`; info if the model decides |
-| HN306 globs-ignored | info | a Cursor rule has `globs`, but `alwaysApply: true` overrides them |
+| HN305 rule-never-applies | warning, info | a Grok Build rule loads only when someone mentions it, or an Antigravity rule has no working `trigger`; info if the model decides |
+| HN306 globs-ignored | info | a Grok Build rule has `globs`, but `alwaysApply: true` overrides them |
 
 </details>
 
@@ -353,13 +353,13 @@ these comparisons ran on Windows, except the Antigravity app's, which runs on Li
 sizes are exact. token counts are bytes ÷ 4, an estimate, and never affect the result.
 
 <details>
-<summary><b>Grok Build and Cursor</b></summary>
+<summary><b>Grok Build, formerly Cursor</b></summary>
 
 <br>
 
-Cursor was renamed Grok Build on 2026-11-30, and the name now covers two programs that read instruction files differently. `--tool cursor` is the app; the terminal program (`grok`) is not covered.
+Cursor was renamed Grok Build on 2026-11-30, and the name now covers two programs that read instruction files differently. `--tool grok-build` is the app; the terminal program (`grok`) is not covered.
 
-the app builds its prompts on a server, so what can be checked is which files it collects: `npm run conformance:cursor` runs the loader from an installed app on every fixture. the rest comes from the rules page on docs.grok.com (marked `docs`) or is `assumed` (see [ASSUMPTIONS.md](ASSUMPTIONS.md)). the results are for the default settings, where the app also reads `CLAUDE.md` files.
+the app builds its prompts on a server, so what can be checked is which files it collects: `npm run conformance:grok-build` runs the loader from an installed app on every fixture. the rest comes from the rules page on docs.grok.com (marked `docs`) or is `assumed` (see [ASSUMPTIONS.md](ASSUMPTIONS.md)). the results are for the default settings, where the app also reads `CLAUDE.md` files.
 
 </details>
 

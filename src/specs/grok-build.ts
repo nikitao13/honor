@@ -3,7 +3,7 @@ import type { Cleaning, Slot, ToolSpec } from '../core/types.ts';
 /**
  * Cursor was renamed Grok Build on 2026-11-30 (see the banner on https://cursor.com/blog/joining-spacex), and
  * cursor.com/docs/rules and docs.cursor.com/context/rules redirect to the page below.
- * Facts marked `observed` were compared with the loader that ships inside the app (conformance/cursor.ts). It decides
+ * Facts marked `observed` were compared with the loader that ships inside the app (conformance/grok-build.ts). It decides
  * which files are collected and sent; the prompt itself is put together on a server, where nobody can look.
  */
 const DOCS = 'https://docs.grok.com/build/agents-window/rules';
@@ -16,10 +16,11 @@ const markdown = { accept: 'non-blank', clean: { bom: true }, sameText: { fact: 
 /** Read while "Include Third-Party Plugins, Skills, and Other Configs" is on, which it is unless someone turns it off. */
 const thirdParty = { ...markdown, foreign: true, fact: 'third-party' } as const;
 
-export const cursor: ToolSpec = {
-  id: 'cursor',
-  name: 'Cursor',
-  short: 'Grok',
+export const grokBuild: ToolSpec = {
+  id: 'grok-build',
+  name: 'Grok Build',
+  short: 'Grok Build',
+  formerly: 'Cursor',
   verified: { version: '3.36.4', date: '2026-12-25' },
   facts: {
     walk: {
@@ -62,7 +63,7 @@ export const cursor: ToolSpec = {
         'Below the launch directory, AGENTS.md, CLAUDE.md and CLAUDE.local.md are found only in exactly that spelling. On the way down to the launch '
         + 'directory a disk that ignores case also opens other spellings, such as agents.md.',
       evidence: 'observed',
-      ref: 'conformance/cursor.ts on Windows, 2026-12-26',
+      ref: 'conformance/grok-build.ts on Windows, 2026-12-26',
     },
     'rule-gate': {
       claim:
@@ -84,7 +85,7 @@ export const cursor: ToolSpec = {
       assumption: 'A-CU-3',
     },
     'rule-order': {
-      claim: 'Rules load in alphabetical order, before AGENTS.md. Cursor says that all applicable rules are merged and gives no order.',
+      claim: 'Rules load in alphabetical order, before AGENTS.md. The rules page says that all applicable rules are merged and gives no order.',
       evidence: 'assumed',
       ref: DOCS,
       assumption: 'A-CU-4',
@@ -92,7 +93,7 @@ export const cursor: ToolSpec = {
     'same-file': { claim: 'A file reached twice through links loads once.', evidence: 'observed', ref: 'a link to a file that loads is the same file' },
     'broken-link': { claim: 'A link to a file that does not exist is skipped.', evidence: 'observed', ref: 'a link to nothing is skipped' },
   },
-  // Cursor keeps user rules in its settings. ~/.cursor holds other files, and no variable that moves it is known.
+  // The app keeps user rules in its settings. ~/.cursor holds other files, and no variable that moves it is known.
   configDir: { default: '~/.cursor' },
   user: [],
   walk: { stop: { at: 'filesystem-root', inclusive: true }, order: 'root-first', fact: 'walk' },

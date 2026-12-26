@@ -66,7 +66,7 @@ Usage
 
 Options
   --tool <list>      tools to show: ${specs.map((s) => s.id).join(', ')} (default: all)
-                     cursor  the Grok Build app, formerly Cursor
+                     grok-build  the Grok Build app, formerly Cursor
                      antigravity  the agy program and the Antigravity app
   --cwd <dir>        folder the agent is started in (default: repo root)
   --root <dir>       repo root (default: nearest folder with .git)
@@ -210,12 +210,11 @@ function run(argv: string[], given: Io): { text: string; code: number } {
       launchDir: dir,
       contexts: chosen.map((spec) => compile(io, spec, { root: scenario.root, launchDir: join(scenario.root, dir), scope: scenario.scope })),
     }));
-    return ok(values.json ? print(EXIT.ok, { scope: scenario.scope, budgets: budgetWorstJson(worst) }) : budgetWorstText(worst, repoName, style, viewCtx));
+    return ok(values.json ? print(EXIT.ok, { scope: scenario.scope, budgets: budgetWorstJson(worst) }) : budgetWorstText(worst, chosen, repoName, style, viewCtx));
   }
   const results = (flagged ?? specs).map((spec) => ({ spec, result: compile(io, spec, scenario) }));
   if (command === 'budget') {
-    const contexts = results.map((r) => r.result);
-    return ok(values.json ? print(EXIT.ok, { scenario: contexts[0]!.scenario, budgets: budgetJson(contexts) }) : budgetText(contexts, repoName, style, viewCtx));
+    return ok(values.json ? print(EXIT.ok, { scenario: results[0]!.result.scenario, budgets: budgetJson(results.map((r) => r.result)) }) : budgetText(results, repoName, style, viewCtx));
   }
   if (pair) {
     const [a, b] = [results[0]!, results[1]!];

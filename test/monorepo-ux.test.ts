@@ -85,7 +85,7 @@ describe('--worst', () => {
   test('names the heaviest launch folder of each tool', () => {
     const { code, out } = run(['--budget', '--worst', '--tool', 'codex']);
     expect(code).toBe(0);
-    expect(out).toMatch(/codex\s+p3\b/);
+    expect(out).toMatch(/Codex\s+p3\b/);
   });
   test('JSON lists a folder for every tool', () => {
     const json = JSON.parse(run(['--budget', '--worst', '--json', '--tool', 'codex,claude']).out);

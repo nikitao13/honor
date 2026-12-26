@@ -30,7 +30,7 @@ describe('the app download', () => {
     expect(() => cursorBuild('')).toThrow(/not a build/);
   });
   test('the verified version has a known build', () => {
-    const { version } = specs.find((s) => s.id === 'cursor')!.verified;
+    const { version } = specs.find((s) => s.id === 'grok-build')!.verified;
     expect(CURSOR_BUILDS[version]).toMatch(/^[0-9a-f]{40}$/);
   });
 });

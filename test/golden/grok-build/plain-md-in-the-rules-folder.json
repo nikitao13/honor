@@ -1,7 +1,7 @@
 {
   "tool": {
-    "id": "cursor",
-    "name": "Cursor",
+    "id": "grok-build",
+    "name": "Grok Build",
     "verifiedVersion": "3.36.4"
   },
   "scenario": {
@@ -11,8 +11,8 @@
   },
   "units": [
     {
-      "id": "rules:.cursor/rules/g.mdc",
-      "path": ".cursor/rules/g.mdc",
+      "id": "rules:.cursor/rules/b.mdc",
+      "path": ".cursor/rules/b.mdc",
       "outsideRepo": false,
       "scope": "project",
       "status": "LOADED",
@@ -27,8 +27,8 @@
         ]
       },
       "file": {
-        "bytes": 42,
-        "estTokens": 11
+        "bytes": 28,
+        "estTokens": 7
       },
       "loaded": {
         "bytes": 2,
@@ -37,16 +37,16 @@
       "segments": [
         {
           "start": 0,
-          "end": 40,
+          "end": 26,
           "startLine": 1,
-          "endLine": 4,
+          "endLine": 3,
           "fate": "stripped"
         },
         {
-          "start": 40,
-          "end": 42,
-          "startLine": 5,
-          "endLine": 5,
+          "start": 26,
+          "end": 28,
+          "startLine": 4,
+          "endLine": 4,
           "fate": "loaded"
         }
       ]

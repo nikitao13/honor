@@ -3,7 +3,7 @@ import type { FileIndex, Shared } from '../core/file-index.ts';
 
 export type Severity = 'error' | 'warning' | 'info';
 
-/** Every rule with its usual severity. HN305 and HN306 apply to tools whose rules need a switch, such as Cursor. */
+/** Every rule with its usual severity. HN305 and HN306 apply to tools whose rules need a switch, such as Grok Build. */
 export const RULES = {
   HN101: { name: 'truncated', severity: 'error' },
   HN102: { name: 'over-budget', severity: 'error' },

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { type Io, main } from '../src/cli/main.ts';
 import { type Case, ignoringCase, inMemory } from './harness.ts';
 import { compile } from '../src/core/compile.ts';
-import { cursor } from '../src/specs/cursor.ts';
+import { grokBuild } from '../src/specs/grok-build.ts';
 
 function run(files: Case['files'], argv: string[] = [], extra: Partial<Io> = {}) {
   const { fs } = inMemory({ files, expect: [] });
@@ -155,11 +155,11 @@ test('every mode lists each folder once, whatever the number of tools', () => {
   }
 });
 
-test('on a disk that ignores case, Cursor finds files below the launch folder only by their exact names', () => {
+test('on a disk that ignores case, Grok Build finds files below the launch folder only by their exact names', () => {
   const files = { 'AGENTS.md': 'A\n', 'docs/cli/agents.md': 'docs\n', 'p/CLAUDE.md': 'C\n', 'q/claude.local.md': 'L\n' };
   const units = (cwd?: string, target?: string) => {
     const { env, scenario } = inMemory({ files, expect: [], ...(cwd && { cwd }), ...(target && { target }) });
-    const result = compile({ ...env, fs: ignoringCase(env.fs) }, cursor, scenario);
+    const result = compile({ ...env, fs: ignoringCase(env.fs) }, grokBuild, scenario);
     return result.units.map((u) => `${u.status} ${u.path} ${u.reason.code}`);
   };
   expect(units()).toEqual([

@@ -1,7 +1,7 @@
 {
   "tool": {
-    "id": "cursor",
-    "name": "Cursor",
+    "id": "grok-build",
+    "name": "Grok Build",
     "verifiedVersion": "3.36.4"
   },
   "scenario": {
@@ -27,19 +27,19 @@
         ]
       },
       "file": {
-        "bytes": 102400,
-        "estTokens": 25600
+        "bytes": 15,
+        "estTokens": 4
       },
       "loaded": {
-        "bytes": 102400,
-        "estTokens": 25600
+        "bytes": 15,
+        "estTokens": 4
       },
       "segments": [
         {
           "start": 0,
-          "end": 102400,
+          "end": 15,
           "startLine": 1,
-          "endLine": 10319,
+          "endLine": 4,
           "fate": "loaded"
         }
       ]
@@ -48,8 +48,8 @@
   "budgets": [],
   "totals": {
     "always": {
-      "bytes": 102400,
-      "estTokens": 25600
+      "bytes": 15,
+      "estTokens": 4
     },
     "onRead": {
       "bytes": 0,

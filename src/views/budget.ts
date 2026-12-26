@@ -1,4 +1,5 @@
-import type { CompiledContext, ContextUnit } from '../core/types.ts';
+import type { CompiledContext, ContextUnit, ToolSpec } from '../core/types.ts';
+import type { Compiled } from '../core/why.ts';
 import {
   bytes,
   chrome,
@@ -55,11 +56,11 @@ export function budgetWorstJson(worst: WorstEntry[]) {
   });
 }
 
-export function budgetWorstText(worst: WorstEntry[], repoName: string, style: Style, ctx?: ViewContext): string {
+export function budgetWorstText(worst: WorstEntry[], tools: ToolSpec[], repoName: string, style: Style, ctx?: ViewContext): string {
   const sep = metaSep(style);
   const scope = worst[0]?.contexts[0]?.scenario.scope ?? 'all';
-  const rows = budgetWorstJson(worst).map((r) => ({
-    tool: r.tool,
+  const rows = budgetWorstJson(worst).map((r, i) => ({
+    tool: tools[i]!.short,
     dir: r.launchDir === '.' ? './' : displayPath(r.launchDir, ctx),
     alwaysBytes: bytes(r.always.bytes),
     alwaysTok: tokens(r.always.estTokens),
@@ -83,15 +84,15 @@ export function budgetWorstText(worst: WorstEntry[], repoName: string, style: St
   return `${lines.join('\n')}\n`;
 }
 
-export function budgetText(results: CompiledContext[], repoName: string, style: Style, ctx?: ViewContext): string {
-  const { launchDir, scope } = results[0]!.scenario;
+export function budgetText(results: Compiled[], repoName: string, style: Style, ctx?: ViewContext): string {
+  const { launchDir, scope } = results[0]!.result.scenario;
   const sep = metaSep(style);
   const c = chrome(style);
-  const rows = budgetJson(results).map(({ tool, always, conditional, largest: top, caps }) => {
+  const rows = budgetJson(results.map((r) => r.result)).map(({ always, conditional, largest: top, caps }, i) => {
     const capPcts = caps.filter((cap) => cap.max > 0).map((cap) => Math.floor((cap.used / cap.max) * 100));
     const nearCap = capPcts.some((pct) => pct >= 85);
     return {
-      tool,
+      tool: results[i]!.spec.short,
       alwaysBytes: bytes(always.bytes),
       alwaysTok: tokens(always.estTokens),
       condBytes: bytes(conditional.bytes),
