@@ -158,7 +158,7 @@ for [pre-commit](https://pre-commit.com) (needs Node 22 or later):
 ```yaml
 repos:
   - repo: https://github.com/nikitao13/honor
-    rev: v0.1.2
+    rev: v0.2.0
     hooks:
       - id: honor
         # optional: run on pre-push instead of pre-commit
