@@ -382,14 +382,20 @@
   "import inside a path rule": {
     "files": {
       ".claude/rules/r.md": "---\npaths: \"src/**\"\n---\nR @extra.md\n",
-      ".claude/rules/extra.md": "EXTRA",
+      ".claude/rules/extra.md": "EXTRA"
+    },
+    "expect": [
+      "LOADED .claude/rules/extra.md on-walk",
+      "CONDITIONAL .claude/rules/r.md needs-target"
+    ]
+  },
+  "import from outside the rules folder inside a path rule": {
+    "files": {
       ".claude/rules/s.md": "---\npaths: \"src/**\"\n---\nS @../../docs.md\n",
       "docs.md": "DOCS"
     },
     "expect": [
-      "LOADED .claude/rules/extra.md on-walk",
       "LOADED docs.md imported",
-      "CONDITIONAL .claude/rules/r.md needs-target",
       "CONDITIONAL .claude/rules/s.md needs-target"
     ]
   },

@@ -52,6 +52,17 @@ export function settle(first: Run, second: Run): Run {
 /** Commit of each app build honor was verified against; a download address needs it. */
 export const CURSOR_BUILDS: Record<string, string> = { '3.36.4': '5bc9968f8fd296fb222e9752a5194c9ae05aa76c' };
 
+/**
+ * Where the body of the class that collects rule files starts in the app's bundle, or null. The class is found by the
+ * name it logs under, which minifying keeps. Its constructor is not looked at: 3.37 added a parameter there.
+ */
+export function loaderBody(source: string): number | null {
+  const named = source.indexOf('.withName("LocalCursorRulesService.load")');
+  if (named < 0) return null;
+  const before = [...source.slice(0, named).matchAll(/\bclass(?: [\w$]+)?(?: extends [^{}]+)?\{/g)].at(-1);
+  return before ? before.index + before[0].length : null;
+}
+
 export const cursorDeb = (version: string, commit: string): string =>
   `https://downloads.cursor.com/production/${commit}/linux/x64/deb/amd64/deb/cursor_${version}_amd64.deb`;
 
