@@ -35,6 +35,20 @@ test('no two fixtures of a tool share a golden file', () => {
   }
 });
 
+// Claude Code loads rule files in the order the disk lists them, each followed by its imports. The conformance run can undo
+// that order only between the rule files, so an import from elsewhere would pass on one disk and fail on the next.
+test('no claude fixture depends on the order the disk lists rule files in', () => {
+  const folder = (path: string) => /^(.*\.claude\/rules\/).*\.md$/.exec(path)?.[1];
+  for (const [name, c] of casesFor.claude!) {
+    const rules = [...Object.keys(c.files), ...Object.keys(c.home ?? {}).map((p) => `~/${p}`)].map(folder);
+    for (const unit of run(c, 'linux', claude).units) {
+      const from = unit.importedFrom && folder(unit.importedFrom.path);
+      if (!from || unit.order === null || folder(unit.path) === from) continue;
+      expect(rules.filter((r) => r === from).length, `${name}: ${unit.path}`).toBe(1);
+    }
+  }
+});
+
 test('every tool with fixtures has a spec', () => {
   expect(specs.map((s) => s.id).sort()).toEqual(Object.keys(casesFor).sort());
 });

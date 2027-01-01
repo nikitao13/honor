@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { parse } from 'yaml';
-import { AGY_PACKAGES, agyLatest, agyPackage, agyVersion, ANTIGRAVITY_APP, antigravityApp, CURSOR_BUILDS, cursorBuild, failing, parseRun, settle } from '../conformance/drift-core.ts';
+import { AGY_PACKAGES, agyLatest, agyPackage, agyVersion, ANTIGRAVITY_APP, antigravityApp, CURSOR_BUILDS, cursorBuild, failing, loaderBody, parseRun, settle } from '../conformance/drift-core.ts';
 import { specs } from '../src/specs/index.ts';
 
 const run = (rows: string[]) => parseRun(['T 1.0.0; spec verified against 1.0.0', ...rows, '1 same, 0 different or failed, 0 skipped'].join('\n'));
@@ -32,6 +32,25 @@ describe('the app download', () => {
   test('the verified version has a known build', () => {
     const { version } = specs.find((s) => s.id === 'grok-build')!.verified;
     expect(CURSOR_BUILDS[version]).toMatch(/^[0-9a-f]{40}$/);
+  });
+});
+
+describe('the loader in the app bundle', () => {
+  const other = 'class U{constructor(e,t){this.gitExecutor=e,this.gitIgnoreMapping=t}}';
+  const body = 'async load(e){return x(e.withName("LocalCursorRulesService.load"))}}';
+  test.each([
+    ['3.36', 'constructor(e,t,r,c=process.platform,l){this.gitExecutor=t,this.rootDirectory=r}'],
+    ['3.37, where a parameter defaults to a function', 'constructor(e,t,r,c=process.platform,l,u=()=>J_){this.gitExecutor=t,this.rootDirectory=r}'],
+    ['a build with any other parameters', 'static n=1;constructor({a:e}={},t=(e)=>f(g(e),")"),r=Promise.resolve()){this.rootDirectory=r,this.gitExecutor=t}'],
+    ['a build without a constructor', ''],
+  ])('is found in %s', (_, constructor) => {
+    expect(loaderBody(`${other}class kb{${constructor}${body}${other}`)).toBe(other.length + 'class kb{'.length);
+  });
+  test('is found when it extends another class', () => {
+    expect(loaderBody(`${other}class kb extends a.b{${body}`)).toBe(other.length + 'class kb extends a.b{'.length);
+  });
+  test('is not taken for another class', () => {
+    expect(loaderBody(other)).toBeNull();
   });
 });
 

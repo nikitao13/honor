@@ -45,45 +45,6 @@
       ]
     },
     {
-      "id": "rules:docs.md",
-      "path": "docs.md",
-      "outsideRepo": false,
-      "scope": "import",
-      "status": "LOADED",
-      "when": "start",
-      "order": 1,
-      "reason": {
-        "code": "imported",
-        "kind": "loaded",
-        "params": {},
-        "facts": [
-          "import"
-        ]
-      },
-      "file": {
-        "bytes": 4,
-        "estTokens": 1
-      },
-      "loaded": {
-        "bytes": 4,
-        "estTokens": 1
-      },
-      "segments": [
-        {
-          "start": 0,
-          "end": 4,
-          "startLine": 1,
-          "endLine": 1,
-          "fate": "loaded"
-        }
-      ],
-      "importedFrom": {
-        "path": ".claude/rules/s.md",
-        "line": 4,
-        "hop": 1
-      }
-    },
-    {
       "id": "rules:.claude/rules/r.md",
       "path": ".claude/rules/r.md",
       "outsideRepo": false,
@@ -125,64 +86,21 @@
           "fate": "unloaded"
         }
       ]
-    },
-    {
-      "id": "rules:.claude/rules/s.md",
-      "path": ".claude/rules/s.md",
-      "outsideRepo": false,
-      "scope": "project",
-      "status": "CONDITIONAL",
-      "when": null,
-      "order": null,
-      "reason": {
-        "code": "needs-target",
-        "kind": "conditional",
-        "params": {
-          "patterns": "src"
-        },
-        "facts": [
-          "path-rules"
-        ]
-      },
-      "file": {
-        "bytes": 41,
-        "estTokens": 11
-      },
-      "loaded": {
-        "bytes": 0,
-        "estTokens": 0
-      },
-      "segments": [
-        {
-          "start": 0,
-          "end": 24,
-          "startLine": 1,
-          "endLine": 3,
-          "fate": "stripped"
-        },
-        {
-          "start": 24,
-          "end": 41,
-          "startLine": 4,
-          "endLine": 4,
-          "fate": "unloaded"
-        }
-      ]
     }
   ],
   "budgets": [],
   "totals": {
     "always": {
-      "bytes": 9,
-      "estTokens": 3
+      "bytes": 5,
+      "estTokens": 2
     },
     "onRead": {
       "bytes": 0,
       "estTokens": 0
     },
     "conditional": {
-      "bytes": 77,
-      "estTokens": 20
+      "bytes": 36,
+      "estTokens": 9
     }
   },
   "notes": [

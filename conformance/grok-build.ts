@@ -14,6 +14,7 @@ import { createRequire, isBuiltin } from 'node:module';
 import { dirname, join } from 'node:path';
 import { toSlash } from '../src/cli/node-fs.ts';
 import { grokBuild } from '../src/specs/grok-build.ts';
+import { loaderBody } from './drift-core.ts';
 import { conform } from './run.ts';
 
 interface Rule { fullPath: string; content: string; type?: { type?: { case?: string } } }
@@ -44,10 +45,10 @@ function handOver(): Handed {
     if (!found) throw new Error(`${what} was not found in ${file}`);
     return found;
   };
-  const start = find('the loader', /class [\w$]+\{(?=constructor\([^)]*\)\{this\.gitExecutor=[\w$]+,this\.rootDirectory=)/);
-  const context = find('its context', /\(0,[\w$]+\.[\w$]+\)\(\)(?=,[\w$]+=[\w$]+\([\w$]+,\(0,[\w$]+\.[\w$]+\)\([\w$]+\.withName\("LocalCursorRulesService)/, start.index)[0];
+  const at = loaderBody(source);
+  if (at === null) throw new Error(`the loader was not found in ${file}`);
+  const context = find('its context', /\(0,[\w$]+\.[\w$]+\)\(\)(?=,[\w$]+=[\w$]+\([\w$]+,\(0,[\w$]+\.[\w$]+\)\([\w$]+\.withName\("LocalCursorRulesService)/, at)[0];
   const ripgrep = find('the ripgrep setting', /(\(0,[\w$]+\.[\w$]+\))\([\w$]+\)(?=;const [\w$]+=\{rgPath:)/)[1]!;
-  const at = start.index + start[0].length;
   const hook = `static{handOver({Loader:this,context:()=>${context},useRipgrep:(p)=>${ripgrep}(p)})}`;
 
   const nothing: unknown = new Proxy(function () { /* stands in for anything */ }, {
@@ -62,7 +63,9 @@ function handOver(): Handed {
   new Function('exports', 'require', 'module', '__filename', '__dirname', 'handOver', source.slice(0, at) + hook + source.slice(at))(
     module.exports, load, module, file, dirname(file), (given: Handed) => { handed = given; },
   );
-  return handed!;
+  const found = handed as Handed | null;
+  if (typeof found?.Loader.prototype.getAllCursorRules !== 'function') throw new Error(`the class found in ${file} is not the loader`);
+  return found;
 }
 
 const { Loader, context, useRipgrep } = handOver();
